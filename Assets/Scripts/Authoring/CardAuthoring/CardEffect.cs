@@ -1,22 +1,83 @@
 using Unity.Entities;
 using Unity.Mathematics;
+
 public class CardEffect
 {
-   // 卡牌选择系统只处理已经烘焙到卡池中的属性卡；武器卡等武器系统完成后再接入。
+    public static void ApplyEffect(Entity playerEntity, UpgradeCardOption card, ref SystemState state)
+    {
+        if (card.EffectType == UpgradeCardEffectType.Attribute)
+        {
+            ApplyAttributeEffect(playerEntity, card, ref state);
+        }
+        else if (card.EffectType == UpgradeCardEffectType.Weapon)
+        {
+            ApplyWeaponEffect(playerEntity, card, ref state);
+        }
+        else if (card.EffectType == UpgradeCardEffectType.Item)
+        {
+            ApplyItemEffect(playerEntity, card, ref state);
+        }
+    }
+
+    private static void ApplyItemEffect(
+        Entity playerEntity,
+        UpgradeCardOption card,
+        ref SystemState state)
+    {
+        var entityManager = state.EntityManager;
+        if (card.CardConfigEntity != Entity.Null &&
+            entityManager.HasBuffer<ItemAttributeEffect>(card.CardConfigEntity))
+        {
+            var effects = entityManager.GetBuffer<ItemAttributeEffect>(card.CardConfigEntity);
+            for (var index = 0; index < effects.Length; index++)
+            {
+                ApplySingleAttributeEffect(
+                    playerEntity,
+                    effects[index].AttributeType,
+                    effects[index].AttributeValue,
+                    ref state);
+            }
+
+            return;
+        }
+
+        // 兼容旧版未烘焙 ItemEffects 的运行时卡牌数据。
+        ApplySingleAttributeEffect(
+            playerEntity,
+            card.AttributeType,
+            card.AttributeValue,
+            ref state);
+    }
+
     public static void ApplyAttributeEffect(Entity playerEntity, UpgradeCardOption card, ref SystemState state)
     {
-        if (card.EffectType != UpgradeCardEffectType.Attribute)
+        if (card.EffectType != UpgradeCardEffectType.Attribute &&
+            card.EffectType != UpgradeCardEffectType.Item)
         {
             return;
         }
 
-        switch (card.AttributeType)
+        ApplySingleAttributeEffect(
+            playerEntity,
+            card.AttributeType,
+            card.AttributeValue,
+            ref state);
+    }
+
+    // 实际应用一条属性修改，属性卡和道具卡共同复用这段逻辑。
+    private static void ApplySingleAttributeEffect(
+        Entity playerEntity,
+        UpgradeAttributeType attributeType,
+        float attributeValue,
+        ref SystemState state)
+    {
+        switch (attributeType)
         {
             case UpgradeAttributeType.MoveSpeed:
                 if (state.EntityManager.HasComponent<CharacterMoveSpeed>(playerEntity))
                 {
                     var moveSpeed = state.EntityManager.GetComponentData<CharacterMoveSpeed>(playerEntity);
-                    moveSpeed.Value = math.max(0f, moveSpeed.Value + card.AttributeValue);
+                    moveSpeed.Value = math.max(0f, moveSpeed.Value + attributeValue);
                     state.EntityManager.SetComponentData(playerEntity, moveSpeed);
                 }
                 break;
@@ -26,13 +87,13 @@ public class CardEffect
                 if (state.EntityManager.HasComponent<PlayerExpPickInfo>(playerEntity))
                 {
                     var pickupInfo = state.EntityManager.GetComponentData<PlayerExpPickInfo>(playerEntity);
-                    if (card.AttributeType == UpgradeAttributeType.PickupRange)
+                    if (attributeType == UpgradeAttributeType.PickupRange)
                     {
-                        pickupInfo.AttractionRadius = math.max(0f, pickupInfo.AttractionRadius + card.AttributeValue);
+                        pickupInfo.AttractionRadius = math.max(0f, pickupInfo.AttractionRadius + attributeValue);
                     }
                     else
                     {
-                        pickupInfo.AttractionSpeed = math.max(0f, pickupInfo.AttractionSpeed + card.AttributeValue);
+                        pickupInfo.AttractionSpeed = math.max(0f, pickupInfo.AttractionSpeed + attributeValue);
                     }
 
                     state.EntityManager.SetComponentData(playerEntity, pickupInfo);
@@ -45,12 +106,18 @@ public class CardEffect
                 {
                     var maxHp = state.EntityManager.GetComponentData<CharacterMaxHp>(playerEntity);
                     var currentHp = state.EntityManager.GetComponentData<CharacterCurrentHp>(playerEntity);
-                    maxHp.Value = math.max(0f, maxHp.Value + card.AttributeValue);
-                    currentHp.Value = math.clamp(currentHp.Value + card.AttributeValue, 0f, maxHp.Value);
+                    maxHp.Value = math.max(0f, maxHp.Value + attributeValue);
+                    currentHp.Value = math.clamp(currentHp.Value + attributeValue, 0f, maxHp.Value);
                     state.EntityManager.SetComponentData(playerEntity, maxHp);
                     state.EntityManager.SetComponentData(playerEntity, currentHp);
                 }
                 break;
         }
+    }
+
+    //如果是武器类型的卡交给武器自身的处理器
+    private static void ApplyWeaponEffect(Entity playerEntity, UpgradeCardOption card, ref SystemState state)
+    {
+        WeaponCardEffectRegistry.TryApply(playerEntity, card, ref state);
     }
 }

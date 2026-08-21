@@ -11,7 +11,7 @@ using Unity.Physics;
 using Unity.Collections;
 using Unity.Physics.Systems;
 
-#region 实体组件
+#region 组件
 public struct EnemyTag : IComponentData{}
 public struct EnemyAttackData : IComponentData
 {
@@ -29,7 +29,7 @@ public struct EnemyCooldownExpirationTimestamp: IComponentData, IEnableableCompo
 #endregion
 
 
-#region  Baker阶段
+#region Baker阶段
 [RequireComponent(typeof(CharacterAuthoring))]
 public class EnemyAuthoring : MonoBehaviour
 {
@@ -62,13 +62,15 @@ public class EnemyAuthoring : MonoBehaviour
   }
 }
 #endregion
-#region  系统阶段
+#region System阶段
+[BurstCompile]
 public partial struct EnemyMoveToPlayerSystem : ISystem
 {
   public void OnCreate(ref SystemState state)
   {
     state.RequireForUpdate<PlayerTag>();
   }
+  [BurstCompile]
   public void OnUpdate(ref SystemState state)
   {
     //获取玩家实体 如果一个标签组件只为一个特定实体所拥有 那么我们认为是一个单例实体 并能通过该API获取到实体
@@ -90,6 +92,7 @@ public partial struct EnemyMoveToPlayerSystem : ISystem
 [UpdateInGroup(typeof(PhysicsSystemGroup))]
 [UpdateAfter(typeof(PhysicsSimulationGroup))]
 [UpdateBefore(typeof(AfterPhysicsSystemGroup))]
+[BurstCompile]
 public partial struct EnemyAttackSystem : ISystem
 {
   public void OnCreate(ref SystemState state)
@@ -128,11 +131,11 @@ public partial struct EnemyAttackSystem : ISystem
   }
 }
 #endregion
-#region Job处理
+#region Job阶段
 // 敌人移动追踪玩家Job 且敌人没有死亡状态时
 [BurstCompile]
 [WithAll(typeof(EnemyTag))]
-[WithNone(typeof(CharacterDead))]
+[WithNone(typeof(CharacterDead), typeof(RangedEnemyData))]
 public partial struct EnemyMoveToPlayerJob : IJobEntity
 {
   public float3 PlayerPosition;

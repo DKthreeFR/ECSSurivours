@@ -1,6 +1,7 @@
 using Unity.Entities;
 using Unity.Mathematics;
 
+#region System阶段
 // 角色消融系统
 [UpdateInGroup(typeof(SimulationSystemGroup))]
 [UpdateAfter(typeof(PlayerRespawnSystem))]
@@ -57,3 +58,4 @@ public partial struct CharacterDissolveSystem : ISystem
         }
     }
 }
+#endregion

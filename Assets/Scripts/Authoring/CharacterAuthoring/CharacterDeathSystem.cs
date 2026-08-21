@@ -1,6 +1,7 @@
 using Unity.Entities;
 using Unity.Physics;
 
+#region System阶段
 //统一死亡处理系统 根据死亡标记组件和死亡处理组件判断是否需要销毁实体
 //差异化玩家和敌人死亡处理
 [UpdateInGroup(typeof(SimulationSystemGroup), OrderLast = true)]
@@ -53,3 +54,4 @@ public partial struct CharacterDeathSystem : ISystem
         }
     }
 }
+#endregion

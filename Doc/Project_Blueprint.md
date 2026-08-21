@@ -12,6 +12,19 @@
 
 第一版目标为：单机完整玩法 + 本地 Fantasy Server + 最多两人房间联机 + 基础账号/角色持久化入口。
 
+## UI 资源与场景边界
+
+- `MainScene` 是 UI 框架入口场景，放置唯一的 `UIManager` 和 `AssetLauncher`。
+- `UIManager` 使用 `DontDestroyOnLoad` 跨场景持久化，负责 Overlay 面板的创建、缓存、隐藏和释放。
+- 低频面板通过 YooAsset `UIPrefab` 包按需异步加载；面板预制体不需要预先存在于场景中。
+- 当前已接入 `UpgradeAttrPanel`、`UpgradeShopPanel`、`DeathPanel` 和 `PausePanel`，资源地址使用 `UIPrefab/<Address>`。
+- 主界面开始按钮通过 `YooAssetManager.LoadSceneAsync("Scene", "GameScene")` 进入游戏，禁止直接绕过资源管理器调用场景 API。
+- `GameHudView` 属于 GameScene 的场景级 UI，由 GameScene 内的 Bridge 绑定 ECS 数据；UIManager 不长期保存 GameHud 引用。
+- 场景切换时 UIManager 关闭低频 Overlay，避免从游戏返回主界面后残留升级、商店或暂停状态。
+- 当前商店卡牌和栏位预制体仍是 UIManager 的临时 Inspector 引用，后续统一迁移到 YooAsset。
+- YooAsset 的 `PackageUpdateConfig.json` 是资源包启用清单：只初始化和更新其中列出的包；暂未使用的 `Prefab`、`Code` 等包可以不创建或不加入配置。
+- 只有清单包含 `Code` 时才执行 HybridCLR DLL/AOT 元数据加载，代码热更新阶段再启用该包。
+
 ## 2. 版本边界
 
 ### V0：单机垂直切片
@@ -24,6 +37,7 @@
 - 普通近战敌人、远程敌人、小 Boss
 - 固定波次和 5-10 分钟对局
 - 经验、升级、卡牌三选一或多选一
+- 卡牌类型包含属性卡、武器卡和道具卡；道具卡使用独立描述字段，具体效果按后续设计接入
 - 生命、护盾、攻击、攻击范围、攻击速度、暴击、拾取范围
 - 暴击、击退、减速
 - Boss、死亡、复活和结算
@@ -240,6 +254,88 @@ WaveState
 - `Prediction`：输入历史、预测状态、校正和重放
 - `Debug`：Tick、RTT、带宽、实体数量、预测误差
 
+### 波次结束规则
+
+- 每个波次独立配置 `WaveDuration`，`0` 表示不限制持续时间。
+- 波次在“持续时间到达”或“本波计划的所有敌人都已生成且场上敌人全部被玩家击杀”任一条件满足时结束；仍有敌人未生成时，即使场上暂时没有敌人，也不能提前结束。
+- 持续时间到达时，场上仍存活的敌人直接销毁，不启用 `CharacterDead`，不生成经验球。
+- 玩家正常造成的死亡仍走原有死亡、消融、销毁和经验掉落流程。
+- 波次结束后继续使用 `WaveClearDelay` 作为进入下一波前的等待时间。
+- 波次进行中获得的升级只累计待选择次数，不立即展示卡牌；波次结束后逐轮展示并处理卡牌选择，全部选择完成后才继续 `WaveClearDelay` 和下一波流程。
+- 每个波次可配置多个普通敌人预制体，每个候选项使用整数 `Weight` 配置权重；每次普通敌人生成独立进行一次加权随机抽样。
+- 波次不再使用单一敌人预制体字段；普通敌人全部通过 `EnemyOptions` 配置。每波可额外配置 `BossPrefab` 和 `BossCount`，普通敌人生成完后再生成指定数量的 Boss。
+- 波次结束判断和剩余敌人 HUD 同时统计未生成普通敌人、未生成 Boss 以及场上存活敌人。
+
+### 远程敌人规则
+
+- `YuanChengEnemy` 使用独立的攻击范围 `a` 和停止距离 `b` 配置；烘焙时保证 `0 <= b <= a`，避免敌人在攻击范围外停止导致无法攻击。
+- 远程敌人距离玩家大于 `b` 时持续靠近，距离小于 `b` 时向外移动，正常情况下保持与玩家约 `b` 的最小距离。
+- 当玩家距离小于攻击范围 `a` 时，远程敌人按攻击冷却生成 `YuanChengEnemyBullet`，子弹命中玩家后写入统一 `DamageThisFrame` 伤害缓冲。
+- 远程子弹使用 `EnemyBullet` 物理层，进入移动更新后沿生成方向飞行，命中或生命周期结束后销毁；移动系统读取销毁状态前必须等待物理攻击 Job 完成，玩家死亡或处于复活无敌期间时不造成伤害。
+
+### 第一种 Boss 规则
+
+- `BossOneEnemy` 使用独立的 `BossOneAuthoring`，不同时挂载 `EnemyAuthoring` 或 `YuanChengEnemyAuthoring`，避免重复添加 `EnemyTag` 和多个系统同时写入移动、攻击状态。
+- Boss 近战部分复用 `CharacterAuthoring`、`EnemyMoveToPlayerJob`、`EnemyAttackData` 和 `EnemyAttackSystem`，通过高生命、较慢移动和强化接触伤害体现 Boss 强度。
+- Boss 远程部分由 `BossOneBarrageSystem` 独立管理，按冷却以玩家方向为起点发射环形弹幕。
+- Boss 弹幕复用 `YuanChengEnemyBullet` 的移动、生命周期、命中、伤害缓冲、无敌检查和销毁逻辑；Boss 不复制一套新的子弹实现。
+- 当前第一阶段默认参数为：生命 1000、移动速度 1.5、接触伤害 40、接触冷却 1 秒、弹幕冷却 3 秒、弹幕数量 8、弹幕伤害 15。
+- 当前 Boss 为单阶段最小可运行版本；护盾、召唤、多阶段和特殊技能在完成基础战斗验证后再扩展。
+- `BossOneAuthoring.BossName` 保存 Boss 的 Inspector 显示名称，烘焙到 `BossOneData.BossName` 的 `FixedString64Bytes`，供后续 Boss 血条和信息 UI 使用。
+
+### UI 架构规则
+
+- UI 采用轻量 MVVM，而不是让 MonoBehaviour View 直接查询或修改 ECS。
+- ECS 是权威 Model；ECS-to-UI Bridge 负责读取运行时状态并转换为 ViewModel 数据。
+- ViewModel 只保存 UI 需要的托管数据、可见状态和用户命令事件，不引用 `EntityManager`、`Entity` 或具体 View。
+- View 只负责绑定 ViewModel、刷新文本/图片/按钮状态和转发用户输入。
+- UI 交互通过 Command 进入 Bridge 或 ECS 系统，避免 View 直接写入游戏组件；这为未来联机命令同步保留边界。
+- UI 预制体使用懒加载：首次使用时实例化到运行时 UI 根节点，隐藏时默认缓存，场景切换或明确释放时销毁。
+- UI 面板和卡牌/槽位子资源统一放入 YooAsset `UIPrefab` 包；UIManager 按 `UiPanelId` 和资源地址懒加载，并分别缓存面板实例与已加载资源，不再持有 Inspector 预制体引用。
+- UI 迁移顺序为：升级卡牌、玩家 HUD、波次 HUD、Boss 血条、暂停和结算界面。
+- `GameHudView/PlayerStatus` 首先同步玩家生命、经验、等级和金币；`AvatarIcon` 保留为后续多角色头像入口。
+- `PlayerStatusBridge` 使用安全的玩家单例查询；玩家实体尚未加载或数量不符合单机预期时不刷新 UI，避免场景切换阶段抛出异常。
+- 场景中的 UI 根 Canvas 必须保持非零缩放；当前 `GameScene` 使用 `(1, 1, 1)`，避免整个 HUD 因父节点缩放为零而不可见。
+- UI Bridge 销毁查询时必须检查所属 Entities World 的 `IsCreated`；World 已先销毁时跳过 `EntityQuery.Dispose()`，避免停止 Play Mode 的重复释放异常。
+- `WaveStatusView` 通过 `WaveStatusBridge` 同步当前波次编号、波次剩余时间和剩余敌人数量；剩余敌人定义为本波未生成数量加场上未死亡敌人数量。
+- 波次 HUD 的倒计时来自当前 `EnemyWaveDefinition.WaveDuration - EnemyWaveState.WaveElapsedTime`；持续时间为 `0` 时不显示倒计时，显示波次进行中状态。
+- 波次 HUD 分开处理 `EnemyWaveState.IsWaveEnded` 和 `IsFinished`：单波结束等待下一波时显示波次结束，整场波次完成时同样结束显示但保留最终状态边界。
+- `NotifyView` 由 `NotifyBridge` 监听 `CurrentWaveNumber` 变化；每个波次只显示一次开始通知，普通波次为“第N波次开始”，`BossCount > 0` 时追加“高危Boss出现”，通知持续 2 秒后隐藏。
+- `BossStatusView` 由 `BossStatusBridge` 查询存活的 Boss ECS 实体；Bridge 读取 `BossOneData.BossName`、`CharacterCurrentHp` 和 `CharacterMaxHp` 后写入 `BossStatusViewModel`，View 只负责显示名称和血条。
+- Boss 的 `CharacterDead` 启用或场上没有存活 Boss 时，`BossStatusView` 隐藏名称和血条；根节点与 Bridge 保持激活，确保后续 Boss 出现时可以重新显示。
+- `OverlayLayer/UpgradeAttrPanel` 使用 `UpgradeAttrPanelBridge` 读取 ECS 卡牌选项和 `PlayerGold`，`UpgradeAttrPanelViewModel` 保存四张属性卡、刷新费用和可见状态，`UpgradeAttrPanelView` 只创建卡牌控件并刷新文本。
+- 属性升级面板只有在本波产生了待处理升级次数且波次进入结束状态后才显示；本波没有升级时不创建或显示属性卡。
+- `UpgradeCardPoolEntry.PoolType` 将卡池分为 `Attribute` 与 `Shop` 两个逻辑牌堆。当前属性面板只抽 `Attribute`，武器和道具统一保留给后续 `ShopPanel`。
+- `PlayerUpgradeRefreshState` 是刷新费用的权威 ECS 状态，默认费用 1 金币，每次刷新后翻倍；UI 只展示该值，不在 View 中自行记账。
+- `UpgradeAttrPanelView` 读取刷新按钮文本时只接受包含 `{cost}` 的原始模板；Bridge 与 View 的 `Awake` 顺序不确定时，不能把已经渲染的旧费用文本当成模板。
+- 属性卡每轮最多四张且本轮无放回抽取；选卡后减少一次 `PendingSelections`，若仍有待选次数则在波次结束状态下继续生成下一轮，全部选择完成后波次系统才继续切波。
+- `UpgradeCardDefinition` 的 `Icon` 和 `Price` 是卡牌展示与商店经济配置；`Price` 仅由商店购买读取，属性升级面板不扣卡牌售价。
+- `UpgradeShopPanel` 只从 `UpgradeCardPoolType.Shop` 抽取武器/道具牌；卡牌显示使用 `UpgradeWeaponCardView` 或 `UpgradeItemCardView`，卡牌描述写入 `CardDescriptionText`，效果说明写入 `CardEffectText`，购买按钮的 `{cost}` 使用 SO 的 `Price` 替换。
+- 商店刷新只替换未锁定卡牌；锁定状态保存在 `ShopCardOption.IsLocked`，跨刷新和下一波继续保留。每波首次打开商店时未锁定牌会重新补齐，锁定牌不会被移除。
+- 玩家购买武器复用 `WeaponCardEffectRegistry` 的解锁/升级处理；道具当前复用属性效果处理器，通过 `AttributeType` 和 `AttributeValue` 修改玩家属性。后续复杂道具可扩展独立 `ItemEffectHandler`。
+- 玩家拥有卡牌通过 `PlayerOwnedCard` 保存，商店栏位限制为武器最多 6 个、道具最多 10 个；已有武器再次购买视为升级，不额外占用栏位。
+- `PlayerAttrView` 使用共享 `PlayerAttributePanelBridge` 实时读取 `CharacterMoveSpeed`、`PlayerExpPickInfo` 和 `CharacterMaxHp`，因此属性卡和道具购买后的数值会同时刷新。
+- 波次结束后先处理属性升级；待选升级全部完成后打开商店。商店打开期间波次系统暂停清波计时，只有玩家点击 `ButtonGoNext` 写入 `PlayerShopCommand.ContinueRequested` 才放行下一波。
+
+### 玩家经验与金币数据规则
+
+- `ExperienceAndGoldPickupAuthoring` 负责玩家经验吸附配置、等级进度和升级事件；`PlayerAuthoring` 负责 `PlayerGold` 组件、玩家初始金币配置和初始化。
+- `ExperienceAndGoldAuthoring` 只挂在敌人身上，负责敌人死亡后的经验球和金币生成数据，不用于添加玩家属性。
+- 玩家金币使用 `PlayerGold` ECS 组件保存，值为非负整数；Baker 只初始化 `InitialGold`，金币增加、减少和消费由后续专门系统处理。
+- 金币掉落和金币拾取不与经验球逻辑混写，后续应使用独立的金币数据组件、预制体和拾取系统。
+- `GoldCoinBall` 与经验球预制体一样只负责外观。敌人死亡时，`ExperienceDropSpawnSystem` 为新生成的金币动态添加 `GoldOrbValue` 和禁用的 `DestroyEntityFlag`；`GoldPickupSystem` 放在 `ExperienceAndGoldPickupAuthoring.cs` 中，复用玩家拾取参数，将金币写入 `PlayerGold` 后走统一销毁流程，并对手动创建的无标记金币保留 ECB 销毁兜底。
+- 金币预制体、敌人金币掉落配置和金币 UI 分阶段接入，金币拾取系统不依赖尚未制作的金币预制体。
+
+### 武器配置与成长数据边界
+
+- 武器和子弹的 ScriptableObject/Inspector 配置是设计时基础模板，不作为玩家存档，也不在运行时直接修改。
+- 武器基础冷却、基础索敌范围、子弹基础速度、子弹基础伤害和子弹 Prefab 统一由 `WeaponAndBulletSO` 提供。
+- 武器卡只保存 `WeaponId` 和局内加成，例如冷却缩减、索敌范围增加、子弹速度增加和伤害增加。
+- 玩家永久成长数据（例如天赋等级、永久属性加成和武器解锁）独立保存，不写回武器配置资源。
+- 玩家 Entity 上的武器组件保存当前对局的运行时数值；对局开始时由“基础模板 + 永久成长”初始化，局内卡牌只修改这份运行时数据。
+- 对局结束时不把局内卡牌加成写入永久成长，避免不同对局之间相互污染。
+- 单机阶段可使用本地存档；接入 Fantasy 后，永久成长应迁移到服务端权威数据或数据库。
+
 ## 8. Fantasy 协议方向
 
 第一版使用 Outer 协议和普通房间消息：
@@ -306,6 +402,31 @@ MongoDB、断线重连和完整回滚在核心 Demo 稳定后接入，不允许�
 - 不把 Session、序列化对象和网络线程数据直接放进 Burst ECS 组件。
 - 每完成一个阶段都进行可运行验证。
 - 所有重要架构决定都同步写入 `Doc`。
+
+### 10.1 网络开发教学型协作模式
+
+项目作者目前没有网络游戏开发经验。后续 Fantasy、房间、同步、预测、快照、服务端权威和数据库相关开发，默认采用“边开发、边教学”的协作方式，不能把作者当作已经熟悉网络游戏术语和框架生命周期的开发者。
+
+每次涉及网络功能时，修改代码前必须先说明：
+
+- 这个功能要解决的实际游戏问题是什么。
+- 客户端、服务器、Session、房间、Entity、Scene 和协议消息分别负责什么。
+- 数据从客户端发出到服务器处理，再返回客户端的完整流向。
+- 为什么选择当前 Fantasy 接口和消息类型。
+- 哪些状态必须由服务器决定，哪些内容客户端只能预测或表现。
+- 如果存在其他方案，它们为什么暂时不选，以及会带来什么代价。
+- 本次实现的范围、暂不实现的部分和后续扩展方向。
+- 如何启动、操作、观察日志和验证成功或失败。
+
+代码实现后必须继续解释：
+
+- 新增文件、类型、字段和方法各自的职责。
+- Handler、Session、协议生成代码和 ECS Bridge 如何连接。
+- 一次请求、推送、断线或错误发生时，系统按什么顺序运行。
+- 常见错误的表现、原因和排查方式。
+- 本次验证覆盖了什么，哪些仍需要在 Unity 或双客户端环境中验证。
+
+教学节奏遵循“概念 -> 最小例子 -> 项目代码 -> 运行验证 -> 复盘”的顺序。优先使用小而完整的切片，例如先跑通连接和请求响应，再加入房间，再同步一个玩家的位置，最后才接入完整战斗。不得为了追求开发速度跳过关键概念解释；如果代码中出现作者尚未学习过的网络术语，必须在当次说明中用项目上下文解释，而不是只给出术语名称。
 ## V2 待执行补充：自定义角色 Shader 消融适配
 
 - [ ] 美术资源替换后检查角色原始 Shader 类型和源码可用性。
@@ -315,3 +436,33 @@ MongoDB、断线重连和完整回滚在核心 Demo 稳定后接入，不允许�
 - [ ] 将自定义 Shader 的消融参数接入 ECS/Entities Graphics。
 - [ ] 验证玩家、敌人和 Boss 的消融表现、阴影、深度和材质兼容性。
 - [ ] 对没有 Shader 源码的资源制作独立的消融 Shader 变体。
+## 武器卡描述与处理器扩展约定
+
+- 首次获得武器时，卡牌的 `WeaponBaseDescription` 使用 `WeaponAndBulletSO` 的基础配置值；通用字段直接通过 `CardDescriptionReplace` 替换。
+- 新增基础描述字段时，必须同步完成 SO 配置、Baker 烘焙到 ECS 卡牌数据，以及描述格式化器的占位符映射。
+- 已有武器抽到升级卡时，使用该武器实体的当前运行值作为 `Old`，在组件副本上应用卡牌效果后的值作为 `New`；UI 预览不能提前写回实体。
+- 每种武器的升级规则、组件创建和升级描述值由对应的 `WeaponCardEffectHandler<TWeapon>` 子类实现；通用父类只负责解锁/升级流程。
+- 新武器必须在 `WeaponCardEffectRegistry` 中注册自己的 `WeaponId`，后续重构也必须保留上述基础值、运行时值和描述预览的数据边界。
+
+## 道具卡效果配置约定
+
+- 属性卡继续使用 `AttributeType` 和 `AttributeValue` 表示单条属性加成。
+- 道具卡使用 `ItemEffects` 列表表示多条属性修改，每条效果由属性类型和数值组成；正数增加、负数减少。
+- 道具效果在 Baker 阶段写入该卡专属 `CardConfigEntity` 的 `ItemAttributeEffect` Buffer，购买时由 `CardEffect` 逐条应用。
+- 旧道具资源如果没有配置 `ItemEffects`，运行时兼容使用旧版单属性字段；新道具应优先配置 `ItemEffects`。
+- `ItemDescription` 只负责 UI 展示，实际效果以 `ItemEffects` 为准。
+
+## UI 资源引用约定
+
+- 当前阶段由 `UIManager` 统一持有商店卡牌和栏位预制体引用。
+- `UpgradeShopPanelBridge` 只负责 ECS/UI 状态转换，并将资源引用转发给 View。
+- `UpgradeShopPanelView` 不在 Inspector 中重复保存卡牌预制体，而是通过 `Configure` 接收运行时引用。
+- 后续接入 YooAsset 时，替换 UIManager 的资源获取逻辑即可，商店 View 的实例化逻辑不需要重新绑定场景字段。
+
+## 玩家运行时生成约定
+
+- `GameScene` 的 SubScene 不再直接承担玩家实体实例；场景只保存 `PlayerSpawnAuthoring` 生成配置。
+- `PlayerSpawnAuthoring` 使用 Entities 1.3 的 `EntityPrefabReference` 登记 `Player.prefab`，`PlayerSpawnSystem` 在运行时等待 `PrefabLoadResult` 后通过 ECS 实例化玩家。
+- 旧场景玩家对象必须保持禁用，避免同时存在多个 `PlayerTag`，破坏输入、波次、经验金币和 UI 的单例查询。
+- 当前单机生成的实体增加 `LocalPlayerTag`；联机阶段远程实体增加 `RemotePlayerTag` 并由网络生成入口传入玩家 ID、出生点和初始状态。
+- YooAsset 的普通 `GameObject` 加载和 ECS EntityPrefab 加载是两条不同管线。普通 `LoadAssetAsync<GameObject>` 不会触发 Baker，不能直接用来实例化 DOTS 玩家；需要通过 Entities 的预烘焙实体场景/Prefab 管线交付玩家资源。

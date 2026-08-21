@@ -14,4 +14,13 @@ public class CameraTargetSingleton : MonoBehaviour
     }
     Instance = this;
   }
+
+  private void OnDestroy()
+  {
+    // 场景重载时清理静态引用，避免下一局初始化前仍指向已销毁的目标。
+    if (Instance == this)
+    {
+      Instance = null;
+    }
+  }
 }

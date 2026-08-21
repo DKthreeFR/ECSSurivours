@@ -1,45 +1,40 @@
 using Unity.Entities;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Unity.Mathematics;
-using Unity.Collections;
 using Unity.Transforms;
-using UnityEngine.SocialPlatforms;
 using Unity.Physics;
 using Unity.Physics.Extensions;
-using Unity.VisualScripting;
 
 #region  组件
 public struct PlayerTag : IComponentData{}
+
+// 玩家当前拥有的金币数量。
+// 金币属于玩家核心运行时属性，由 PlayerAuthoring 初始化，后续金币系统负责修改。
+public struct PlayerGold : IComponentData
+{
+  public int Value;
+}
+
 public struct CameraTarget : IComponentData
 {
   public UnityObjectRef<Transform> CameraTransform;
 }
 public struct InitializeCameraTargetTag : IComponentData{}
-#region 玩家攻击组件相关
-public struct PlayerAttackData : IComponentData
-{
-  //玩家子弹实体引用 也许后续应该考虑设计成数组因为有多个子弹形势 后续要通过这个创建实体
-  //应该考虑新建一个类让每个字段预制体有自己的冷却时间
-  public Entity AttackBulletPrefab;
-  public float CoolDownTime;
-  //玩家攻击的检测范围
-  public float3 DetectionSize;
-
-  //碰撞过滤字段
-  public CollisionFilter CollisionFilter;
-}
-public struct PlayerCooldownExpirationTimestamp : IComponentData
-{
-  public float Value;
-}
+#region 玩家武器配置
 //玩家复活状态组件
 public struct PlayerRespawnState : IComponentData
 {
   public float Timer;
   public float Delay;
   public float3 RespawnPosition;
+  // 本局剩余可用复活次数。每次成功复活后减一；0 时下一次死亡直接结束本局。
+  public int RemainingRespawns;
 }
+
+// 可启用的本局失败标记。启用后玩家不再自动复活，由 RestartPanel 等待重新开始。
+public struct PlayerGameOver : IComponentData, IEnableableComponent { }
 // 玩家复活后的临时无敌状态。剩余时间归零后才恢复物理碰撞。//无敌状态组件
 public struct PlayerInvulnerabilityState : IComponentData
 {
@@ -51,13 +46,14 @@ public struct PlayerInvulnerabilityState : IComponentData
 #region Baker阶段
 public class PlayerAuthoring :MonoBehaviour
 {
-  //玩家攻击的子弹预制体
-  public GameObject AttackBulletPrefab;
-  public float CoolDownTime;
-  //玩家攻击的检测范围 可配置字段
-  public float DetectionSize;
   [Header("复活无敌时间")]
   public float RespawnInvulnerabilityDuration = 2f;
+  [Header("本局最大复活次数（0 表示死亡后直接结束）")]
+  [Min(0)] public int MaxRespawnCount = 3;
+  [Header("玩家初始金币")]
+  public int InitialGold = 0;
+  [Header("武器子弹配置")]
+  public WeaponAndBulletSO WeaponAndBulletSO;
   private class Baker :Baker<PlayerAuthoring>
   {
     public override void Bake(PlayerAuthoring authoring)
@@ -68,43 +64,100 @@ public class PlayerAuthoring :MonoBehaviour
       //添加组件
       AddComponent<PlayerTag>(entity);
       AddComponent<PlayerExperience>(entity);
+      //金币属于玩家核心运行时属性，和玩家标签、经验一起在 PlayerAuthoring 中初始化。
+      AddComponent(entity, new PlayerGold
+      {
+        Value = math.max(0, authoring.InitialGold),
+      });
       AddComponent<InitializeCameraTargetTag>(entity);
       AddComponent<CameraTarget>(entity);
+#region 玩家默认武器配置 （如果要床错多个角色拥有多个初始技能的话 需要修改这里 赋值脚本但换一下这里）
+#region 默认直线子弹武器
+      // var straightBulletData = authoring.WeaponAndBulletSO == null
+      //   ? null
+      //   : authoring.WeaponAndBulletSO.GetWeaponDefinition(WeaponIds.StraightBulletWeapon) as StraightBulletWeaponDefinitionSO;
+      // if (straightBulletData == null || straightBulletData.BulletAuthoring == null)
+      // {
+      //   Debug.LogError("PlayerAuthoring 缺少 WeaponAndBulletSO 或 StraightBulletWeapon 配置，无法烘焙默认武器。", authoring);
+      //   return;
+      // }
 
-      //获取敌人层的LayerMask
-      var enemyLayer = LayerMask.NameToLayer("Enemy");
-      var enemyLayerMask = (uint)math.pow(2,enemyLayer);
-      //创建碰撞过滤字段
-      var attackCollisionFilter = new CollisionFilter
-      {
-        BelongsTo = uint.MaxValue,
-        CollidesWith = enemyLayerMask,
-      };
+      // //默认直线子弹武器的数据由 Weapon 模块定义，玩家 Baker 只负责提供初始配置。
+      // var enemyLayer = LayerMask.NameToLayer("Enemy");
+      // if (enemyLayer < 0)
+      // {
+      //   Debug.LogError("项目中不存在 Enemy Layer，无法烘焙玩家武器的目标碰撞层。", authoring);
+      //   return;
+      // }
 
-      //玩家添加攻击组件
-      AddComponent<PlayerAttackData>(entity,
-      new PlayerAttackData
+      // var enemyLayerMask = (uint)math.pow(2, enemyLayer);
+      // var weaponCollisionFilter = new CollisionFilter
+      // {
+      //   BelongsTo = uint.MaxValue,
+      //   CollidesWith = enemyLayerMask,
+      // };
+
+      // //添加直线武器
+      // AddComponent<StraightBulletWeapon>(entity,
+      // new StraightBulletWeapon
+      // {
+      // //将子弹预制体转换为实体
+      //   BulletPrefab = GetEntity(straightBulletData.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic),
+      //   CoolDownTime = math.max(0f, straightBulletData.WeaponCooldown),
+      //   DetectionSize = new float3(math.max(0f, straightBulletData.WeaponDetectionSize)),
+      //   //通过这里配置该武器子弹的基础属性
+      //   BulletMoveSpeed = math.max(0f, straightBulletData.BulletMoveSpeed),
+      //   BulletAttackDamage = math.max(0, straightBulletData.BulletAttackDamage),
+      //   CollisionFilter = weaponCollisionFilter,
+      // }
+      // );
+      // AddComponent<StraightBulletWeaponCooldown>(entity);
+#endregion
+#region 默认环绕武器
+      var circleBulletData = authoring.WeaponAndBulletSO == null
+        ? null
+        : authoring.WeaponAndBulletSO.GetWeaponDefinition(WeaponIds.CircleBulletWeapon) as CircleBulletWeaponDefinitionSO;
+      if (circleBulletData == null || circleBulletData.BulletAuthoring == null)
       {
-        //这样就会把GameObject转换为Entity 并且声明它的 Transform 会在运行时动态变化。 详细可以问问AI
-        AttackBulletPrefab = GetEntity(authoring.AttackBulletPrefab,TransformUsageFlags.Dynamic),
-        CoolDownTime = authoring.CoolDownTime,
-        DetectionSize = new float3(authoring.DetectionSize),
-        CollisionFilter = attackCollisionFilter,
+        Debug.LogWarning("PlayerAuthoring 缺少 WeaponAndBulletSO 或 CircleBulletWeapon 配置，无法烘焙默认武器。", authoring);
+        return;
+      }
+
+      // 默认环绕武器的数据由 WeaponAndBulletSO 提供，运行时系统负责生成环绕物。
+      AddComponent<CircleBulletWeapon>(entity,
+      new CircleBulletWeapon
+      {
+        BulletPrefab = GetEntity(circleBulletData.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic),
+        AttackDamage = math.max(0, circleBulletData.BulletAttackDamage),
+        RotationSpeed = math.max(0f, circleBulletData.WeaponRotationSpeed),
+        OrbitDistance = math.max(0f, circleBulletData.WeaponOrbitDistance),
+        OrbitCount = math.max(1, circleBulletData.WeaponOrbitCount),
       }
       );
-      AddComponent<PlayerCooldownExpirationTimestamp>(entity);
+      AddBuffer<CircleBulletWeaponOrbitReference>(entity);
+
+#endregion
+
+      #endregion
       AddComponent(entity, new PlayerRespawnState
       {
         Timer = 0f,
         Delay = 3f,
         RespawnPosition = authoring.transform.position,
+        RemainingRespawns = math.max(0, authoring.MaxRespawnCount),
       });
+      AddComponent<PlayerGameOver>(entity);
+      SetComponentEnabled<PlayerGameOver>(entity, false);
       AddComponent(entity, new PlayerInvulnerabilityState
       {
         RemainingTime = 0f,
         Duration = math.max(0f, authoring.RespawnInvulnerabilityDuration),
       });
     }
+  }
+  public void AddDefaultWeapon(string weaponName)
+  {
+
   }
 }
 #endregion
@@ -157,6 +210,13 @@ public partial struct MoveCameraSystem : ISystem
     foreach(var (transform,cameraTarget) in SystemAPI.Query<LocalToWorld, CameraTarget>().WithAll<PlayerTag>()
     .WithNone<InitializeCameraTargetTag>())
     {
+      // 场景重载期间旧玩家可能还存在，但它引用的 CameraTarget 已经被销毁。
+      // 等待新场景目标重新绑定，避免访问失效的 UnityObjectRef。
+      if (!cameraTarget.CameraTransform.IsValid())
+      {
+        continue;
+      }
+
       //让摄像机跟随玩家位置移动
       cameraTarget.CameraTransform.Value.position = transform.Position;
     }
@@ -181,93 +241,6 @@ public partial class PlayerInputSystem: SystemBase
     
   }
 }
-//攻击系统
-public partial struct PlayerAttackSystem : ISystem
-{
-  public void OnUpdate(ref SystemState state)
-  {
-    var elapsedTime = SystemAPI.Time.ElapsedTime;
-
-     // 2. 获取实体命令缓冲系统 (ECB) 的单例  延迟一帧创建
-        // 在 ECS 中，不能直接在 Job 或并行查询中修改世界结构（如创建/销毁实体）。
-        // 必须通过 ECB 系统创建一个缓冲区，将“创建实体”的命令记录下来，稍后由主线程统一执行。
-        // 这里使用的是 BeginInitializationEntityCommandBufferSystem，意味着这些命令会在下一帧初始化阶段执行。
-    var ecbSystem = SystemAPI.GetSingleton<BeginInitializationEntityCommandBufferSystem.Singleton>();
-    var ecb = ecbSystem.CreateCommandBuffer(state.WorldUnmanaged);
-
-    var physicsWorldSingleton = SystemAPI.GetSingleton<PhysicsWorldSingleton>();
-
-    //玩家如果没有死就发动攻击
-    foreach(var (expriationTimestamp,attackData,transform) in 
-    SystemAPI.Query<RefRW<PlayerCooldownExpirationTimestamp>, PlayerAttackData, LocalTransform>()
-      .WithNone<CharacterDead>())
-    {
-      //处于冷却就继续不执行下面的内容
-      if(expriationTimestamp.ValueRO.Value > elapsedTime)continue;
-
-      var spawnPosition = transform.Position;
-      #region 检测敌人
-      //最小和最大攻击检测范围
-      var minDetectPosition = spawnPosition - attackData.DetectionSize;
-      var maxDetectPosition = spawnPosition + attackData.DetectionSize;
-
-      //定义AABB碰撞检测范围及过滤
-      var aabbInput = new OverlapAabbInput
-      {
-        Aabb = new Aabb
-        {
-          Min = minDetectPosition,
-          Max = maxDetectPosition,
-        },
-        Filter = attackData.CollisionFilter,
-      };
-      var overlapHits = new NativeList<int>(state.WorldUpdateAllocator);
-      //检测敌人
-      if(!physicsWorldSingleton.OverlapAabb(aabbInput, ref overlapHits))
-      {
-        continue;
-      }
-      var maxDistancSq = float.MaxValue;
-      var closestEntity = float3.zero;
-      foreach(var overlapHit in overlapHits)
-      {
-        //获得敌人在物理世界的位置
-        var curEnemyPosition = physicsWorldSingleton.Bodies[overlapHit].WorldFromBody.pos;
-        var distanceToPlayerSq = math.distancesq(curEnemyPosition, spawnPosition);
-        if(distanceToPlayerSq < maxDistancSq)
-        {
-          maxDistancSq = distanceToPlayerSq;
-          closestEntity = curEnemyPosition;
-        }
-      }
-      //获得指向最近敌人的方向向量
-      var vectorToClosestEnemy = closestEntity - spawnPosition;
-      //获得指向最近敌人的角度 atan2的cost挺重的 建议不要大量使用
-     // 子弹只在地面 XZ 平面朝向敌人。
-var bulletDirection = math.normalizesafe(new float3(vectorToClosestEnemy.x,0f,vectorToClosestEnemy.z));
-     var spawnOrientation = quaternion.LookRotationSafe(bulletDirection,math.up());
-      #endregion
-      //注意这仍然只是一个缓冲区指令只是把我要创建这个实体的命令放入缓冲区
-      var newAttack = ecb.Instantiate(attackData.AttackBulletPrefab);
-      // 8. 记录“设置组件”命令
-            // 紧接着上一条命令，设置刚刚创建的那个新实体 (newAttack) 的位置。
-            // LocalTransform.FromPosition(spawnPosition) 创建了一个只在指定位置、无旋转缩放的变换数据。
-      var bulletTransform =SystemAPI.GetComponent<LocalTransform>(attackData.AttackBulletPrefab);
-      //子弹在玩家处生成 并面向最近的敌人
-      bulletTransform.Position = spawnPosition;
-      bulletTransform.Rotation = spawnOrientation;   // 让子弹面向最近敌人
-
-      
-      ecb.SetComponent(newAttack, bulletTransform);
-
-      //攻击发动后重置冷却时间 冷却组件启用
-      expriationTimestamp.ValueRW.Value = (float)(elapsedTime + attackData.CoolDownTime);
-
-
-    }
-  }
-}
-
 //复活系统 包含 处理死亡后几秒复活 以及 复活后无敌时间内的逻辑
 [UpdateInGroup(typeof(SimulationSystemGroup))]
 [UpdateAfter(typeof(ProcessDamageThisFrameSystem))]
@@ -295,6 +268,7 @@ public partial struct PlayerRespawnSystem : ISystem
     var ecb = endSimulation.CreateCommandBuffer(state.WorldUnmanaged);
     var invulnerabilityLookup = SystemAPI.GetComponentLookup<PlayerInvulnerabilityState>();
     var deadLookup = SystemAPI.GetComponentLookup<CharacterDead>();
+    var gameOverLookup = SystemAPI.GetComponentLookup<PlayerGameOver>();
     foreach (var (respawn, hp, maxHp, transform, velocity, collisionState, entity) in
       SystemAPI.Query<RefRW<PlayerRespawnState>, RefRW<CharacterCurrentHp>, CharacterMaxHp, RefRW<LocalTransform>, RefRW<PhysicsVelocity>, RefRW<CharacterCollisionState>>()
         .WithAll<PlayerTag>()
@@ -303,6 +277,13 @@ public partial struct PlayerRespawnSystem : ISystem
     {
       var invulnerability = invulnerabilityLookup[entity];
       var isDead = deadLookup.IsComponentEnabled(entity);
+      // 本局已经失败时，保持死亡状态，不再累计复活计时或恢复碰撞体。
+      if (gameOverLookup.IsComponentEnabled(entity))
+      {
+        velocity.ValueRW.Linear = float3.zero;
+        velocity.ValueRW.Angular = float3.zero;
+        continue;
+      }
       //如果玩家没死 则继续不执行下面的内容
       //玩家没死也就是玩家活着 或者 复活了
       if (!isDead)
@@ -313,7 +294,6 @@ public partial struct PlayerRespawnSystem : ISystem
         if (invulnerability.RemainingTime > 0f)
         {
           invulnerability.RemainingTime = math.max(0f, invulnerability.RemainingTime - deltaTime);
-          Debug.Log($"无敌时间剩余 {invulnerability.RemainingTime}");
           invulnerabilityLookup[entity] = invulnerability;
         }
 
@@ -324,8 +304,6 @@ public partial struct PlayerRespawnSystem : ISystem
           {
             // 无敌期间的 Collider 只修改了 Enemy 层过滤，结束时直接恢复原始 Collider。
             //把死亡前存储的原始碰撞体重新加到玩家身上
-          Debug.Log("无敌时间结束 恢复原始碰撞体");
-
             ecb.SetComponent(entity, collisionState.ValueRO.Collider);
           }
           else
@@ -336,6 +314,15 @@ public partial struct PlayerRespawnSystem : ISystem
           collisionState.ValueRW.HasStoredCollider = false;
         }
 
+        continue;
+      }
+
+      // 剩余复活次数为 0 时，本次死亡直接结束本局。
+      // 例如最大复活次数配置为 0，第一次死亡就会进入 RestartPanel。
+      if (respawn.ValueRO.RemainingRespawns <= 0)
+      {
+        respawn.ValueRW.Timer = 0f;
+        gameOverLookup.SetComponentEnabled(entity, true);
         continue;
       }
 
@@ -353,6 +340,8 @@ public partial struct PlayerRespawnSystem : ISystem
       transform.ValueRW.Position = respawn.ValueRO.RespawnPosition;
       hp.ValueRW.Value = maxHp.Value;
       respawn.ValueRW.Timer = 0f;
+      // 只有真正完成一次复活后才消耗次数，避免死亡等待阶段提前扣除。
+      respawn.ValueRW.RemainingRespawns--;
 
       //复活后重置无敌时间
       invulnerability = invulnerabilityLookup[entity];

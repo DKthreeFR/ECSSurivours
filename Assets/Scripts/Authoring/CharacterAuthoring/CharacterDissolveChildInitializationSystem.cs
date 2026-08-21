@@ -2,6 +2,7 @@ using Unity.Entities;
 using Unity.Rendering;
 using Unity.Transforms;
 
+#region System阶段
 // 初始化角色子渲染实体的消融组件
 [UpdateInGroup(typeof(InitializationSystemGroup))]
 public partial struct CharacterDissolveChildInitializationSystem : ISystem
@@ -60,3 +61,4 @@ public partial struct CharacterDissolveChildInitializationSystem : ISystem
         }
     }
 }
+#endregion

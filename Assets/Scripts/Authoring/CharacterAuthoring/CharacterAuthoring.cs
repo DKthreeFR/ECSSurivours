@@ -129,6 +129,7 @@ public class CharacterAuthoring : MonoBehaviour
  [UpdateInGroup(typeof(InitializationSystemGroup))]
  //初始化System
 //  锁住角色的物理旋转 标记该角色已经初始化
+ [BurstCompile]
  public partial struct CharacterInitializationSystem : ISystem
 {
   // 每次 ECS 初始化阶段运行
@@ -150,6 +151,7 @@ public class CharacterAuthoring : MonoBehaviour
   //需要加上partial关键字 MoveSystem
   [UpdateInGroup(typeof(SimulationSystemGroup))]
   [UpdateBefore(typeof(PhysicsSystemGroup))]
+  [BurstCompile]
   public partial struct CharacterMoveSystem : ISystem
   { 
     [BurstCompile]
@@ -183,6 +185,7 @@ public class CharacterAuthoring : MonoBehaviour
   //处理本帧受到的所有伤害的组件
   [UpdateInGroup(typeof(SimulationSystemGroup))]
   [UpdateAfter(typeof(PhysicsSystemGroup))]
+  [BurstCompile]
   public partial struct ProcessDamageThisFrameSystem : ISystem
   {
     [BurstCompile]

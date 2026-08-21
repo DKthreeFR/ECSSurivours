@@ -1,10 +1,13 @@
 using Unity.Entities;
 
+#region 组件
 // 销毁实体标记
 public struct DestroyEntityFlag : IComponentData, IEnableableComponent
 {
 }
+#endregion
 
+#region System阶段
 // 统一处理实体销毁
 [UpdateInGroup(typeof(SimulationSystemGroup), OrderLast = true)]
 [UpdateBefore(typeof(EndSimulationEntityCommandBufferSystem))]
@@ -39,3 +42,4 @@ public partial struct DestroyEntitySystem : ISystem
         }
     }
 }
+#endregion

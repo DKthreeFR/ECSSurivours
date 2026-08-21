@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.SocialPlatforms;
 using Random = Unity.Mathematics.Random;
 
+#region 组件
 // 刷怪配置数据
 public struct EnemySpawnData : IComponentData
 {
@@ -22,7 +23,9 @@ public struct EnemySpawnState : IComponentData
     public float SpawnTimer;        // 当前计时器 用来记录是否到了能够生成怪物的时间
     public Random Random;           // 随机数种子 (注意：这是 Unity.Mathematics.Random)
 }
+#endregion
 
+#region Baker阶段
 public class EnemySpawnerAuthoring : MonoBehaviour
 {
    public GameObject EnemyPrefab;
@@ -59,7 +62,9 @@ public class EnemySpawnerAuthoring : MonoBehaviour
         }
     }
 }
+#endregion
 
+#region System阶段
 public partial struct EnemySpawnSystem : ISystem
 {
   
@@ -74,6 +79,12 @@ public partial struct EnemySpawnSystem : ISystem
     [BurstCompile]
     public void OnUpdate(ref SystemState state)
     {
+        // 场景启用波次系统后，旧的固定间隔生成器停止工作，避免重复生成敌人。
+        if (SystemAPI.HasSingleton<EnemyWaveData>())
+        {
+            return;
+        }
+
         var deltaTime = SystemAPI.Time.DeltaTime;
         
         // 获取 ECB 系统单例，用于延迟执行实例化命令（保证线程安全）
@@ -118,3 +129,4 @@ public partial struct EnemySpawnSystem : ISystem
         }
     }
 }
+#endregion
