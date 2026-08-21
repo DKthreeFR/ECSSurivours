@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+
+// 升级选卡页面的状态和用户命令入口。
+//
+// 数据流是：ECS -> Bridge -> SetOptions -> ViewModel -> View。
+// 当玩家点击某张卡时，View 不直接写 ECS，而是调用 RequestSelection，
+// 再由 SelectionRequested 事件交给后续的 Bridge 或 ECS 命令系统处理。
+public sealed class UpgradeSelectionViewModel : UiViewModelBase
+{
+    // 当前这一轮可以展示的卡牌。只读暴露，避免 View 直接修改集合。
+    private IReadOnlyList<UpgradeCardViewModel> options = Array.Empty<UpgradeCardViewModel>();
+    // -1 表示这一轮还没有提交选择。
+    private int selectedIndex = -1;
+
+    // View 用这个集合创建或刷新卡牌控件。
+    public IReadOnlyList<UpgradeCardViewModel> Options => options;
+    // 当前已经提交的卡牌索引。
+    public int SelectedIndex => selectedIndex;
+    // 只有面板可见、有选项且尚未选择时，才允许继续点击。
+    public bool CanSelect => IsVisible && selectedIndex < 0 && options.Count > 0;
+
+    // ViewModel 不直接依赖 ECS，通过事件把用户选择向外传递。
+    public event Action<int> SelectionRequested;
+
+    // Bridge 每次发现 ECS 生成新一轮选项时调用。
+    public void SetOptions(IReadOnlyList<UpgradeCardViewModel> newOptions)
+    {
+        // null 视为没有选项，保证 View 不需要额外判空。
+        options = newOptions ?? Array.Empty<UpgradeCardViewModel>();
+        // 新一轮选卡开始时，必须清除上一轮的选择索引。
+        selectedIndex = -1;
+        NotifyPropertyChanged(nameof(Options));
+        NotifyPropertyChanged(nameof(SelectedIndex));
+        NotifyPropertyChanged(nameof(CanSelect));
+    }
+
+    // View 在卡牌点击事件中调用这个方法，而不是直接操作 ECS 状态。
+    public void RequestSelection(int index)
+    {
+        // 防止重复点击或非法索引把错误状态传给游戏逻辑。
+        if (!CanSelect || index < 0 || index >= options.Count)
+        {
+            return;
+        }
+
+        // 先锁定选择状态，再通知外部，避免同一帧重复提交。
+        selectedIndex = index;
+        NotifyPropertyChanged(nameof(SelectedIndex));
+        NotifyPropertyChanged(nameof(CanSelect));
+        // 由 Bridge 或命令处理器将索引转换成 ECS 的选择结果。
+        SelectionRequested?.Invoke(index);
+    }
+
+    // 清理事件引用，解除 Bridge 或 View 对 ViewModel 的订阅关系。
+    public override void Dispose()
+    {
+        SelectionRequested = null;
+        base.Dispose();
+    }
+}

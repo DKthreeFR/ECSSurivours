@@ -1,0 +1,77 @@
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+using Random = Unity.Mathematics.Random;
+
+// 将波次 SO 烘焙成 ECS 组件和 Buffer。
+public class EnemyWaveAuthoring : MonoBehaviour
+{
+    [Header("波次配置")]
+    public EnemyWaveConfigSO WaveConfig;
+
+    [Header("随机种子")]
+    public uint RandomSeed = 1;
+
+    private class Baker : Baker<EnemyWaveAuthoring>
+    {
+        public override void Bake(EnemyWaveAuthoring authoring)
+        {
+            var entity = GetEntity(TransformUsageFlags.None);
+            var waveBuffer = AddBuffer<EnemyWaveDefinition>(entity);
+            var repeatLastWave = authoring.WaveConfig != null && authoring.WaveConfig.RepeatLastWave;
+
+            if (authoring.WaveConfig != null)
+            {
+                foreach (var wave in authoring.WaveConfig.Waves)
+                {
+                    if (wave == null)
+                    {
+                        continue;
+                    }
+
+                    var enemyPrefab = wave.EnemyPrefab == null
+                        ? Entity.Null
+                        : GetEntity(wave.EnemyPrefab, TransformUsageFlags.Dynamic);
+
+                  //Buffer配置每波次的敌人信息和波次内容配置
+                    waveBuffer.Add(new EnemyWaveDefinition
+                    {
+                        EnemyPrefab = enemyPrefab,
+                        EnemyCount = math.max(1, wave.EnemyCount),
+                        SpawnInterval = math.max(0.01f, wave.SpawnInterval),
+                        WaveClearDelay = math.max(0f, wave.WaveClearDelay),
+                        WaveDuration = math.max(0f, wave.WaveDuration),
+                        SpawnDistance = math.max(0f, wave.SpawnDistance),
+                        MaxAliveEnemies = math.max(0, wave.MaxAliveEnemies),
+                    });
+                }
+            }
+
+            var randomSeed = authoring.RandomSeed == 0 ? 1u : authoring.RandomSeed;
+            var firstWaveEnemyCount = waveBuffer.Length > 0
+                ? waveBuffer[0].EnemyCount
+                : 0;
+
+            AddComponent(entity, new EnemyWaveData
+            {
+                RepeatLastWave = repeatLastWave,
+                RandomSeed = randomSeed,
+            });
+
+            //初始化波次信息
+            AddComponent(entity, new EnemyWaveState
+            {
+                CurrentWaveIndex = 0,
+                CurrentWaveNumber = waveBuffer.Length > 0 ? 1 : 0,
+                RemainingToSpawn = firstWaveEnemyCount,
+                SpawnTimer = 0f,
+                WaveClearTimer = 0f,
+                WaveElapsedTime = 0f,
+                HasSpawnedAnyEnemy = false,
+                IsWaveEnded = false,
+                IsFinished = waveBuffer.Length == 0,
+                Random = Random.CreateFromIndex(randomSeed),
+            });
+        }
+    }
+}

@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f9bbba12dea5014a951104acd317543, type: 3}
+  m_Name: WeaponAndBulletSO
+  m_EditorClassIdentifier: 
+  WeaponDefinitions:
+  - {fileID: 11400000, guid: e2f3a4b5c6d74899aabbccddeeff0012, type: 2}
+  - {fileID: 11400000, guid: d1e2f3a4b5c6478899aabbccddeeff01, type: 2}
+  - {fileID: 11400000, guid: a1b2c3d4e5f67890a1b2c3d4e5f67891, type: 2}

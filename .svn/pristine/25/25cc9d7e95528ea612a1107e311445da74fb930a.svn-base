@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+/// <summary>
+/// Replaces literal placeholders such as {WeaponAttackDamage} in card text.
+/// Unknown placeholders are kept unchanged for later formatting stages.
+/// </summary>
+public static class CardDescriptionReplace
+{
+  #region 替换字段工具方法
+  //遍历替换所有占位符
+    public static string ReplacePlaceholders(
+        string template,
+        IReadOnlyDictionary<string, object> values)
+    {
+        if (string.IsNullOrEmpty(template) || values == null || values.Count == 0)
+        {
+            return template;
+        }
+
+        var result = template;
+        foreach (var value in values)
+        {
+            result = ReplacePlaceholder(result, value.Key, value.Value);
+        }
+
+        return result;
+    }
+    //替换单个占位符 实际替换逻辑
+    public static string ReplacePlaceholder(
+        string template,
+        string key,
+        object value)
+    {
+        if (string.IsNullOrEmpty(template) || string.IsNullOrEmpty(key))
+        {
+            return template;
+        }
+
+        var placeholder = "{" + key + "}";
+        return template.Replace(placeholder, FormatValue(value));
+    }
+    //格式化值  处理浮点数和双精度数
+    private static string FormatValue(object value)
+    {
+        if (value == null)
+        {
+            return string.Empty;
+        }
+
+        if (value is float floatValue)
+        {
+            return floatValue.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+
+        if (value is double doubleValue)
+        {
+            return doubleValue.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+
+        if (value is IFormattable formattable)
+        {
+            return formattable.ToString(null, CultureInfo.InvariantCulture);
+        }
+
+        return value.ToString();
+    }
+#endregion
+        //获取武器描述 并完成替换 其中如果没有相对应的字段不会报错 所有有需要添加的替换字段的放在这里就可
+    public static string GetWeaponBaseDescription(UpgradeCardOption option)
+    {
+        var template = option.WeaponBaseDescription.ToString();
+        if (string.IsNullOrWhiteSpace(template))
+        {
+            return GetCardDescription(option);
+        }
+
+        var values = new Dictionary<string, object>
+        {
+            { "WeaponAttackDamage", option.WeaponBaseAttackDamage },
+            { "WeaponBulletSpeed", option.WeaponBaseMoveSpeed },
+            { "WeaponCooldown", option.WeaponBaseCooldown },
+            { "WeaponDetectionSize", option.WeaponBaseDetectionSize },
+            { "WeaponRotationSpeed", option.WeaponBaseRotationSpeed },
+            { "WeaponOrbitDistance", option.WeaponBaseOrbitDistance },
+            { "WeaponOrbitCount", option.WeaponBaseOrbitCount },
+        };
+
+        return CardDescriptionReplace.ReplacePlaceholders(template, values);
+    }
+    //获取卡牌描述
+        public static string GetCardDescription(UpgradeCardOption option)
+    {
+        var description = option.Description.ToString();
+        if (!string.IsNullOrEmpty(description))
+        {
+            return description;
+        }
+
+
+
+        return $"(卡描述为空)";
+    }
+    
+}

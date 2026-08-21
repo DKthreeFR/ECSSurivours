@@ -1,0 +1,13 @@
+K 10
+svn:author
+V 7
+DKthree
+K 8
+svn:date
+V 27
+2026-08-15T06:48:18.047227Z
+K 7
+svn:log
+V 172
+制作武器相关内容中 现在武器的伤害子弹速度 还有武器的冷却和检测范围将有SO来决定，但是目前只对StraightBullet组件起效果 暂存
+END

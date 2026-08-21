@@ -1,0 +1,319 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using Cysharp.Threading.Tasks;
+using YooAsset;
+using System.Reflection;
+using HybridCLR;
+using System;
+
+[Serializable]
+class PackageUpdateConfig
+{
+    public string[] packages;
+}
+public class AssetLauncher : MonoBehaviour
+{
+  //YooAsset相关
+  public EPlayMode playMode = EPlayMode.EditorSimulateMode;
+
+  [Header("YooAssetManager服务器地址设定(带上协议 比如http://127.0.0.1)")]
+
+  public string hostServerIP = "127.0.0.1";
+  public string hostServerPort = "8082";
+
+
+  //热更新代码相关
+  private static Dictionary<string,TextAsset> s_assetDatas = new Dictionary<string,TextAsset>();
+  private static List<string> AOTMetaAssemblyFiles{get;} = new List<string>(){"mscorlib.dll","System.dll","System.Core.dll","UnityEngine.CoreModule.dll"};
+  private static Assembly _hotUpdateAssembly;
+  public static Assembly HotUpdateAssembly{get{return _hotUpdateAssembly;}}
+
+  private void Start()
+  {
+    YooAssetManager.hostServerIP = hostServerIP + ":" + hostServerPort;
+    YooAssetManager.appName = Application.productName;
+    YooAssetManager.appVersion = Application.version;
+    Launcher(playMode).Forget();
+    DontDestroyOnLoad(gameObject);
+  }
+  public async UniTaskVoid Launcher(EPlayMode playMode)
+  {
+    #region 默认包初始化以及下载
+    //初始化资源系统 和 初始化默认包
+    var initOperation = await YooAssetManager.Initialize(playMode);
+    if(initOperation.Status == EOperationStatus.Succeeded)
+    {
+      Debug.Log("包初始化成功");
+    }
+    else
+    {
+      Debug.LogError($"包初始化失败:{initOperation.Error}");
+          return;
+    }
+    //请求资源版本号 获取后内部自动请求要更新的资源清单
+    var versionOperation = await YooAssetManager.RequestPackageVersion();
+    if(versionOperation.Status == EOperationStatus.Succeeded)
+    { 
+      Debug.Log($"资源版本号:{versionOperation.PackageVersion}");
+    }
+    else
+    {
+      Debug.LogError($"请求资源版本号失败:{versionOperation.Error}");
+      return;
+    }
+
+
+    //获取要更新的内容大小
+    var updateSize = YooAssetManager.GetDownLoadInfo();
+    if(updateSize > 0)
+    {
+      Debug.Log($"要更新的内容大小:{updateSize}");
+      //更新资源 后期应该改成由玩家决定是否下载资源
+      var updateOperation = await YooAssetManager.DownLoadUpdate(
+        (args) =>{Debug.Log($"下载完成:{args.Succeeded}");},
+        (args) =>{Debug.Log($"下载错误:{args.ErrorInfo}");},
+        (args) =>{Debug.Log($"下载进度:{args.Progress}");},
+        (args) =>{Debug.Log($"开始下载文件:{args.FileName}");}
+      );
+      if(updateOperation.Status == EOperationStatus.Succeeded)
+      {
+        Debug.Log($"更新资源成功");
+      }
+      else
+      {
+        Debug.LogError($"更新资源失败:{updateOperation.Error}");
+      }
+       if (updateOperation.Status == EOperationStatus.Succeeded)
+    {
+        Debug.Log("DefaultPackage 更新成功");
+    }
+    else
+    {
+        Debug.LogError($"DefaultPackage 更新失败：{updateOperation.Error}");
+        return; // 建议一并补上
+    }
+    }
+    else
+    {
+      Debug.Log($"没有要更新的内容");
+    }
+    // 就写在这里：此时 DefaultPackage 已确定可用
+    string[] packageNames = await LoadUpdatePackageNames();
+
+    if (packageNames == null)
+    {
+     Debug.LogError("读取热更新包配置失败，停止启动流程");
+      return;
+    }
+
+    #endregion
+
+    //批量初始化其他包
+   bool isSuccess = await YooAssetManager.IntializePackagesAsync(packageNames,playMode);
+   if(isSuccess)
+   {
+    Debug.Log($"批量初始化其他包成功");
+   }
+   else
+   {
+    Debug.LogError($"批量初始化其他包失败");
+    return;
+   }
+   //批量请求资源版本号
+   isSuccess = await YooAssetManager.RequestPackageVersionsAsync(packageNames);
+   if(isSuccess)
+   {
+    Debug.Log($"批量请求资源版本号成功");
+   }
+   else
+   {
+    Debug.LogError($"批量请求资源版本号失败");
+    return;
+   }
+   //获取要下载的资源总大小
+   var downloadSize = YooAssetManager.GetDownLoadInfo(packageNames);
+   if(downloadSize > 0)
+   {
+    Debug.Log($"要下载的资源总大小:{downloadSize}");
+    //TODO 由玩家决定是否进行下载 后续可以改造成
+    isSuccess = await YooAssetManager.DownLoadUpdates(
+      (args) =>{Debug.Log($"下载完成:{args.Succeeded}");},
+      (args) =>{Debug.Log($"下载错误:{args.ErrorInfo}");},
+      (args) =>{Debug.Log($"下载进度:{args.Progress}");},
+      (args) =>{Debug.Log($"开始下载文件:{args.FileName}");},
+      packageNames
+    );
+    if(isSuccess)
+    {
+      Debug.Log($"批量下载资源成功");
+         //加载dll回来
+        await LoadDllFiles();
+        //为AOT程序集补充和加载元数据
+        LoadMetaForAssemblies();
+        //加载热更新程序集
+        LoadHotUpdateAssembly("HotUpdate.dll");
+
+    }
+    else
+    {
+      Debug.LogError($"批量下载资源失败");
+    }
+   }
+   else
+   {
+    Debug.Log($"没有要下载的资源");
+    //加载dll回来 默认从一个叫做Code的包里加载 有需要可以修改
+   await LoadDllFiles();
+    //为AOT程序集补充和加载元数据
+    LoadMetaForAssemblies();
+    //加载热更新程序集
+    LoadHotUpdateAssembly("HotUpdate.dll");
+
+    #region 如果在主场景就想使用热更新后的代码请更新完成后用反射的方式
+    //通过反射拿到HotUpdateHelloWorld类
+    // GameObject testCreateGameObject = new GameObject("TestCreateGameObject");
+    // Type hotUpdateHelloWorldType = _hotUpdateAssembly.GetType("HotUpdateHelloWorld");
+    // testCreateGameObject.AddComponent(hotUpdateHelloWorldType);
+    #endregion
+
+   }
+
+  }
+
+  //把dll文件还原回来 拿到DLL文件 默认从一个叫Code的包里加载
+  private async UniTask LoadDllFiles(string packageName = "Code")
+  {
+    List<string> assets = new List<string>{"HotUpdate.dll"};
+    assets.AddRange(AOTMetaAssemblyFiles);
+    foreach(var asset in assets)
+    {
+      TextAsset  assetObj = await YooAssetManager.LoadAssetAsync<TextAsset>(packageName,asset);
+      if(assetObj != null && assetObj.bytes != null)
+      {
+        s_assetDatas[asset] = assetObj;
+        Debug.Log($"加载资源:{asset}成功");
+      }
+      else
+      {
+        Debug.Log($"加载资源:{asset}失败");
+      }
+    }
+  }
+  //把文本文件变为byte[]
+  public static byte[] ReadyBytes(string assetName)
+  {
+    if(s_assetDatas.TryGetValue(assetName,out TextAsset assetObj))
+    {
+      if(assetObj.bytes != null)
+      {
+        return assetObj.bytes;
+      }
+    }
+    return Array.Empty<byte>();
+  }
+  //为AOT程序集补充和加载元数据
+  private void LoadMetaForAssemblies()
+  {
+    Debug.Log($"开始为AOT程序集加载元数据");
+        foreach (var aotDllName in AOTMetaAssemblyFiles)
+        {
+            byte[] dllBytes = ReadyBytes(aotDllName);
+            // 执行补充元数据时内部会自动将dllBytes复制一份，调用完成后请不要将dllBytes保存，造成无谓的内存浪费
+            //如果此处HybridCLR显示红色波浪线 应该是这个代码所属的程序集内没有引用HyBridCLR.Runtime导致的
+            var err = HybridCLR.RuntimeApi.LoadMetadataForAOTAssembly(dllBytes, HomologousImageMode.SuperSet);
+              Debug.Log($"LoadMetadataForAOTAssembly:{aotDllName}. ret:{err}");
+        }
+  }
+  //加载热更新程序集
+  private void LoadHotUpdateAssembly(string hotUpdateDllName)
+  {
+    Debug.Log($"开始加载热更新程序集");
+    byte[] dllBytes = ReadyBytes(hotUpdateDllName);
+    if(dllBytes == null && dllBytes.Length == 0)
+    {
+      Debug.Log($"加载热更新程序集失败:{hotUpdateDllName}");
+      return;
+    }
+    try
+    {
+    _hotUpdateAssembly = Assembly.Load(dllBytes);
+    Debug.Log($"加载热更新程序集成功:{hotUpdateDllName}");
+    }catch(Exception e)
+    {
+      Debug.Log($"加载热更新程序集失败:{hotUpdateDllName} 错误信息:{e.Message}");
+      return;
+    }
+  }
+  //从DefaultPackage加载PackageUpdateConfig文件该文件中包含了要更新的包名（一般来说所有包名都该写在里面）
+  private async UniTask<string[]> LoadUpdatePackageNames()
+{
+    TextAsset configAsset =
+        await YooAssetManager.LoadAssetAsync<TextAsset>(
+            YooAssetManager.DefaultPackageName,
+            "PackageUpdateConfig");
+
+    if (configAsset == null)
+    {
+        Debug.LogError("未能从 DefaultPackage 加载 PackageUpdateConfig");
+        return null;
+    }
+
+    PackageUpdateConfig config;
+
+    try
+    {
+        config = JsonUtility.FromJson<PackageUpdateConfig>(
+            configAsset.text);
+    }
+    catch (Exception e)
+    {
+        Debug.LogError($"解析 PackageUpdateConfig 失败：{e.Message}");
+        return null;
+    }
+
+    if (config == null ||
+        config.packages == null ||
+        config.packages.Length == 0)
+    {
+        Debug.LogError("PackageUpdateConfig 中没有 packages 配置");
+        return null;
+    }
+
+    var packageNames = new List<string>();
+
+    foreach (var packageName in config.packages)
+    {
+        if (string.IsNullOrWhiteSpace(packageName))
+        {
+            Debug.LogError("PackageUpdateConfig 包含空包名");
+            return null;
+        }
+
+        if (packageName == YooAssetManager.DefaultPackageName)
+        {
+            Debug.LogError(
+                "PackageUpdateConfig 不应包含 DefaultPackage");
+            return null;
+        }
+
+        if (packageNames.Contains(packageName))
+        {
+            Debug.LogError(
+                $"PackageUpdateConfig 包名重复：{packageName}");
+            return null;
+        }
+
+        packageNames.Add(packageName);
+    }
+
+    if (packageNames[packageNames.Count - 1] != "Code")
+    {
+        Debug.LogError(
+            "PackageUpdateConfig 要求 Code 包必须位于最后");
+        return null;
+    }
+
+    return packageNames.ToArray();
+}
+}

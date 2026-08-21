@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a88b150f7deae24b9f0549f8c181390, type: 3}
+  m_Name: CircleBulletWeapon
+  m_EditorClassIdentifier: 
+  CardId: CircleBulletWeapon
+  DisplayName: 环绕武器
+  Description: 环绕物会围绕玩家旋转
+  EffectType: 1
+  AttributeType: 0
+  AttributeValue: 0
+  WeaponId: CircleBulletWeapon
+  WeaponCooldownReduction: 0
+  WeaponDetectionSizeBonus: 0
+  WeaponBulletMoveSpeedBonus: 0
+  WeaponBulletAttackDamageBonus: 10
+  WeaponRotationSpeedBonus: 45
+  WeaponOrbitCountBonus: 1
+  WeaponBaseDescription: "获得环绕武器\n伤害{WeaponAttackDamage}\n旋转速度{WeaponRotationSpeed}\n环绕距离{WeaponOrbitDistance}\n环绕数量{WeaponOrbitCount}"
+  WeaponUpgradeDescription: "升级环绕武器\n伤害{WeaponAttackDamageOld} -> {WeaponAttackDamageNew}\n旋转速度{WeaponRotationSpeedOld} -> {WeaponRotationSpeedNew}\n环绕距离{WeaponOrbitDistanceOld}\n环绕数量{WeaponOrbitCountOld} -> {WeaponOrbitCountNew}"

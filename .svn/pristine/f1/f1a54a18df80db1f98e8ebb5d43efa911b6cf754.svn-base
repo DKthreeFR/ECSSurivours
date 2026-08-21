@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+[System.Serializable]
+public class WeaponBulletData
+{
+    [Header("武器 ID / 武器名称")]
+    public string WeaponId;
+
+    [Header("武器子弹预制体")]
+    public BulletAuthoringBase BulletAuthoring;
+
+    [Header("子弹移动速度")]
+    public float BulletMoveSpeed;
+
+    [Header("子弹攻击伤害")]
+    public int BulletAttackDamage;
+
+    [Header("武器基础冷却")]
+    public float WeaponCooldown = 1f;
+
+    [Header("武器基础索敌范围")]
+    public float WeaponDetectionSize = 5f;
+
+    [Header("武器环绕旋转速度")]
+    public float WeaponRotationSpeed = 90f;
+
+    [Header("武器环绕距离玩家的距离")]
+    public float WeaponOrbitDistance = 2f;
+
+    [Header("武器环绕数量")]
+    public int WeaponOrbitCount = 1;
+}
+
+[CreateAssetMenu(fileName = "WeaponAndBulletSO", menuName = "幸存者/武器子弹配置")]
+public class WeaponAndBulletSO : ScriptableObject
+{
+    public List<WeaponBulletData> WeaponBulletDatas = new List<WeaponBulletData>();
+
+    public WeaponBulletData GetWeaponBulletData(string weaponId)
+    {
+        foreach (var item in WeaponBulletDatas)
+        {
+            if (item.WeaponId == weaponId)
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+}

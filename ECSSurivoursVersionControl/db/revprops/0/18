@@ -1,0 +1,14 @@
+K 10
+svn:author
+V 7
+DKthree
+K 8
+svn:date
+V 27
+2026-08-19T20:04:57.461588Z
+K 7
+svn:log
+V 220
+单机UI逻辑基本跑通，升级面板暂停面板这些动态面板由UIManager统一管理，通过YooAsset懒加载出现。
+单机V0版本基本完成（但我对UIManager不满意，我会让其重新修改下）
+END

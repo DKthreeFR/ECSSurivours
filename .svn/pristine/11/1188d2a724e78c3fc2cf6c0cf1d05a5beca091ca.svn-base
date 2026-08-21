@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b65981344f5e25c4c950e8b08d8bef9d, type: 3}
+  m_Name: StraightBulletWeaponDefinition
+  m_EditorClassIdentifier: 
+  WeaponId: StraightBulletWeapon
+  BulletAuthoring: {fileID: -4225350552007265719, guid: 68457a142d56e4544923f66bbd74434d, type: 3}
+  BulletMoveSpeed: 10
+  BulletAttackDamage: 50
+  WeaponCooldown: 1
+  WeaponDetectionSize: 7

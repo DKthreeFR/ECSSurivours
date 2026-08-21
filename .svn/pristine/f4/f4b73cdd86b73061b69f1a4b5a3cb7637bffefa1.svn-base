@@ -1,0 +1,112 @@
+using Unity.Entities;
+using UnityEngine;
+
+// WaveStatus 的 ECS-to-UI Bridge。
+// Bridge 读取波次实体和场上敌人数量，再转换成 WaveStatusViewModel。
+// View 不直接依赖 EntityManager，避免 UI 层承担游戏状态查询职责。
+public sealed class WaveStatusBridge : MonoBehaviour
+{
+    [SerializeField] private WaveStatusView view;
+
+    private WaveStatusViewModel viewModel;
+    private World world;
+    private EntityQuery waveQuery;
+    private EntityQuery aliveEnemyQuery;
+    private bool queriesCreated;
+
+    private void Awake()
+    {
+        view ??= GetComponent<WaveStatusView>();
+        viewModel = new WaveStatusViewModel();
+        view?.Bind(viewModel);
+    }
+
+    private void Update()
+    {
+        if (!TryInitializeQueries())
+        {
+            return;
+        }
+
+        // 波次实体由 SubScene 烘焙和加载决定，尚未出现时等待下一帧。
+        if (!waveQuery.TryGetSingletonEntity<EnemyWaveData>(out var waveEntity))
+        {
+            return;
+        }
+
+        var entityManager = world.EntityManager;
+        if (!entityManager.HasComponent<EnemyWaveState>(waveEntity) ||
+            !entityManager.HasBuffer<EnemyWaveDefinition>(waveEntity))
+        {
+            return;
+        }
+
+        var waveState = entityManager.GetComponentData<EnemyWaveState>(waveEntity);
+        var waveBuffer = entityManager.GetBuffer<EnemyWaveDefinition>(waveEntity);
+        var remainingEnemies = waveState.RemainingToSpawn + aliveEnemyQuery.CalculateEntityCount();
+
+        var hasWaveTimer = false;
+        var remainingSeconds = 0;
+        if (waveState.CurrentWaveIndex >= 0 &&
+            waveState.CurrentWaveIndex < waveBuffer.Length)
+        {
+            var waveDuration = waveBuffer[waveState.CurrentWaveIndex].WaveDuration;
+            hasWaveTimer = waveDuration > 0f &&
+                           !waveState.IsWaveEnded &&
+                           !waveState.IsFinished;
+            if (hasWaveTimer)
+            {
+                // 向上取整，避免 39.8 秒直接显示为 39 秒。
+                remainingSeconds = Mathf.CeilToInt(
+                    Mathf.Max(0f, waveDuration - waveState.WaveElapsedTime));
+            }
+        }
+
+        viewModel.SetState(
+            waveState.CurrentWaveNumber,
+            remainingEnemies,
+            remainingSeconds,
+            hasWaveTimer,
+            waveState.IsWaveEnded,
+            waveState.IsFinished);
+    }
+
+    private bool TryInitializeQueries()
+    {
+        if (world == null || !world.IsCreated)
+        {
+            world = World.DefaultGameObjectInjectionWorld;
+            queriesCreated = false;
+        }
+
+        if (world == null || !world.IsCreated)
+        {
+            return false;
+        }
+
+        if (!queriesCreated)
+        {
+            waveQuery = world.EntityManager.CreateEntityQuery(
+                ComponentType.ReadOnly<EnemyWaveData>());
+            aliveEnemyQuery = world.EntityManager.CreateEntityQuery(
+                ComponentType.ReadOnly<EnemyTag>(),
+                ComponentType.Exclude<CharacterDead>());
+            queriesCreated = true;
+        }
+
+        return true;
+    }
+
+    private void OnDestroy()
+    {
+        view?.Unbind();
+        viewModel?.Dispose();
+
+        if (queriesCreated)
+        {
+            waveQuery.Dispose();
+            aliveEnemyQuery.Dispose();
+            queriesCreated = false;
+        }
+    }
+}

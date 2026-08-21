@@ -1,0 +1,22 @@
+2026-08-21 13:26:23.7440 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-21 13:26:23.7876 [INFO]  Current inner network protocol:TCP
+2026-08-21 13:26:23.7876 [INFO]  Max Message Size(byte):1048560
+2026-08-21 13:26:23.7876 [INFO]  Current session idle timeout:8000
+2026-08-21 13:26:23.7876 [INFO]  Session-check interval:5000 
+2026-08-21 13:26:23.8047 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-21 13:26:24.5980 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-21 13:26:24.7540 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-21 13:26:24.7540 [INFO]  Process:1 Startup Complete SceneCount:1

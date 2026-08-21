@@ -1,0 +1,34 @@
+using Unity.Entities;
+using Unity.Collections;
+
+// 卡牌配置实体的通用信息，后续卡牌处理器会通过这个实体读取武器专属配置。
+public struct WeaponCardConfig : IComponentData
+{
+    public FixedString64Bytes WeaponId;
+    public Entity WeaponBulletPrefab;
+}
+
+// 直线子弹武器卡牌的基础值和升级值。
+public struct StraightBulletWeaponCardConfig : IComponentData
+{
+    public float BaseCooldown;
+    public float BaseDetectionSize;
+    public float BaseMoveSpeed;
+    public int BaseAttackDamage;
+    public float CooldownReduction;
+    public float DetectionSizeBonus;
+    public float BulletMoveSpeedBonus;
+    public int BulletAttackDamageBonus;
+}
+
+// 环绕武器卡牌的基础值和升级值。
+public struct CircleBulletWeaponCardConfig : IComponentData
+{
+    public int BaseAttackDamage;
+    public float BaseRotationSpeed;
+    public float BaseOrbitDistance;
+    public int BaseOrbitCount;
+    public int AttackDamageBonus;
+    public float RotationSpeedBonus;
+    public int OrbitCountBonus;
+}

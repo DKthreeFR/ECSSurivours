@@ -1,0 +1,13 @@
+K 10
+svn:author
+V 7
+DKthree
+K 8
+svn:date
+V 27
+2026-08-20T09:01:21.270948Z
+K 7
+svn:log
+V 73
+修复商店卡牌显示不出来逻辑 但是重新开始游戏有问题
+END

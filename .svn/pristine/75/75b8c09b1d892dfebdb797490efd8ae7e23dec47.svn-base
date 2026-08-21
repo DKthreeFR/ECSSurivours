@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Main", "Main/Main.csproj", "{9046BFA0-EA33-4CAB-A79E-B331DEE9C7F1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Entity", "Entity/Entity.csproj", "{69477092-E453-4995-82A9-F13DB3B63CD3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hotfix", "Hotfix/Hotfix.csproj", "{B3F56E41-9609-4677-B4BE-BC1FABAEEA75}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9046BFA0-EA33-4CAB-A79E-B331DEE9C7F1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9046BFA0-EA33-4CAB-A79E-B331DEE9C7F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9046BFA0-EA33-4CAB-A79E-B331DEE9C7F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9046BFA0-EA33-4CAB-A79E-B331DEE9C7F1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{69477092-E453-4995-82A9-F13DB3B63CD3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{69477092-E453-4995-82A9-F13DB3B63CD3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{69477092-E453-4995-82A9-F13DB3B63CD3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{69477092-E453-4995-82A9-F13DB3B63CD3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B3F56E41-9609-4677-B4BE-BC1FABAEEA75}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B3F56E41-9609-4677-B4BE-BC1FABAEEA75}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B3F56E41-9609-4677-B4BE-BC1FABAEEA75}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B3F56E41-9609-4677-B4BE-BC1FABAEEA75}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

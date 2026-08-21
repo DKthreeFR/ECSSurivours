@@ -1,0 +1,156 @@
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Physics;
+using UnityEngine;
+public class CardEffect
+{
+    public static void ApplyEffect(Entity playerEntity, UpgradeCardOption card, ref SystemState state)
+    {
+        if (card.EffectType == UpgradeCardEffectType.Attribute)
+        {
+            ApplyAttributeEffect(playerEntity, card, ref state);
+        }
+        else if (card.EffectType == UpgradeCardEffectType.Weapon)
+        {
+            ApplyWeaponEffect(playerEntity, card, ref state);
+        }
+    }
+
+    public static void ApplyAttributeEffect(Entity playerEntity, UpgradeCardOption card, ref SystemState state)
+    {
+        if (card.EffectType != UpgradeCardEffectType.Attribute)
+        {
+            return;
+        }
+
+        switch (card.AttributeType)
+        {
+            case UpgradeAttributeType.MoveSpeed:
+                if (state.EntityManager.HasComponent<CharacterMoveSpeed>(playerEntity))
+                {
+                    var moveSpeed = state.EntityManager.GetComponentData<CharacterMoveSpeed>(playerEntity);
+                    moveSpeed.Value = math.max(0f, moveSpeed.Value + card.AttributeValue);
+                    state.EntityManager.SetComponentData(playerEntity, moveSpeed);
+                }
+                break;
+
+            case UpgradeAttributeType.PickupRange:
+            case UpgradeAttributeType.PickupSpeed:
+                if (state.EntityManager.HasComponent<PlayerExpPickInfo>(playerEntity))
+                {
+                    var pickupInfo = state.EntityManager.GetComponentData<PlayerExpPickInfo>(playerEntity);
+                    if (card.AttributeType == UpgradeAttributeType.PickupRange)
+                    {
+                        pickupInfo.AttractionRadius = math.max(0f, pickupInfo.AttractionRadius + card.AttributeValue);
+                    }
+                    else
+                    {
+                        pickupInfo.AttractionSpeed = math.max(0f, pickupInfo.AttractionSpeed + card.AttributeValue);
+                    }
+
+                    state.EntityManager.SetComponentData(playerEntity, pickupInfo);
+                }
+                break;
+
+            case UpgradeAttributeType.MaxHealth:
+                if (state.EntityManager.HasComponent<CharacterMaxHp>(playerEntity) &&
+                    state.EntityManager.HasComponent<CharacterCurrentHp>(playerEntity))
+                {
+                    var maxHp = state.EntityManager.GetComponentData<CharacterMaxHp>(playerEntity);
+                    var currentHp = state.EntityManager.GetComponentData<CharacterCurrentHp>(playerEntity);
+                    maxHp.Value = math.max(0f, maxHp.Value + card.AttributeValue);
+                    currentHp.Value = math.clamp(currentHp.Value + card.AttributeValue, 0f, maxHp.Value);
+                    state.EntityManager.SetComponentData(playerEntity, maxHp);
+                    state.EntityManager.SetComponentData(playerEntity, currentHp);
+                }
+                break;
+        }
+    }
+
+    private static void ApplyWeaponEffect(Entity playerEntity, UpgradeCardOption card, ref SystemState state)
+    {
+        var weaponId = card.WeaponId.ToString();
+        if (string.IsNullOrWhiteSpace(weaponId))
+        {
+            Debug.LogWarning("武器卡缺少 WeaponId，已跳过本次效果。");
+            return;
+        }
+
+        if (weaponId != "StraightBullet")
+        {
+            Debug.LogWarning($"暂不支持武器类型 {weaponId}，已跳过本次效果。");
+            return;
+        }
+
+        //如果已有武器给武器进行升级
+        if (state.EntityManager.HasComponent<StraightBulletWeapon>(playerEntity))
+        {
+            var weapon = state.EntityManager.GetComponentData<StraightBulletWeapon>(playerEntity);
+            weapon.CoolDownTime = math.max(0f,weapon.CoolDownTime - card.WeaponCooldownReduction);
+            weapon.DetectionSize = math.max(
+                float3.zero,
+                weapon.DetectionSize + new float3(card.WeaponDetectionSizeBonus));
+            weapon.BulletMoveSpeed = math.max(0f,
+                weapon.BulletMoveSpeed + card.WeaponBulletMoveSpeedBonus);
+            weapon.BulletAttackDamage = math.max(0,
+                weapon.BulletAttackDamage + card.WeaponBulletAttackDamageBonus);
+            state.EntityManager.SetComponentData(playerEntity, weapon);
+
+            // 兼容武器组件已存在但冷却组件缺失的旧实体或测试实体。
+            if (!state.EntityManager.HasComponent<StraightBulletWeaponCooldown>(playerEntity))
+            {
+                state.EntityManager.AddComponentData(playerEntity,
+                    new StraightBulletWeaponCooldown { Value = 0f });
+            }
+
+            return;
+        }
+
+        if (card.WeaponBulletPrefab == Entity.Null)
+        {
+            Debug.LogWarning($"武器卡 {weaponId} 未配置 WeaponBulletPrefab，无法添加武器。");
+            return;
+        }
+
+        if (!state.EntityManager.Exists(card.WeaponBulletPrefab) ||
+            !state.EntityManager.HasComponent<StraightBulletData>(card.WeaponBulletPrefab))
+        {
+            Debug.LogWarning($"武器卡 {weaponId} 的子弹 Prefab 缺少 StraightBulletData，无法添加武器。");
+            return;
+        }
+
+        var enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (enemyLayer < 0)
+        {
+            Debug.LogWarning("项目中不存在 Enemy Layer，无法配置直线子弹的目标碰撞层。");
+            return;
+        }
+
+        var enemyLayerMask = (uint)math.pow(2, enemyLayer);
+        //第一次抽到这张武器牌添加武器组件
+        state.EntityManager.AddComponentData(playerEntity, new StraightBulletWeapon
+        {
+            BulletPrefab = card.WeaponBulletPrefab,
+            CoolDownTime = math.max(0f,
+                card.WeaponBaseCooldown - card.WeaponCooldownReduction),
+            DetectionSize = math.max(
+                float3.zero,
+                new float3(card.WeaponBaseDetectionSize + card.WeaponDetectionSizeBonus)),
+            BulletMoveSpeed = math.max(0f,
+                card.WeaponBaseMoveSpeed + card.WeaponBulletMoveSpeedBonus),
+            BulletAttackDamage = math.max(0,
+                card.WeaponBaseAttackDamage + card.WeaponBulletAttackDamageBonus),
+            CollisionFilter = new CollisionFilter
+            {
+                BelongsTo = uint.MaxValue,
+                CollidesWith = enemyLayerMask,
+            },
+        });
+
+        if (!state.EntityManager.HasComponent<StraightBulletWeaponCooldown>(playerEntity))
+        {
+            state.EntityManager.AddComponentData(playerEntity,
+                new StraightBulletWeaponCooldown { Value = 0f });
+        }
+    }
+}

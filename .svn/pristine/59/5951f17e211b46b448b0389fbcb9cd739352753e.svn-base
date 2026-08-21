@@ -1,0 +1,348 @@
+using System.Collections.Generic;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Physics;
+using UnityEngine;
+
+// 每种武器处理器都负责自己的解锁、升级和描述数据。
+public interface IWeaponCardEffectHandler
+{
+    bool Apply(Entity playerEntity, UpgradeCardOption card, ref SystemState state);
+    bool HasWeapon(Entity playerEntity, EntityManager entityManager);
+    bool TryGetUpgradeDescriptionValues(
+        Entity playerEntity,
+        UpgradeCardOption card,
+        EntityManager entityManager,
+        out Dictionary<string, object> values);
+}
+
+// 根据 WeaponId 找到对应的武器处理器。
+public static class WeaponCardEffectRegistry
+{
+    private static readonly Dictionary<string, IWeaponCardEffectHandler> Handlers =
+        new Dictionary<string, IWeaponCardEffectHandler>
+        {
+            { WeaponIds.StraightBulletWeapon, new StraightBulletWeaponCardEffectHandler() },
+            { WeaponIds.CircleBulletWeapon, new CircleBulletWeaponCardEffectHandler() },
+        };
+
+    public static bool TryApply(
+        Entity playerEntity,
+        UpgradeCardOption card,
+        ref SystemState state)
+    {
+        var weaponId = card.WeaponId.ToString();
+        if (string.IsNullOrWhiteSpace(weaponId))
+        {
+            Debug.LogWarning("武器卡缺少 WeaponId，跳过本次效果。");
+            return false;
+        }
+
+        if (!Handlers.TryGetValue(weaponId, out var handler))
+        {
+            Debug.LogWarning($"暂不支持武器类型 {weaponId}，跳过本次效果。");
+            return false;
+        }
+
+        return handler.Apply(playerEntity, card, ref state);
+    }
+
+    public static bool HasWeapon(
+        Entity playerEntity,
+        string weaponId,
+        EntityManager entityManager)
+    {
+        if (string.IsNullOrWhiteSpace(weaponId) ||
+            !Handlers.TryGetValue(weaponId, out var handler))
+        {
+            return false;
+        }
+
+        return handler.HasWeapon(playerEntity, entityManager);
+    }
+
+    public static bool TryGetUpgradeDescriptionValues(
+        Entity playerEntity,
+        UpgradeCardOption card,
+        EntityManager entityManager,
+        out Dictionary<string, object> values)
+    {
+        values = null;
+        var weaponId = card.WeaponId.ToString();
+        if (string.IsNullOrWhiteSpace(weaponId) ||
+            !Handlers.TryGetValue(weaponId, out var handler))
+        {
+            return false;
+        }
+
+        return handler.TryGetUpgradeDescriptionValues(
+            playerEntity,
+            card,
+            entityManager,
+            out values);
+    }
+}
+
+// 处理器基类统一处理“已有则升级、没有则解锁”的流程。
+internal abstract class WeaponCardEffectHandler<TWeapon> : IWeaponCardEffectHandler
+    where TWeapon : unmanaged, IComponentData
+{
+    public bool HasWeapon(Entity playerEntity, EntityManager entityManager)
+    {
+        return entityManager.HasComponent<TWeapon>(playerEntity);
+    }
+
+    public bool TryGetUpgradeDescriptionValues(
+        Entity playerEntity,
+        UpgradeCardOption card,
+        EntityManager entityManager,
+        out Dictionary<string, object> values)
+    {
+        values = null;
+        if (!entityManager.HasComponent<TWeapon>(playerEntity))
+        {
+            return false;
+        }
+
+        // 读取实体当前值，再复制一份作为升级预览值。
+        var currentWeapon = entityManager.GetComponentData<TWeapon>(playerEntity);
+        var upgradedWeapon = currentWeapon;
+        ApplyCardUpgrade(ref upgradedWeapon, card);
+
+        values = new Dictionary<string, object>();
+        AddUpgradeDescriptionValues(values, currentWeapon, upgradedWeapon);
+        return true;
+    }
+
+    public bool Apply(Entity playerEntity, UpgradeCardOption card, ref SystemState state)
+    {
+        if (state.EntityManager.HasComponent<TWeapon>(playerEntity))
+        {
+            return UpgradeExistingWeapon(playerEntity, card, ref state);
+        }
+
+        return UnlockWeapon(playerEntity, card, ref state);
+    }
+
+    private bool UpgradeExistingWeapon(
+        Entity playerEntity,
+        UpgradeCardOption card,
+        ref SystemState state)
+    {
+        var weapon = state.EntityManager.GetComponentData<TWeapon>(playerEntity);
+        ApplyCardUpgrade(ref weapon, card);
+        state.EntityManager.SetComponentData(playerEntity, weapon);
+        EnsureSupportComponents(playerEntity, ref state);
+        return true;
+    }
+
+    private bool UnlockWeapon(
+        Entity playerEntity,
+        UpgradeCardOption card,
+        ref SystemState state)
+    {
+        if (!TryCreateWeapon(card, ref state, out var weapon))
+        {
+            return false;
+        }
+
+        state.EntityManager.AddComponentData(playerEntity, weapon);
+        EnsureSupportComponents(playerEntity, ref state);
+        return true;
+    }
+
+    protected abstract void ApplyCardUpgrade(ref TWeapon weapon, UpgradeCardOption card);
+
+    protected abstract void AddUpgradeDescriptionValues(
+        Dictionary<string, object> values,
+        TWeapon currentWeapon,
+        TWeapon upgradedWeapon);
+
+    protected abstract bool TryCreateWeapon(
+        UpgradeCardOption card,
+        ref SystemState state,
+        out TWeapon weapon);
+
+    protected abstract void EnsureSupportComponents(
+        Entity playerEntity,
+        ref SystemState state);
+}
+
+// 直线子弹武器的卡牌处理器。
+internal sealed class StraightBulletWeaponCardEffectHandler
+    : WeaponCardEffectHandler<StraightBulletWeapon>
+{
+    protected override void ApplyCardUpgrade(
+        ref StraightBulletWeapon weapon,
+        UpgradeCardOption card)
+    {
+        weapon.CoolDownTime = math.max(
+            0f,
+            weapon.CoolDownTime - card.WeaponCooldownReduction);
+        weapon.DetectionSize = math.max(
+            float3.zero,
+            weapon.DetectionSize + new float3(card.WeaponDetectionSizeBonus));
+        weapon.BulletMoveSpeed = math.max(
+            0f,
+            weapon.BulletMoveSpeed + card.WeaponBulletMoveSpeedBonus);
+        weapon.BulletAttackDamage = math.max(
+            0,
+            weapon.BulletAttackDamage + card.WeaponBulletAttackDamageBonus);
+    }
+
+    protected override void AddUpgradeDescriptionValues(
+        Dictionary<string, object> values,
+        StraightBulletWeapon currentWeapon,
+        StraightBulletWeapon upgradedWeapon)
+    {
+        values["WeaponAttackDamageOld"] = currentWeapon.BulletAttackDamage;
+        values["WeaponAttackDamageNew"] = upgradedWeapon.BulletAttackDamage;
+        values["WeaponBulletSpeedOld"] = currentWeapon.BulletMoveSpeed;
+        values["WeaponBulletSpeedNew"] = upgradedWeapon.BulletMoveSpeed;
+        values["WeaponCooldownOld"] = currentWeapon.CoolDownTime;
+        values["WeaponCooldownNew"] = upgradedWeapon.CoolDownTime;
+        values["WeaponDetectionSizeOld"] = currentWeapon.DetectionSize.x;
+        values["WeaponDetectionSizeNew"] = upgradedWeapon.DetectionSize.x;
+    }
+
+    protected override bool TryCreateWeapon(
+        UpgradeCardOption card,
+        ref SystemState state,
+        out StraightBulletWeapon weapon)
+    {
+        weapon = default;
+        var weaponId = card.WeaponId.ToString();
+
+        if (card.WeaponBulletPrefab == Entity.Null)
+        {
+            Debug.LogWarning($"武器卡 {weaponId} 缺少子弹预制体。");
+            return false;
+        }
+
+        if (!state.EntityManager.Exists(card.WeaponBulletPrefab) ||
+            !state.EntityManager.HasComponent<StraightBulletData>(card.WeaponBulletPrefab))
+        {
+            Debug.LogWarning($"武器卡 {weaponId} 的预制体缺少 StraightBulletData。");
+            return false;
+        }
+
+        var enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (enemyLayer < 0)
+        {
+            Debug.LogWarning("项目中没有配置 Enemy Layer。");
+            return false;
+        }
+
+        var enemyLayerMask = (uint)math.pow(2, enemyLayer);
+        weapon = new StraightBulletWeapon
+        {
+            BulletPrefab = card.WeaponBulletPrefab,
+            CoolDownTime = math.max(0f, card.WeaponBaseCooldown),
+            DetectionSize = math.max(
+                float3.zero,
+                new float3(card.WeaponBaseDetectionSize)),
+            BulletMoveSpeed = math.max(0f, card.WeaponBaseMoveSpeed),
+            BulletAttackDamage = math.max(0, card.WeaponBaseAttackDamage),
+            CollisionFilter = new CollisionFilter
+            {
+                BelongsTo = uint.MaxValue,
+                CollidesWith = enemyLayerMask,
+            },
+        };
+
+        return true;
+    }
+
+    protected override void EnsureSupportComponents(
+        Entity playerEntity,
+        ref SystemState state)
+    {
+        if (!state.EntityManager.HasComponent<StraightBulletWeaponCooldown>(playerEntity))
+        {
+            state.EntityManager.AddComponentData(
+                playerEntity,
+                new StraightBulletWeaponCooldown { Value = 0f });
+        }
+    }
+}
+
+// 环绕武器的卡牌处理器。
+internal sealed class CircleBulletWeaponCardEffectHandler
+    : WeaponCardEffectHandler<CircleBulletWeapon>
+{
+    protected override void ApplyCardUpgrade(
+        ref CircleBulletWeapon weapon,
+        UpgradeCardOption card)
+    {
+        weapon.AttackDamage = math.max(
+            0,
+            weapon.AttackDamage + card.WeaponBulletAttackDamageBonus);
+        weapon.RotationSpeed = math.max(
+            0f,
+            weapon.RotationSpeed + card.WeaponRotationSpeedBonus);
+        weapon.OrbitCount = math.max(
+            1,
+            weapon.OrbitCount + card.WeaponOrbitCountBonus);
+    }
+
+    protected override void AddUpgradeDescriptionValues(
+        Dictionary<string, object> values,
+        CircleBulletWeapon currentWeapon,
+        CircleBulletWeapon upgradedWeapon)
+    {
+        values["WeaponAttackDamageOld"] = currentWeapon.AttackDamage;
+        values["WeaponAttackDamageNew"] = upgradedWeapon.AttackDamage;
+        values["WeaponRotationSpeedOld"] = currentWeapon.RotationSpeed;
+        values["WeaponRotationSpeedNew"] = upgradedWeapon.RotationSpeed;
+        values["WeaponOrbitDistanceOld"] = currentWeapon.OrbitDistance;
+        values["WeaponOrbitDistanceNew"] = upgradedWeapon.OrbitDistance;
+        values["WeaponOrbitCountOld"] = currentWeapon.OrbitCount;
+        values["WeaponOrbitCountNew"] = upgradedWeapon.OrbitCount;
+    }
+
+    protected override bool TryCreateWeapon(
+        UpgradeCardOption card,
+        ref SystemState state,
+        out CircleBulletWeapon weapon)
+    {
+        weapon = default;
+        var weaponId = card.WeaponId.ToString();
+
+        if (card.WeaponBulletPrefab == Entity.Null ||
+            !state.EntityManager.Exists(card.WeaponBulletPrefab))
+        {
+            Debug.LogWarning($"武器卡 {weaponId} 缺少 CircleBullet 预制体实体。");
+            return false;
+        }
+
+        var entityManager = state.EntityManager;
+        if (!entityManager.HasComponent<CircleBulletData>(card.WeaponBulletPrefab) ||
+            !entityManager.HasComponent<CircleBulletOrbit>(card.WeaponBulletPrefab) ||
+            !entityManager.HasBuffer<CircleBulletTargetCooldown>(card.WeaponBulletPrefab))
+        {
+            Debug.LogWarning($"武器卡 {weaponId} 的预制体缺少 CircleBullet Authoring 数据。");
+            return false;
+        }
+
+        weapon = new CircleBulletWeapon
+        {
+            BulletPrefab = card.WeaponBulletPrefab,
+            AttackDamage = math.max(0, card.WeaponBaseAttackDamage),
+            RotationSpeed = math.max(0f, card.WeaponBaseRotationSpeed),
+            OrbitDistance = math.max(0f, card.WeaponBaseOrbitDistance),
+            OrbitCount = math.max(1, card.WeaponBaseOrbitCount),
+        };
+
+        return true;
+    }
+
+    protected override void EnsureSupportComponents(
+        Entity playerEntity,
+        ref SystemState state)
+    {
+        if (!state.EntityManager.HasBuffer<CircleBulletWeaponOrbitReference>(playerEntity))
+        {
+            state.EntityManager.AddBuffer<CircleBulletWeaponOrbitReference>(playerEntity);
+        }
+    }
+}

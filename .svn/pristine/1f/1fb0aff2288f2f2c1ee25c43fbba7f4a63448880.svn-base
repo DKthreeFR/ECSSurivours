@@ -1,0 +1,108 @@
+using UnityEngine;
+
+public class UIManager : MonoBehaviour
+{
+  // 当前项目的 UI 组合入口。后续可以继续保留这个入口，
+  // 但具体状态和显示逻辑应逐步移动到 ViewModel 与 View。
+  public static UIManager Instance;
+
+  // 旧版升级卡牌面板引用，MVVM 迁移完成后会被懒加载 View 替代。
+  [Header("测试阶段 升级卡牌面板")]public UpgradeCardPanelView upgradeCardPanelView;
+  // 所有运行时创建的 UI 实例都放在这个节点下，避免散落在场景根节点。
+  [Header("运行时 UI 根节点")]
+  [SerializeField] private Transform runtimeUiRoot;
+
+  // 负责“首次实例化、隐藏缓存、显式释放”的运行时 View 管理器。
+  private UiLazyViewLoader lazyViewLoader;
+
+  private void Awake()
+  {
+
+    // 保持旧项目的单例入口，避免现有 ECS 系统在迁移期间失效。
+    if(Instance != null)
+    {
+      Destroy(gameObject);
+      return;
+    }
+    Instance = this;
+
+    // 如果场景没有预先配置根节点，就在 UIManager 下创建一个运行时根节点。
+    // 这不会创建任何具体面板，具体面板仍由 ShowLazyView 延迟实例化。
+    if (runtimeUiRoot == null)
+    {
+      var rootObject = new GameObject("RuntimeUIRoot");
+      rootObject.transform.SetParent(transform, false);
+      runtimeUiRoot = rootObject.transform;
+    }
+
+    // 初始化懒加载器，但此时不会加载或实例化任何 UI 预制体。
+    lazyViewLoader = new UiLazyViewLoader(runtimeUiRoot);
+  }
+  // 旧版直接控制场景中已有面板的显示状态。
+  public void ShowPanel(GameObject panel)
+  {
+    panel.SetActive(true);
+  }
+  // 旧版直接控制场景中已有面板的隐藏状态。
+  public void HidePanel(GameObject panel)
+  {
+    panel.SetActive(false);
+  }
+  // 旧版升级卡牌入口，迁移完成前继续保留，保证现有卡牌流程不被破坏。
+  #region 测试开关对应面板
+
+  public void ShowUpgradeCardPanel()
+  {
+    if (upgradeCardPanelView == null)
+    {
+      return;
+    }
+
+    ShowPanel(upgradeCardPanelView.gameObject);
+    upgradeCardPanelView.RefreshCardsFromEcs();
+  }
+  public void HideUpgradeCardPanel()
+  {
+    if (upgradeCardPanelView == null)
+    {
+      return;
+    }
+
+    upgradeCardPanelView.ClearAndHide();
+    HidePanel(upgradeCardPanelView.gameObject);
+  }
+
+  // 新 UI 使用的懒加载入口。
+  // 调用时传入面板 ID 和预制体；第一次调用会 Instantiate，后续调用复用缓存。
+  public TView ShowLazyView<TView>(UiPanelId panelId, TView prefab)
+    where TView : Component
+  {
+    return lazyViewLoader == null
+      ? null
+      : lazyViewLoader.GetOrCreate(panelId, prefab);
+  }
+
+  // 只隐藏并保留 View，下次 ShowLazyView 时直接复用。
+  public void HideLazyView(UiPanelId panelId)
+  {
+    lazyViewLoader?.Hide(panelId);
+  }
+
+  // 销毁指定 View，下一次显示会重新实例化。
+  public void ReleaseLazyView(UiPanelId panelId)
+  {
+    lazyViewLoader?.Release(panelId);
+  }
+
+  // UIManager 销毁时释放所有运行时 View，并清除单例引用。
+  private void OnDestroy()
+  {
+    if (Instance == this)
+    {
+      Instance = null;
+    }
+
+    lazyViewLoader?.ReleaseAll();
+  }
+  #endregion
+}

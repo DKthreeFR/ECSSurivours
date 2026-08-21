@@ -1,0 +1,39 @@
+PLAIN
+K 6
+Assets
+V 19
+dir 0-1.0.r23/19257
+K 4
+Logs
+V 21
+dir gz-1.0.r1/8214382
+K 8
+Packages
+V 21
+dir hh-1.0.r1/8215019
+K 15
+ProjectSettings
+V 21
+dir hn-1.0.r1/8222602
+K 4
+Temp
+V 21
+dir j9-1.0.r1/8242566
+K 12
+UserSettings
+V 21
+dir n1-1.0.r1/8243930
+END
+ENDREP
+id: 0.0.r27/258
+type: dir
+pred: 0.0.r26/87466
+count: 27
+text: 27 0 245 0 9eef7aa1ede0223d2a2058eb11d7ee62
+cpath: /
+copyroot: 0 /
+
+0-26.0.r26/87022 delete-dir false false /ECSSurvioursServer
+
+
+258 388

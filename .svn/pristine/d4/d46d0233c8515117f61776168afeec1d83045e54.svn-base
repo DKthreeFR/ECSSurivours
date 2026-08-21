@@ -1,0 +1,214 @@
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+using UnityEngine;
+
+// 按 SO 中的波次顺序生成敌人。
+[UpdateInGroup(typeof(InitializationSystemGroup))]
+[UpdateBefore(typeof(BeginInitializationEntityCommandBufferSystem))]
+public partial struct EnemyWaveSystem : ISystem
+{
+    public void OnCreate(ref SystemState state)
+    {
+        state.RequireForUpdate<BeginInitializationEntityCommandBufferSystem.Singleton>();
+        state.RequireForUpdate<PlayerTag>();
+        state.RequireForUpdate<EnemyWaveData>();
+    }
+
+    public void OnUpdate(ref SystemState state)
+    {
+        var waveEntity = SystemAPI.GetSingletonEntity<EnemyWaveData>();
+        var waveData = SystemAPI.GetComponent<EnemyWaveData>(waveEntity);
+        var waveState = SystemAPI.GetComponentRW<EnemyWaveState>(waveEntity);
+        var waveBuffer = SystemAPI.GetBuffer<EnemyWaveDefinition>(waveEntity);
+
+        if (waveState.ValueRO.IsFinished || waveBuffer.IsEmpty)
+        {
+            return;
+        }
+
+        var currentState = waveState.ValueRO;
+        if (currentState.CurrentWaveIndex < 0 ||
+            currentState.CurrentWaveIndex >= waveBuffer.Length)
+        {
+            waveState.ValueRW.IsFinished = true;
+            return;
+        }
+
+        var currentWave = waveBuffer[currentState.CurrentWaveIndex];
+        if (currentWave.EnemyPrefab == Entity.Null ||
+            !state.EntityManager.Exists(currentWave.EnemyPrefab))
+        {
+            Debug.LogWarning($"第 {currentState.CurrentWaveNumber} 波缺少有效的敌人预制体。");
+            waveState.ValueRW.IsFinished = true;
+            return;
+        }
+
+        var playerEntity = SystemAPI.GetSingletonEntity<PlayerTag>();
+        var playerPosition = SystemAPI.GetComponent<LocalTransform>(playerEntity).Position;
+        var aliveEnemyCount = 0;
+        foreach (var _ in SystemAPI.Query<EnemyTag>().WithNone<CharacterDead>())
+        {
+            aliveEnemyCount++;
+        }
+
+        var deltaTime = SystemAPI.Time.DeltaTime;
+        currentState.WaveElapsedTime += deltaTime;
+        waveState.ValueRW.WaveElapsedTime = currentState.WaveElapsedTime;
+
+        var ecbSystem = SystemAPI.GetSingleton<BeginInitializationEntityCommandBufferSystem.Singleton>();
+        var ecb = ecbSystem.CreateCommandBuffer(state.WorldUnmanaged);
+
+        // 只有本波计划的敌人全部生成后，场上敌人都被玩家击杀，且倒计时尚未结束，才允许提前结束本波。
+        var clearedAfterAllEnemiesSpawned =
+            !currentState.IsWaveEnded &&
+            currentState.HasSpawnedAnyEnemy &&
+            currentState.RemainingToSpawn <= 0 &&
+            aliveEnemyCount == 0 &&
+            (currentWave.WaveDuration <= 0f ||
+             currentState.WaveElapsedTime < currentWave.WaveDuration);
+
+        if (clearedAfterAllEnemiesSpawned)
+        {
+            currentState.SpawnTimer = 0f;
+            currentState.IsWaveEnded = true;
+            waveState.ValueRW = currentState;
+            Debug.Log($"第 {currentState.CurrentWaveNumber} 波敌人已全部提前击杀，本波提前结束。");
+        }
+
+        // 波次时间到后，直接清理仍存活的敌人；不启用 CharacterDead，因此不会生成经验球。
+        var waveDurationReached =
+            !currentState.IsWaveEnded &&
+            currentWave.WaveDuration > 0f &&
+            currentState.WaveElapsedTime >= currentWave.WaveDuration;
+
+        if (waveDurationReached)
+        {
+            foreach (var (_, enemyEntity) in
+                     SystemAPI.Query<EnemyTag>()
+                         .WithNone<CharacterDead>()
+                         .WithEntityAccess())
+            {
+                if (state.EntityManager.HasBuffer<LinkedEntityGroup>(enemyEntity))
+                {
+                    var linkedEntities =
+                        state.EntityManager.GetBuffer<LinkedEntityGroup>(enemyEntity);
+                    foreach (var linkedEntity in linkedEntities)
+                    {
+                        if (linkedEntity.Value != enemyEntity &&
+                            state.EntityManager.Exists(linkedEntity.Value))
+                        {
+                            ecb.DestroyEntity(linkedEntity.Value);
+                        }
+                    }
+                }
+
+                ecb.DestroyEntity(enemyEntity);
+            }
+
+            currentState.RemainingToSpawn = 0;
+            currentState.SpawnTimer = 0f;
+            currentState.IsWaveEnded = true;
+            waveState.ValueRW = currentState;
+            Debug.Log($"第 {currentState.CurrentWaveNumber} 波持续时间到，清除场上存活敌人并结束本波。");
+        }
+
+        // 当前波已经生成完，等待场上敌人清空后切换下一波。
+        if (currentState.RemainingToSpawn <= 0)
+        {
+          //如果场上还有敌人 则切换到下一波次的时间为0
+            if (aliveEnemyCount > 0)
+            {
+                waveState.ValueRW.WaveClearTimer = 0f;
+                return;
+            }
+
+            // 波次结束后如果还有待选择卡牌，暂停清波等待，等玩家完成全部选择后再进入下一波。
+            var hasPendingCardChoice = false;
+            if (state.EntityManager.HasComponent<PlayerUpgradeState>(playerEntity))
+            {
+                hasPendingCardChoice =
+                    state.EntityManager.GetComponentData<PlayerUpgradeState>(playerEntity).PendingSelections > 0;
+            }
+
+            if (state.EntityManager.HasComponent<PlayerUpgradeChoiceState>(playerEntity))
+            {
+                hasPendingCardChoice |=
+                    state.EntityManager.GetComponentData<PlayerUpgradeChoiceState>(playerEntity).IsWaitingForSelection;
+            }
+
+            if (hasPendingCardChoice)
+            {
+                waveState.ValueRW.WaveClearTimer = currentState.WaveClearTimer;
+                return;
+            }
+
+            //敌人清空 开始计时 时间一到切换到下一波（即切换到下一波的等待时间
+            currentState.IsWaveEnded = true;
+            waveState.ValueRW.IsWaveEnded = true;
+            currentState.WaveClearTimer += deltaTime;
+            if (currentState.WaveClearTimer < currentWave.WaveClearDelay)
+            {
+                waveState.ValueRW.WaveClearTimer = currentState.WaveClearTimer;
+                return;
+            }
+
+            //如果已经到达当前波次结束时间 切换下一波
+            var nextWaveIndex = currentState.CurrentWaveIndex + 1;
+            if (nextWaveIndex >= waveBuffer.Length)
+            {
+                if (!waveData.RepeatLastWave)
+                {
+                    currentState.IsFinished = true;
+                    waveState.ValueRW = currentState;
+                    Debug.Log("敌人波次已全部完成。");
+                    return;
+                }
+
+                nextWaveIndex = waveBuffer.Length - 1;
+            }
+            //切换下一波
+            currentState.CurrentWaveIndex = nextWaveIndex;
+            currentState.CurrentWaveNumber++;
+            currentState.RemainingToSpawn = waveBuffer[nextWaveIndex].EnemyCount;
+            currentState.SpawnTimer = 0f;
+            currentState.WaveClearTimer = 0f;
+            currentState.WaveElapsedTime = 0f;
+            currentState.HasSpawnedAnyEnemy = false;
+            currentState.IsWaveEnded = false;
+            waveState.ValueRW = currentState;
+            Debug.Log($"敌人波次开始：第 {currentState.CurrentWaveNumber} 波，数量 {currentState.RemainingToSpawn}");
+            currentWave = waveBuffer[nextWaveIndex];
+        }
+
+        if (currentWave.MaxAliveEnemies > 0 &&
+            aliveEnemyCount >= currentWave.MaxAliveEnemies)
+        {
+            return;
+        }
+
+        currentState = waveState.ValueRO;
+        //时间一到生成一只怪物 这个是和 敌人生产间隔有关的
+        currentState.SpawnTimer -= deltaTime;
+        if (currentState.SpawnTimer > 0f || currentState.RemainingToSpawn <= 0)
+        {
+            waveState.ValueRW.SpawnTimer = currentState.SpawnTimer;
+            return;
+        }
+
+        var newEnemy = ecb.Instantiate(currentWave.EnemyPrefab);
+
+        var random = currentState.Random;
+        var spawnAngle = random.NextFloat(0f, math.TAU);
+        currentState.Random = random;
+        var spawnOffset = new float3(math.cos(spawnAngle), 0f, math.sin(spawnAngle)) * currentWave.SpawnDistance;
+        var enemyTransform = SystemAPI.GetComponent<LocalTransform>(currentWave.EnemyPrefab);
+        enemyTransform.Position = playerPosition + spawnOffset;
+        ecb.SetComponent(newEnemy, enemyTransform);
+
+        currentState.RemainingToSpawn--;
+        currentState.SpawnTimer = currentWave.SpawnInterval;
+        currentState.HasSpawnedAnyEnemy = true;
+        waveState.ValueRW = currentState;
+    }
+}
