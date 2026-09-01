@@ -1,0 +1,28 @@
+2026-08-31 10:08:39.1882 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-31 10:08:39.3066 [INFO]  Current inner network protocol:TCP
+2026-08-31 10:08:39.3066 [INFO]  Max Message Size(byte):1048560
+2026-08-31 10:08:39.3066 [INFO]  Current session idle timeout:10000
+2026-08-31 10:08:39.3066 [INFO]  Session-check interval:5000 
+2026-08-31 10:08:39.3400 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-31 10:08:41.3637 [INFO]  dbName:ECSSurvioursDB Database connection successful.
+2026-08-31 10:08:41.7473 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-31 10:08:42.0032 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-31 10:08:42.0188 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-31 10:12:45.3649 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 10:12:59.4095 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 10:31:58.0621 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 10:34:52.4638 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 10:35:05.7303 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test

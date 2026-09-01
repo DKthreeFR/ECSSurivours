@@ -79,6 +79,14 @@ public partial struct EnemySpawnSystem : ISystem
     [BurstCompile]
     public void OnUpdate(ref SystemState state)
     {
+        // 联机时由服务端 Enemy 模块生成敌人；旧的本地固定刷怪器必须停用。
+        // 单机没有有效 NetworkPlayerIdentity，因此继续执行原有逻辑。
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var networkIdentity) &&
+            networkIdentity.IsValid)
+        {
+            return;
+        }
+
         // 场景启用波次系统后，旧的固定间隔生成器停止工作，避免重复生成敌人。
         if (SystemAPI.HasSingleton<EnemyWaveData>())
         {

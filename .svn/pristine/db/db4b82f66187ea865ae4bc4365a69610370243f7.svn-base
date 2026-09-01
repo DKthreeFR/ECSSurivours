@@ -1,0 +1,144 @@
+namespace Fantasy;
+
+/// <summary>服务端 A* 使用的二维网格坐标。</summary>
+public readonly record struct NavigationCell(int X, int Z);
+
+/// <summary>
+/// 在服务端导航网格上计算路径，不直接修改敌人或房间状态。
+/// </summary>
+public static class AStarPathfinder
+{
+    // 八方向移动：直走成本 10，斜走成本 14。
+    private static readonly (int X, int Z, int Cost)[] Directions =
+    {
+        (1, 0, 10), (-1, 0, 10), (0, 1, 10), (0, -1, 10),
+        (1, 1, 14), (1, -1, 14), (-1, 1, 14), (-1, -1, 14)
+    };
+
+    /// <summary>计算路径；返回的列表包含起点和目标点。</summary>
+    public static bool TryFindPath(NavigationGrid grid, NavigationCell start,
+        NavigationCell target, out List<NavigationCell> path)
+    {
+        path = new List<NavigationCell>();
+        if (!grid.IsWalkable(start.X, start.Z) || !grid.IsWalkable(target.X, target.Z))
+        {
+            return false;
+        }
+
+        // 只保存本次搜索实际访问到的格子，避免每只敌人都分配整张地图大小的数组。
+        var costs = new Dictionary<int, int>();
+        var cameFrom = new Dictionary<int, int>();
+        var closed = new HashSet<int>();
+
+        var startIndex = ToIndex(grid, start);
+        var targetIndex = ToIndex(grid, target);
+        costs[startIndex] = 0;
+
+        // 旧节点允许重复入队，出队时用 closed 忽略已经处理过的项目。
+        var open = new PriorityQueue<int, int>();
+        open.Enqueue(startIndex, Heuristic(start, target));
+        var searched = 0;
+
+        while (open.TryDequeue(out var currentIndex, out _))
+        {
+            if (!closed.Add(currentIndex))
+            {
+                continue;
+            }
+
+            if (++searched > EnemyConstants.AStarMaxSearchNodes)
+            {
+                return false;
+            }
+
+            if (currentIndex == targetIndex)
+            {
+                BuildPath(grid, cameFrom, startIndex, targetIndex, path);
+                return path.Count > 0;
+            }
+
+            var current = FromIndex(grid, currentIndex);
+            foreach (var direction in Directions)
+            {
+                var next = new NavigationCell(current.X + direction.X, current.Z + direction.Z);
+                if (!grid.IsWalkable(next.X, next.Z) ||
+                    !CanCrossDiagonal(grid, current, direction.X, direction.Z))
+                {
+                    continue;
+                }
+
+                var nextIndex = ToIndex(grid, next);
+                if (closed.Contains(nextIndex))
+                {
+                    continue;
+                }
+
+                var newCost = costs[currentIndex] + direction.Cost;
+                if (costs.TryGetValue(nextIndex, out var oldCost) && newCost >= oldCost)
+                {
+                    continue;
+                }
+
+                costs[nextIndex] = newCost;
+                cameFrom[nextIndex] = currentIndex;
+                open.Enqueue(nextIndex, newCost + Heuristic(next, target));
+            }
+        }
+
+        return false;
+    }
+
+    private static bool CanCrossDiagonal(NavigationGrid grid, NavigationCell current,
+        int directionX, int directionZ)
+    {
+        // 禁止从两个障碍物的夹角斜穿过去。
+        if (directionX == 0 || directionZ == 0)
+        {
+            return true;
+        }
+
+        return grid.IsWalkable(current.X + directionX, current.Z) &&
+               grid.IsWalkable(current.X, current.Z + directionZ);
+    }
+
+    private static int Heuristic(NavigationCell from, NavigationCell to)
+    {
+        var dx = Math.Abs(from.X - to.X);
+        var dz = Math.Abs(from.Z - to.Z);
+        var diagonal = Math.Min(dx, dz);
+        return diagonal * 14 + (Math.Max(dx, dz) - diagonal) * 10;
+    }
+
+    private static void BuildPath(NavigationGrid grid, Dictionary<int, int> cameFrom, int startIndex,
+        int targetIndex, List<NavigationCell> path)
+    {
+        var reversed = new List<NavigationCell>();
+        var index = targetIndex;
+        while (index >= 0)
+        {
+            reversed.Add(FromIndex(grid, index));
+            if (index == startIndex)
+            {
+                break;
+            }
+
+            if (!cameFrom.TryGetValue(index, out index))
+            {
+                break;
+            }
+        }
+
+        if (reversed.Count == 0 || ToIndex(grid, reversed[^1]) != startIndex)
+        {
+            return;
+        }
+
+        reversed.Reverse();
+        path.AddRange(reversed);
+    }
+
+    private static int ToIndex(NavigationGrid grid, NavigationCell cell) => cell.Z * grid.Width + cell.X;
+
+    private static NavigationCell FromIndex(NavigationGrid grid, int index) =>
+        new(index % grid.Width, index / grid.Width);
+}

@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "dgSpecHash": "9Ff3k9t08zg=",
+  "success": true,
+  "projectFilePath": "D:\\UnityHub\\UnityProject\\ECSSurivours\\TempFriendDbTool\\TempFriendDbTool.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\dnsclient\\1.6.1\\dnsclient.1.6.1.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\2.0.0\\microsoft.extensions.logging.abstractions.2.0.0.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\microsoft.netcore.platforms\\5.0.0\\microsoft.netcore.platforms.5.0.0.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\microsoft.win32.registry\\5.0.0\\microsoft.win32.registry.5.0.0.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\mongodb.bson\\3.10.0\\mongodb.bson.3.10.0.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\mongodb.driver\\3.10.0\\mongodb.driver.3.10.0.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\sharpcompress\\0.48.1\\sharpcompress.0.48.1.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\snappier\\1.3.1\\snappier.1.3.1.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\system.buffers\\4.6.1\\system.buffers.4.6.1.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\system.memory\\4.5.5\\system.memory.4.5.5.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\system.runtime.compilerservices.unsafe\\5.0.0\\system.runtime.compilerservices.unsafe.5.0.0.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\system.security.accesscontrol\\5.0.0\\system.security.accesscontrol.5.0.0.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\system.security.principal.windows\\5.0.0\\system.security.principal.windows.5.0.0.nupkg.sha512",
+    "C:\\Users\\CodexSandboxOffline\\.nuget\\packages\\zstdsharp.port\\0.7.3\\zstdsharp.port.0.7.3.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1900",
+      "level": "Warning",
+      "message": "获取包漏洞数据时出错: 无法加载源 https://api.nuget.org/v3/index.json 的服务索引。",
+      "projectPath": "D:\\UnityHub\\UnityProject\\ECSSurivours\\TempFriendDbTool\\TempFriendDbTool.csproj",
+      "warningLevel": 1,
+      "filePath": "D:\\UnityHub\\UnityProject\\ECSSurivours\\TempFriendDbTool\\TempFriendDbTool.csproj",
+      "targetGraphs": []
+    }
+  ]
+}

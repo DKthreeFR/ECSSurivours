@@ -46,14 +46,24 @@ public struct PlayerInvulnerabilityState : IComponentData
 #region Baker阶段
 public class PlayerAuthoring :MonoBehaviour
 {
+  [Header("角色稳定 ID")]
+  [Tooltip("用于联机协议的稳定标识，不要使用角色列表下标。")]
+  public string CharacterId = "Player";
+  [Header("角色名字")]
+  public string PlayerName = "Player";
+  [Header("角色图标")]
+  public Sprite PlayerIcon;
   [Header("复活无敌时间")]
   public float RespawnInvulnerabilityDuration = 2f;
   [Header("本局最大复活次数（0 表示死亡后直接结束）")]
   [Min(0)] public int MaxRespawnCount = 3;
   [Header("玩家初始金币")]
   public int InitialGold = 0;
-  [Header("武器子弹配置")]
+  [Header("武器配置总表（供卡牌配置校验和旧流程使用）")]
   public WeaponAndBulletSO WeaponAndBulletSO;
+  [Header("玩家初始武器卡")]
+  [Tooltip("从 Assets/SO/LevelUpCard/WeaponCard 拖入一张武器卡。Baker 会读取卡牌中的 WeaponDefinition 并生成对应的 ECS 武器组件。")]
+  public UpgradeCardDefinition InitialWeaponCard;
   private class Baker :Baker<PlayerAuthoring>
   {
     public override void Bake(PlayerAuthoring authoring)
@@ -71,74 +81,7 @@ public class PlayerAuthoring :MonoBehaviour
       });
       AddComponent<InitializeCameraTargetTag>(entity);
       AddComponent<CameraTarget>(entity);
-#region 玩家默认武器配置 （如果要床错多个角色拥有多个初始技能的话 需要修改这里 赋值脚本但换一下这里）
-#region 默认直线子弹武器
-      // var straightBulletData = authoring.WeaponAndBulletSO == null
-      //   ? null
-      //   : authoring.WeaponAndBulletSO.GetWeaponDefinition(WeaponIds.StraightBulletWeapon) as StraightBulletWeaponDefinitionSO;
-      // if (straightBulletData == null || straightBulletData.BulletAuthoring == null)
-      // {
-      //   Debug.LogError("PlayerAuthoring 缺少 WeaponAndBulletSO 或 StraightBulletWeapon 配置，无法烘焙默认武器。", authoring);
-      //   return;
-      // }
-
-      // //默认直线子弹武器的数据由 Weapon 模块定义，玩家 Baker 只负责提供初始配置。
-      // var enemyLayer = LayerMask.NameToLayer("Enemy");
-      // if (enemyLayer < 0)
-      // {
-      //   Debug.LogError("项目中不存在 Enemy Layer，无法烘焙玩家武器的目标碰撞层。", authoring);
-      //   return;
-      // }
-
-      // var enemyLayerMask = (uint)math.pow(2, enemyLayer);
-      // var weaponCollisionFilter = new CollisionFilter
-      // {
-      //   BelongsTo = uint.MaxValue,
-      //   CollidesWith = enemyLayerMask,
-      // };
-
-      // //添加直线武器
-      // AddComponent<StraightBulletWeapon>(entity,
-      // new StraightBulletWeapon
-      // {
-      // //将子弹预制体转换为实体
-      //   BulletPrefab = GetEntity(straightBulletData.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic),
-      //   CoolDownTime = math.max(0f, straightBulletData.WeaponCooldown),
-      //   DetectionSize = new float3(math.max(0f, straightBulletData.WeaponDetectionSize)),
-      //   //通过这里配置该武器子弹的基础属性
-      //   BulletMoveSpeed = math.max(0f, straightBulletData.BulletMoveSpeed),
-      //   BulletAttackDamage = math.max(0, straightBulletData.BulletAttackDamage),
-      //   CollisionFilter = weaponCollisionFilter,
-      // }
-      // );
-      // AddComponent<StraightBulletWeaponCooldown>(entity);
-#endregion
-#region 默认环绕武器
-      var circleBulletData = authoring.WeaponAndBulletSO == null
-        ? null
-        : authoring.WeaponAndBulletSO.GetWeaponDefinition(WeaponIds.CircleBulletWeapon) as CircleBulletWeaponDefinitionSO;
-      if (circleBulletData == null || circleBulletData.BulletAuthoring == null)
-      {
-        Debug.LogWarning("PlayerAuthoring 缺少 WeaponAndBulletSO 或 CircleBulletWeapon 配置，无法烘焙默认武器。", authoring);
-        return;
-      }
-
-      // 默认环绕武器的数据由 WeaponAndBulletSO 提供，运行时系统负责生成环绕物。
-      AddComponent<CircleBulletWeapon>(entity,
-      new CircleBulletWeapon
-      {
-        BulletPrefab = GetEntity(circleBulletData.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic),
-        AttackDamage = math.max(0, circleBulletData.BulletAttackDamage),
-        RotationSpeed = math.max(0f, circleBulletData.WeaponRotationSpeed),
-        OrbitDistance = math.max(0f, circleBulletData.WeaponOrbitDistance),
-        OrbitCount = math.max(1, circleBulletData.WeaponOrbitCount),
-      }
-      );
-      AddBuffer<CircleBulletWeaponOrbitReference>(entity);
-
-#endregion
-
-      #endregion
+      BakeInitialWeapon(entity, authoring);
       AddComponent(entity, new PlayerRespawnState
       {
         Timer = 0f,
@@ -153,6 +96,154 @@ public class PlayerAuthoring :MonoBehaviour
         RemainingTime = 0f,
         Duration = math.max(0f, authoring.RespawnInvulnerabilityDuration),
       });
+    }
+
+    /// <summary>
+    /// 根据 Inspector 中拖入的武器卡，烘焙玩家的初始 ECS 武器组件。
+    /// 卡牌负责选择武器，卡牌引用的 WeaponDefinition 负责提供数值和子弹预制体。
+    /// </summary>
+    private void BakeInitialWeapon(Entity entity, PlayerAuthoring authoring)
+    {
+      var card = authoring.InitialWeaponCard;
+      if (card == null)
+      {
+        Debug.LogWarning("PlayerAuthoring 未配置初始武器卡，玩家不会拥有初始武器。", authoring);
+        return;
+      }
+
+      if (card.EffectType != UpgradeCardEffectType.Weapon || card.WeaponDefinition == null)
+      {
+        Debug.LogWarning(
+          $"PlayerAuthoring 的初始卡 {card.name} 不是有效的武器卡，请检查 EffectType 和 WeaponDefinition。",
+          authoring);
+        return;
+      }
+
+      switch (card.WeaponDefinition)
+      {
+        case StraightBulletWeaponDefinitionSO straight:
+          BakeStraightWeapon(entity, straight, authoring);
+          break;
+        case CircleBulletWeaponDefinitionSO circle:
+          BakeCircleWeapon(entity, circle, authoring);
+          break;
+        case AreaBulletWeaponDefinitionSO area:
+          BakeAreaWeapon(entity, area, authoring);
+          break;
+        default:
+          Debug.LogWarning(
+            $"PlayerAuthoring 的初始武器 {card.WeaponDefinition.name} 类型未实现，无法烘焙。",
+            authoring);
+          break;
+      }
+    }
+
+    /// <summary>
+    /// 将直线子弹武器卡的配置转换为 ECS 组件。
+    /// </summary>
+    private void BakeStraightWeapon(
+      Entity entity,
+      StraightBulletWeaponDefinitionSO definition,
+      PlayerAuthoring authoring)
+    {
+      if (!TryGetEnemyCollisionFilter(out var collisionFilter, authoring) ||
+          definition.BulletAuthoring == null)
+      {
+        Debug.LogWarning("直线武器缺少 Enemy Layer 或子弹预制体，无法烘焙。", authoring);
+        return;
+      }
+
+      AddComponent(entity, new StraightBulletWeapon
+      {
+        WeaponId = new FixedString64Bytes(definition.WeaponId ?? string.Empty),
+        BulletPrefab = GetEntity(definition.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic),
+        CoolDownTime = math.max(0f, definition.WeaponCooldown),
+        DetectionSize = new float3(math.max(0f, definition.WeaponDetectionSize)),
+        BulletMoveSpeed = math.max(0f, definition.BulletMoveSpeed),
+        BulletAttackDamage = math.max(0, definition.BulletAttackDamage),
+        CollisionFilter = collisionFilter,
+      });
+      AddComponent<StraightBulletWeaponCooldown>(entity);
+    }
+
+    /// <summary>
+    /// 将环绕武器卡的配置转换为 ECS 组件。
+    /// </summary>
+    private void BakeCircleWeapon(
+      Entity entity,
+      CircleBulletWeaponDefinitionSO definition,
+      PlayerAuthoring authoring)
+    {
+      if (definition.BulletAuthoring == null)
+      {
+        Debug.LogWarning("环绕武器缺少环绕物预制体，无法烘焙。", authoring);
+        return;
+      }
+
+      AddComponent(entity, new CircleBulletWeapon
+      {
+        WeaponId = new FixedString64Bytes(definition.WeaponId ?? string.Empty),
+        BulletPrefab = GetEntity(definition.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic),
+        AttackDamage = math.max(0, definition.BulletAttackDamage),
+        RotationSpeed = math.max(0f, definition.WeaponRotationSpeed),
+        OrbitDistance = math.max(0f, definition.WeaponOrbitDistance),
+        OrbitCount = math.max(1, definition.WeaponOrbitCount),
+      });
+      AddBuffer<CircleBulletWeaponOrbitReference>(entity);
+    }
+
+    /// <summary>
+    /// 将领域武器卡的配置转换为 ECS 组件。
+    /// </summary>
+    private void BakeAreaWeapon(
+      Entity entity,
+      AreaBulletWeaponDefinitionSO definition,
+      PlayerAuthoring authoring)
+    {
+      if (!TryGetEnemyCollisionFilter(out var collisionFilter, authoring) ||
+          definition.BulletAuthoring == null)
+      {
+        Debug.LogWarning("领域武器缺少 Enemy Layer 或领域预制体，无法烘焙。", authoring);
+        return;
+      }
+
+      AddComponent(entity, new AreaBulletWeapon
+      {
+        WeaponId = new FixedString64Bytes(definition.WeaponId ?? string.Empty),
+        AreaPrefab = GetEntity(definition.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic),
+        AttackDamage = math.max(0, definition.AttackDamage),
+        AttackCooldown = math.max(0.01f, definition.AttackCooldown),
+        AttackRange = math.max(0f, definition.AttackRange),
+        CollisionFilter = collisionFilter,
+      });
+      AddComponent(entity, new AreaBulletWeaponReference
+      {
+        AreaEntity = Entity.Null,
+      });
+      AddComponent<AreaBulletWeaponCooldown>(entity);
+    }
+
+    /// <summary>
+    /// 创建武器攻击敌人所需的碰撞过滤器。
+    /// </summary>
+    private static bool TryGetEnemyCollisionFilter(
+      out CollisionFilter collisionFilter,
+      PlayerAuthoring authoring)
+    {
+      var enemyLayer = LayerMask.NameToLayer("Enemy");
+      if (enemyLayer < 0)
+      {
+        collisionFilter = default;
+        Debug.LogWarning("项目中不存在 Enemy Layer，无法烘焙初始武器。", authoring);
+        return false;
+      }
+
+      collisionFilter = new CollisionFilter
+      {
+        BelongsTo = uint.MaxValue,
+        CollidesWith = (uint)math.pow(2, enemyLayer),
+      };
+      return true;
     }
   }
   public void AddDefaultWeapon(string weaponName)
@@ -272,6 +363,8 @@ public partial struct PlayerRespawnSystem : ISystem
     foreach (var (respawn, hp, maxHp, transform, velocity, collisionState, entity) in
       SystemAPI.Query<RefRW<PlayerRespawnState>, RefRW<CharacterCurrentHp>, CharacterMaxHp, RefRW<LocalTransform>, RefRW<PhysicsVelocity>, RefRW<CharacterCollisionState>>()
         .WithAll<PlayerTag>()
+        // 联机玩家的死亡由服务端决定，不能让本地复活计时器擅自复活。
+        .WithNone<NetworkRoomPlayer>()
         .WithPresent<CharacterDead>()
         .WithEntityAccess())
     {

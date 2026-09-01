@@ -20,6 +20,8 @@ public class EnemyWaveAuthoring : MonoBehaviour
             var entity = GetEntity(TransformUsageFlags.None);
             var waveBuffer = AddBuffer<EnemyWaveDefinition>(entity);
             var spawnOptionBuffer = AddBuffer<EnemyWaveSpawnOption>(entity);
+            var networkPrefabBuffer = AddBuffer<NetworkEnemyPrefabReference>(entity);
+            var lootPrefabBuffer = AddBuffer<NetworkLootPrefabReference>(entity);
             var repeatLastWave = authoring.WaveConfig != null && authoring.WaveConfig.RepeatLastWave;
 
             if (authoring.WaveConfig != null)
@@ -49,6 +51,8 @@ public class EnemyWaveAuthoring : MonoBehaviour
                                 EnemyPrefab = GetEntity(option.EnemyPrefab, TransformUsageFlags.Dynamic),
                                 Weight = math.max(1, option.Weight),
                             });
+                            AddNetworkPrefab(networkPrefabBuffer, option.EnemyPrefab);
+                            AddLootPrefab(lootPrefabBuffer, option.EnemyPrefab);
                             validOptionCount++;
                         }
                     }
@@ -56,6 +60,9 @@ public class EnemyWaveAuthoring : MonoBehaviour
                     var bossPrefab = wave.BossPrefab == null
                         ? Entity.Null
                         : GetEntity(wave.BossPrefab, TransformUsageFlags.Dynamic);
+
+                    AddNetworkPrefab(networkPrefabBuffer, wave.BossPrefab);
+                    AddLootPrefab(lootPrefabBuffer, wave.BossPrefab);
 
                   //Buffer配置每波次的敌人信息和波次内容配置
                     waveBuffer.Add(new EnemyWaveDefinition
@@ -70,8 +77,8 @@ public class EnemyWaveAuthoring : MonoBehaviour
                         WaveDuration = math.max(0f, wave.WaveDuration),
                         SpawnDistance = math.max(0f, wave.SpawnDistance),
                         MaxAliveEnemies = math.max(0, wave.MaxAliveEnemies),
-                    });
-                }
+                });
+            }
             }
 
             var randomSeed = authoring.RandomSeed == 0 ? 1u : authoring.RandomSeed;
@@ -103,6 +110,88 @@ public class EnemyWaveAuthoring : MonoBehaviour
                 IsFinished = waveBuffer.Length == 0,
                 IsVictory = false,
                 Random = Random.CreateFromIndex(randomSeed),
+            });
+        }
+
+        /// <summary>
+        /// 把敌人预制体加入联机注册表；同一个预制体只登记一次。
+        /// 类型由预制体上的 Authoring 组件推导，服务端只发送整数类型，不依赖 Unity 资源路径。
+        /// </summary>
+        private void AddNetworkPrefab(
+            DynamicBuffer<NetworkEnemyPrefabReference> buffer,
+            GameObject prefab)
+        {
+            if (prefab == null)
+            {
+                return;
+            }
+
+            var enemyType = GetEnemyType(prefab);
+            for (var index = 0; index < buffer.Length; index++)
+            {
+                if (buffer[index].EnemyType == enemyType)
+                {
+                    return;
+                }
+            }
+
+            buffer.Add(new NetworkEnemyPrefabReference
+            {
+                EnemyType = enemyType,
+                Prefab = GetEntity(prefab, TransformUsageFlags.Dynamic),
+            });
+        }
+
+        private static int GetEnemyType(GameObject prefab)
+        {
+            if (prefab.GetComponent<BossOneAuthoring>() != null)
+            {
+                return NetworkEnemyTypes.Boss;
+            }
+
+            if (prefab.GetComponent<YuanChengEnemyAuthoring>() != null)
+            {
+                return NetworkEnemyTypes.Ranged;
+            }
+
+            return NetworkEnemyTypes.Normal;
+        }
+
+        /// <summary>
+        /// 把敌人预制体上配置的经验球和金币球引用烘焙到独立注册表。
+        /// 掉落显示不再依赖场上是否还存在对应敌人。
+        /// </summary>
+        private void AddLootPrefab(DynamicBuffer<NetworkLootPrefabReference> buffer, GameObject enemyPrefab)
+        {
+            if (enemyPrefab == null)
+            {
+                return;
+            }
+
+            var drop = enemyPrefab.GetComponent<ExperienceAndGoldAuthoring>();
+            if (drop == null)
+            {
+                return;
+            }
+
+            var enemyType = GetEnemyType(enemyPrefab);
+            for (var index = 0; index < buffer.Length; index++)
+            {
+                if (buffer[index].EnemyType == enemyType)
+                {
+                    return;
+                }
+            }
+
+            buffer.Add(new NetworkLootPrefabReference
+            {
+                EnemyType = enemyType,
+                ExperiencePrefab = drop.ExpBallPrefab == null
+                    ? Entity.Null
+                    : GetEntity(drop.ExpBallPrefab, TransformUsageFlags.Dynamic),
+                GoldPrefab = drop.GoldCoinPrefab == null
+                    ? Entity.Null
+                    : GetEntity(drop.GoldCoinPrefab, TransformUsageFlags.Dynamic)
             });
         }
     }

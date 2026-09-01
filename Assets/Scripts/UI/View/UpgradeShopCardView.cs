@@ -55,6 +55,7 @@ public sealed class UpgradeShopCardView : MonoBehaviour
         if (lockButton != null)
         {
             lockButton.onClick.RemoveAllListeners();
+            lockButton.interactable = card.CanInteract;
             lockButton.onClick.AddListener(() => onLockToggle?.Invoke(index));
             var lockText = FindTextInButton(lockButton);
             if (lockText != null) lockText.text = card.IsLocked ? "已锁定" : "锁定";

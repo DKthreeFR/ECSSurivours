@@ -1,0 +1,300 @@
+2026-08-31 11:14:45.7152 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-31 11:14:45.8443 [INFO]  Current inner network protocol:TCP
+2026-08-31 11:14:45.8443 [INFO]  Max Message Size(byte):1048560
+2026-08-31 11:14:45.8443 [INFO]  Current session idle timeout:10000
+2026-08-31 11:14:45.8443 [INFO]  Session-check interval:5000 
+2026-08-31 11:14:45.8729 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-31 11:14:47.6826 [INFO]  dbName:ECSSurvioursDB Database connection successful.
+2026-08-31 11:14:48.1022 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-31 11:14:48.3975 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-31 11:14:48.4113 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-31 11:15:02.9201 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:16:01.5397 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:16:36.9511 [INFO]  [Account] Login: AccountId=897639094155476992, AccountName=2536736356
+2026-08-31 11:16:38.3273 [INFO]  [Account] Login: AccountId=899149187476881408, AccountName=2536736357
+2026-08-31 11:16:42.6665 [INFO]  [Room] Created: RoomId=901197560459558912, OwnerRoomPlayerId=901197560459558913, Name=123, MaxPlayers=2
+2026-08-31 11:16:45.7038 [INFO]  [Room] Joined: RoomId=901197560459558912, RoomPlayerId=901197611999166464, CurrentPlayers=2/2
+2026-08-31 11:16:46.7769 [INFO]  [Room] Ready updated: RoomId=901197560459558912, RoomPlayerId=901197611999166464, IsReady=True, ReadyPlayers=1
+2026-08-31 11:16:50.9754 [INFO]  [Room] Ready updated: RoomId=901197560459558912, RoomPlayerId=901197611999166464, IsReady=False, ReadyPlayers=0
+2026-08-31 11:16:53.5682 [INFO]  [Room] Ready updated: RoomId=901197560459558912, RoomPlayerId=901197611999166464, IsReady=True, ReadyPlayers=1
+2026-08-31 11:17:00.3835 [INFO]  [Room] Entered character selection: RoomId=901197560459558912, Players=2
+2026-08-31 11:17:07.0193 [INFO]  [Loadout] Selected: RoomId=901197560459558912, RoomPlayerId=901197611999166464, CharacterId=RPlayer, WeaponId=StraightBulletWeapon
+2026-08-31 11:17:07.0297 [INFO]  [Loadout] Ready updated: RoomId=901197560459558912, RoomPlayerId=901197611999166464, IsReady=True
+2026-08-31 11:17:07.9919 [INFO]  [Loadout] Selected: RoomId=901197560459558912, RoomPlayerId=901197560459558913, CharacterId=RPlayer, WeaponId=CircleBulletWeapon
+2026-08-31 11:17:08.0087 [INFO]  [Movement] Fixed Tick timer started: IntervalMs=33
+2026-08-31 11:17:08.1623 [INFO]  [MultiplayerAStar] 网格已加载: Size=501x501, Walkable=249388/251001, CellSize=1, File=D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\bin\Debug\net8.0\NavigationGrid.json
+2026-08-31 11:17:08.1623 [INFO]  [Enemy] Navigation mode: AStar
+2026-08-31 11:17:08.1623 [INFO]  [Enemy] Simulation timer started: IntervalMs=100
+2026-08-31 11:17:08.1623 [INFO]  [Room] Started: RoomId=901197560459558912, State=2, Players=2
+2026-08-31 11:17:08.2800 [INFO]  [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198007136157696, Type=1, Position=(9.50,0.00,17.50)
+2026-08-31 11:17:09.3710 [INFO]  [PlayerInput] First input received: RoomId=901197560459558912, RoomPlayerId=901197611999166464, InputTick=0
+2026-08-31 11:17:09.5078 [INFO]  [Movement] Snapshot broadcast: ServerTick=30, PlayingRooms=1
+2026-08-31 11:17:09.5078 [INFO]  [Movement] System active: ServerTick=30, Rooms=1
+2026-08-31 11:17:10.4367 [INFO]  [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198041495896064, Type=1, Position=(-1.50,0.00,19.50)
+2026-08-31 11:17:10.6393 [INFO]  [PlayerInput] First input received: RoomId=901197560459558912, RoomPlayerId=901197560459558913, InputTick=0
+2026-08-31 11:17:10.8885 [INFO]  [Movement] Snapshot broadcast: ServerTick=60, PlayingRooms=1
+2026-08-31 11:17:10.8885 [INFO]  [Movement] System active: ServerTick=60, Rooms=1
+2026-08-31 11:17:12.2683 [INFO]  [Movement] Snapshot broadcast: ServerTick=90, PlayingRooms=1
+2026-08-31 11:17:12.2683 [INFO]  [Movement] System active: ServerTick=90, Rooms=1
+2026-08-31 11:17:12.6151 [INFO]  [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198075855634432, Type=1, Position=(3.50,0.00,21.50)
+2026-08-31 11:17:13.6598 [INFO]  [Movement] Snapshot broadcast: ServerTick=120, PlayingRooms=1
+2026-08-31 11:17:13.6598 [INFO]  [Movement] System active: ServerTick=120, Rooms=1
+2026-08-31 11:17:14.7789 [INFO]  [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198110215372800, Type=1, Position=(-19.50,0.00,10.50)
+2026-08-31 11:17:15.0596 [INFO]  [Movement] Snapshot broadcast: ServerTick=150, PlayingRooms=1
+2026-08-31 11:17:15.0596 [INFO]  [Movement] System active: ServerTick=150, Rooms=1
+2026-08-31 11:17:15.7668 [INFO]  [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197560459558913, EnemyId=901198007136157696, WeaponId=CircleBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:15.9027 [INFO]  [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197560459558913, EnemyId=901198041495896064, WeaponId=CircleBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:16.3004 [INFO]  [Combat] Enemy damaged player: RoomId=901197560459558912, RoomPlayerId=901197560459558913, Damage=2, Hp=98/100
+2026-08-31 11:17:16.4548 [INFO]  [Movement] Snapshot broadcast: ServerTick=180, PlayingRooms=1
+2026-08-31 11:17:16.4548 [INFO]  [Movement] System active: ServerTick=180, Rooms=1
+2026-08-31 11:17:16.5194 [INFO]  [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198007136157696, ExperienceDropId=901198144575111168, GoldDropId=901198144575111169
+2026-08-31 11:17:16.5194 [INFO]  [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198007136157696
+2026-08-31 11:17:16.7709 [INFO]  [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198144575111168, Type=1, Value=10
+2026-08-31 11:17:16.8159 [INFO]  [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198041495896064, ExperienceDropId=901198144575111170, GoldDropId=901198144575111171
+2026-08-31 11:17:16.8159 [INFO]  [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197560459558913, EnemyId=901198041495896064
+2026-08-31 11:17:16.8448 [INFO]  [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=80, Drops=3
+2026-08-31 11:17:16.8448 [INFO]  [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198144575111169, Type=2, Value=1
+2026-08-31 11:17:16.9568 [INFO]  [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198144575111172, Type=1, Position=(2.50,0.00,-16.50)
+2026-08-31 11:17:17.0329 [INFO]  [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198144575111170, Type=1, Value=10
+2026-08-31 11:17:17.8414 [INFO]  [Movement] Snapshot broadcast: ServerTick=210, PlayingRooms=1
+2026-08-31 11:17:17.8414 [INFO]  [Movement] System active: ServerTick=210, Rooms=1
+2026-08-31 11:17:17.9347 [INFO]  [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=90, Drops=1
+2026-08-31 11:17:18.7248 [INFO]  [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198075855634432, WeaponId=StraightBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:19.0208 [INFO]  [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=100, Drops=1
+2026-08-31 11:17:19.1311 [INFO]  [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198196114718720, Type=1, Position=(-17.50,0.00,5.50)
+2026-08-31 11:17:19.1960 [INFO]  [Movement] Snapshot broadcast: ServerTick=240, PlayingRooms=1
+2026-08-31 11:17:19.1960 [INFO]  [Movement] System active: ServerTick=240, Rooms=1
+2026-08-31 11:17:19.5376 [INFO] (LootDropHelper.cs:36) [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198075855634432, ExperienceDropId=901198196114718721, GoldDropId=901198196114718722
+2026-08-31 11:17:19.5376 [INFO] (C2G_EnemyHitMessageHandler.cs:115) [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198075855634432
+2026-08-31 11:17:20.1067 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=110, Drops=3
+2026-08-31 11:17:20.5897 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=270, PlayingRooms=1
+2026-08-31 11:17:20.5897 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=270, Rooms=1
+2026-08-31 11:17:21.1954 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=120, Drops=3
+2026-08-31 11:17:21.3048 [INFO] (EnemySimulationRunner.cs:278) [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198230474457088, Type=1, Position=(21.50,0.00,-4.50)
+2026-08-31 11:17:21.3048 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198196114718722, Type=2, Value=1
+2026-08-31 11:17:21.3202 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198196114718721, Type=1, Value=10
+2026-08-31 11:17:21.7250 [INFO] (C2G_EnemyHitMessageHandler.cs:101) [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198144575111172, WeaponId=StraightBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:21.9894 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=300, PlayingRooms=1
+2026-08-31 11:17:21.9894 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=300, Rooms=1
+2026-08-31 11:17:22.2844 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=130, Drops=1
+2026-08-31 11:17:22.5028 [INFO] (LootDropHelper.cs:36) [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198144575111172, ExperienceDropId=901198247654326272, GoldDropId=901198247654326273
+2026-08-31 11:17:22.5028 [INFO] (C2G_EnemyHitMessageHandler.cs:115) [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198144575111172
+2026-08-31 11:17:23.3712 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=330, PlayingRooms=1
+2026-08-31 11:17:23.3712 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=330, Rooms=1
+2026-08-31 11:17:23.3712 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=140, Drops=3
+2026-08-31 11:17:23.4033 [INFO] (C2G_EnemyHitMessageHandler.cs:101) [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198110215372800, WeaponId=StraightBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:23.4804 [INFO] (EnemySimulationRunner.cs:278) [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198264834195456, Type=1, Position=(-14.50,0.00,14.50)
+2026-08-31 11:17:23.5892 [INFO] (EnemyAttackSimulation.cs:165) [Combat] Enemy damaged player: RoomId=901197560459558912, RoomPlayerId=901197611999166464, Damage=2, Hp=98/100
+2026-08-31 11:17:23.7425 [INFO] (LootDropHelper.cs:36) [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198110215372800, ExperienceDropId=901198264834195457, GoldDropId=901198264834195458
+2026-08-31 11:17:23.7425 [INFO] (C2G_EnemyHitMessageHandler.cs:115) [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197560459558913, EnemyId=901198110215372800
+2026-08-31 11:17:23.9296 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197611999166464, DropId=901198264834195457, Type=1, Value=10
+2026-08-31 11:17:23.9449 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197611999166464, DropId=901198264834195458, Type=2, Value=1
+2026-08-31 11:17:24.4556 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=150, Drops=3
+2026-08-31 11:17:24.7636 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=360, PlayingRooms=1
+2026-08-31 11:17:24.7636 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=360, Rooms=1
+2026-08-31 11:17:25.5346 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=160, Drops=3
+2026-08-31 11:17:25.6406 [INFO] (EnemySimulationRunner.cs:278) [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198299193933824, Type=1, Position=(-9.50,0.00,-15.50)
+2026-08-31 11:17:25.7636 [INFO] (C2G_EnemyHitMessageHandler.cs:101) [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198196114718720, WeaponId=StraightBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:26.1500 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=390, PlayingRooms=1
+2026-08-31 11:17:26.1500 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=390, Rooms=1
+2026-08-31 11:17:26.2583 [INFO] (LootDropHelper.cs:36) [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198196114718720, ExperienceDropId=901198316373803008, GoldDropId=901198316373803009
+2026-08-31 11:17:26.2583 [INFO] (C2G_EnemyHitMessageHandler.cs:115) [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197560459558913, EnemyId=901198196114718720
+2026-08-31 11:17:26.6168 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=170, Drops=5
+2026-08-31 11:17:26.9739 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198247654326272, Type=1, Value=10
+2026-08-31 11:17:26.9739 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198247654326273, Type=2, Value=1
+2026-08-31 11:17:27.5498 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=420, PlayingRooms=1
+2026-08-31 11:17:27.5498 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=420, Rooms=1
+2026-08-31 11:17:27.7075 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=180, Drops=3
+2026-08-31 11:17:27.8172 [INFO] (EnemySimulationRunner.cs:278) [Enemy] Spawned: RoomId=901197560459558912, EnemyId=901198333553672192, Type=1, Position=(8.50,0.00,-20.50)
+2026-08-31 11:17:28.7909 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=190, Drops=3
+2026-08-31 11:17:28.9469 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=450, PlayingRooms=1
+2026-08-31 11:17:28.9469 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=450, Rooms=1
+2026-08-31 11:17:28.9938 [INFO] (C2G_EnemyHitMessageHandler.cs:101) [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198230474457088, WeaponId=StraightBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:29.4435 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198316373803008, Type=1, Value=10
+2026-08-31 11:17:29.4588 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198316373803009, Type=2, Value=1
+2026-08-31 11:17:29.8748 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=200, Drops=1
+2026-08-31 11:17:30.2291 [INFO] (C2G_EnemyHitMessageHandler.cs:101) [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197560459558913, EnemyId=901198264834195456, WeaponId=CircleBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:30.3233 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=480, PlayingRooms=1
+2026-08-31 11:17:30.3233 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=480, Rooms=1
+2026-08-31 11:17:30.5987 [INFO] (LootDropHelper.cs:36) [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198230474457088, ExperienceDropId=901198385093279744, GoldDropId=901198385093279745
+2026-08-31 11:17:30.5987 [INFO] (C2G_EnemyHitMessageHandler.cs:115) [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198230474457088
+2026-08-31 11:17:30.6297 [INFO] (EnemyAttackSimulation.cs:165) [Combat] Enemy damaged player: RoomId=901197560459558912, RoomPlayerId=901197560459558913, Damage=2, Hp=96/100
+2026-08-31 11:17:30.9531 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=210, Drops=3
+2026-08-31 11:17:31.6331 [INFO] (LootDropHelper.cs:36) [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198264834195456, ExperienceDropId=901198402273148928, GoldDropId=901198402273148929
+2026-08-31 11:17:31.6331 [INFO] (C2G_EnemyHitMessageHandler.cs:115) [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198264834195456
+2026-08-31 11:17:31.7116 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=510, PlayingRooms=1
+2026-08-31 11:17:31.7116 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=510, Rooms=1
+2026-08-31 11:17:31.8342 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198402273148929, Type=2, Value=1
+2026-08-31 11:17:31.8342 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198402273148928, Type=1, Value=10
+2026-08-31 11:17:32.0351 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=220, Drops=3
+2026-08-31 11:17:32.4834 [INFO] (C2G_EnemyHitMessageHandler.cs:101) [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198299193933824, WeaponId=StraightBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:32.6856 [INFO] (EnemyAttackSimulation.cs:165) [Combat] Enemy damaged player: RoomId=901197560459558912, RoomPlayerId=901197611999166464, Damage=2, Hp=96/100
+2026-08-31 11:17:33.1016 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=540, PlayingRooms=1
+2026-08-31 11:17:33.1016 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=540, Rooms=1
+2026-08-31 11:17:33.1169 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=230, Drops=3
+2026-08-31 11:17:33.5071 [INFO] (LootDropHelper.cs:36) [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198299193933824, ExperienceDropId=901198436632887296, GoldDropId=901198436632887297
+2026-08-31 11:17:33.5071 [INFO] (C2G_EnemyHitMessageHandler.cs:115) [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198299193933824
+2026-08-31 11:17:33.6315 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197611999166464, DropId=901198436632887297, Type=2, Value=1
+2026-08-31 11:17:33.6622 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197611999166464, DropId=901198436632887296, Type=1, Value=10
+2026-08-31 11:17:34.2092 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=240, Drops=3
+2026-08-31 11:17:34.5059 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=570, PlayingRooms=1
+2026-08-31 11:17:34.5059 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=570, Rooms=1
+2026-08-31 11:17:34.9714 [INFO] (C2G_EnemyHitMessageHandler.cs:101) [Combat] Hit accepted: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198333553672192, WeaponId=StraightBulletWeapon, Damage=50, Hp=50/100
+2026-08-31 11:17:35.2976 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=250, Drops=3
+2026-08-31 11:17:35.7648 [INFO] (LootDropHelper.cs:36) [Loot] Spawned: RoomId=901197560459558912, EnemyId=901198333553672192, ExperienceDropId=901198470992625664, GoldDropId=901198470992625665
+2026-08-31 11:17:35.7648 [INFO] (C2G_EnemyHitMessageHandler.cs:115) [Combat] Enemy killed: RoomId=901197560459558912, RoomPlayerId=901197611999166464, EnemyId=901198333553672192
+2026-08-31 11:17:35.8739 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=600, PlayingRooms=1
+2026-08-31 11:17:35.8739 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=600, Rooms=1
+2026-08-31 11:17:36.3872 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=260, Drops=5
+2026-08-31 11:17:37.2709 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=630, PlayingRooms=1
+2026-08-31 11:17:37.2709 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=630, Rooms=1
+2026-08-31 11:17:37.4728 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=270, Drops=5
+2026-08-31 11:17:37.9143 [INFO] (UpgradeSettlementHelper.cs:55) [Upgrade] Opened: RoomId=901197560459558912, Wave=1, WaitingPlayers=2, Options=4
+2026-08-31 11:17:38.2003 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198470992625664, Type=1, Value=10
+2026-08-31 11:17:38.2003 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198385093279744, Type=1, Value=10
+2026-08-31 11:17:38.2003 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198470992625665, Type=2, Value=1
+2026-08-31 11:17:38.2003 [INFO] (C2G_PickupLootMessageHandler.cs:59) [Loot] Picked: RoomId=901197560459558912, RoomPlayerId=901197560459558913, DropId=901198385093279745, Type=2, Value=1
+2026-08-31 11:17:38.5556 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=280, Drops=1
+2026-08-31 11:17:38.6644 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=660, PlayingRooms=1
+2026-08-31 11:17:38.6644 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=660, Rooms=1
+2026-08-31 11:17:39.6419 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=290, Drops=1
+2026-08-31 11:17:40.0611 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=690, PlayingRooms=1
+2026-08-31 11:17:40.0611 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=690, Rooms=1
+2026-08-31 11:17:40.7252 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=300, Drops=1
+2026-08-31 11:17:41.4593 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=720, PlayingRooms=1
+2026-08-31 11:17:41.4593 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=720, Rooms=1
+2026-08-31 11:17:41.8170 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=310, Drops=1
+2026-08-31 11:17:41.9168 [INFO] (C2G_SelectUpgradeCardRequestHandler.cs:35) [Upgrade] Selected: RoomId=901197560459558912, RoomPlayerId=901197560459558913, CardId=增加最大生命值1
+2026-08-31 11:17:42.2825 [INFO] (C2G_SelectUpgradeCardRequestHandler.cs:35) [Upgrade] Selected: RoomId=901197560459558912, RoomPlayerId=901197560459558913, CardId=增加最大生命值1
+2026-08-31 11:17:42.7515 [INFO] (C2G_SelectUpgradeCardRequestHandler.cs:35) [Upgrade] Selected: RoomId=901197560459558912, RoomPlayerId=901197560459558913, CardId=增加最大生命值1
+2026-08-31 11:17:42.8425 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=750, PlayingRooms=1
+2026-08-31 11:17:42.8425 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=750, Rooms=1
+2026-08-31 11:17:42.9044 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=320, Drops=1
+2026-08-31 11:17:43.5432 [INFO] (C2G_SelectUpgradeCardRequestHandler.cs:35) [Upgrade] Selected: RoomId=901197560459558912, RoomPlayerId=901197560459558913, CardId=增加拾取速度1
+2026-08-31 11:17:43.9921 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=330, Drops=1
+2026-08-31 11:17:44.2388 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=780, PlayingRooms=1
+2026-08-31 11:17:44.2388 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=780, Rooms=1
+2026-08-31 11:17:44.4827 [INFO] (ShopSettlementHelper.cs:67) [Shop] Opened: RoomId=901197560459558912, Wave=1, OpenedPlayers=1/2
+2026-08-31 11:17:44.4827 [INFO] (C2G_SelectUpgradeCardRequestHandler.cs:35) [Upgrade] Selected: RoomId=901197560459558912, RoomPlayerId=901197560459558913, CardId=增加最大生命值1
+2026-08-31 11:17:45.0784 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=340, Drops=1
+2026-08-31 11:17:45.6299 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=810, PlayingRooms=1
+2026-08-31 11:17:45.6299 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=810, Rooms=1
+2026-08-31 11:17:46.1606 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=350, Drops=1
+2026-08-31 11:17:46.3781 [INFO] (C2G_SelectUpgradeCardRequestHandler.cs:35) [Upgrade] Selected: RoomId=901197560459558912, RoomPlayerId=901197611999166464, CardId=增加最大生命值1
+2026-08-31 11:17:47.0143 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=840, PlayingRooms=1
+2026-08-31 11:17:47.0143 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=840, Rooms=1
+2026-08-31 11:17:47.2479 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=360, Drops=1
+2026-08-31 11:17:47.3085 [INFO] (UpgradeSettlementHelper.cs:121) [Upgrade] Completed: RoomId=901197560459558912, Wave=1
+2026-08-31 11:17:47.3085 [INFO] (ShopSettlementHelper.cs:67) [Shop] Opened: RoomId=901197560459558912, Wave=1, OpenedPlayers=2/2
+2026-08-31 11:17:47.3085 [INFO] (C2G_SelectUpgradeCardRequestHandler.cs:35) [Upgrade] Selected: RoomId=901197560459558912, RoomPlayerId=901197611999166464, CardId=增加最大生命值1
+2026-08-31 11:17:48.3358 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=370, Drops=1
+2026-08-31 11:17:48.3974 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=870, PlayingRooms=1
+2026-08-31 11:17:48.3974 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=870, Rooms=1
+2026-08-31 11:17:49.4230 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=380, Drops=1
+2026-08-31 11:17:49.7977 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=900, PlayingRooms=1
+2026-08-31 11:17:49.7977 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=900, Rooms=1
+2026-08-31 11:17:50.5109 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=390, Drops=1
+2026-08-31 11:17:50.5353 [INFO] (C2G_PurchaseShopCardRequestHandler.cs:51) [Shop] Purchased: RoomId=901197560459558912, RoomPlayerId=901197560459558913, CardId=StraightBulletWeapon, Gold=37
+2026-08-31 11:17:51.1788 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=930, PlayingRooms=1
+2026-08-31 11:17:51.1788 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=930, Rooms=1
+2026-08-31 11:17:51.5970 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=400, Drops=1
+2026-08-31 11:17:52.5749 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=960, PlayingRooms=1
+2026-08-31 11:17:52.5749 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=960, Rooms=1
+2026-08-31 11:17:52.6848 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=410, Drops=1
+2026-08-31 11:17:53.7710 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=420, Drops=1
+2026-08-31 11:17:53.9734 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=990, PlayingRooms=1
+2026-08-31 11:17:53.9734 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=990, Rooms=1
+2026-08-31 11:17:54.8530 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=430, Drops=1
+2026-08-31 11:17:55.3473 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1020, PlayingRooms=1
+2026-08-31 11:17:55.3473 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1020, Rooms=1
+2026-08-31 11:17:55.9358 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=440, Drops=1
+2026-08-31 11:17:56.7460 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1050, PlayingRooms=1
+2026-08-31 11:17:56.7460 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1050, Rooms=1
+2026-08-31 11:17:57.0242 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=450, Drops=1
+2026-08-31 11:17:58.1116 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1080, PlayingRooms=1
+2026-08-31 11:17:58.1116 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1080, Rooms=1
+2026-08-31 11:17:58.1267 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=460, Drops=1
+2026-08-31 11:17:59.2174 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=470, Drops=1
+2026-08-31 11:17:59.4846 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1110, PlayingRooms=1
+2026-08-31 11:17:59.4846 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1110, Rooms=1
+2026-08-31 11:18:00.3056 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=480, Drops=1
+2026-08-31 11:18:00.8499 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1140, PlayingRooms=1
+2026-08-31 11:18:00.8499 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1140, Rooms=1
+2026-08-31 11:18:01.3909 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=490, Drops=1
+2026-08-31 11:18:02.2442 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1170, PlayingRooms=1
+2026-08-31 11:18:02.2442 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1170, Rooms=1
+2026-08-31 11:18:02.4772 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=500, Drops=1
+2026-08-31 11:18:03.5650 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=510, Drops=1
+2026-08-31 11:18:03.6428 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1200, PlayingRooms=1
+2026-08-31 11:18:03.6428 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1200, Rooms=1
+2026-08-31 11:18:04.6498 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=520, Drops=1
+2026-08-31 11:18:05.0389 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1230, PlayingRooms=1
+2026-08-31 11:18:05.0389 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1230, Rooms=1
+2026-08-31 11:18:05.7397 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=530, Drops=1
+2026-08-31 11:18:06.4208 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1260, PlayingRooms=1
+2026-08-31 11:18:06.4208 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1260, Rooms=1
+2026-08-31 11:18:06.8272 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=540, Drops=1
+2026-08-31 11:18:07.7921 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1290, PlayingRooms=1
+2026-08-31 11:18:07.7921 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1290, Rooms=1
+2026-08-31 11:18:07.9146 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=550, Drops=1
+2026-08-31 11:18:08.9989 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=560, Drops=1
+2026-08-31 11:18:09.1523 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1320, PlayingRooms=1
+2026-08-31 11:18:09.1523 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1320, Rooms=1
+2026-08-31 11:18:10.0823 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=570, Drops=1
+2026-08-31 11:18:10.5298 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1350, PlayingRooms=1
+2026-08-31 11:18:10.5298 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1350, Rooms=1
+2026-08-31 11:18:11.1663 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=580, Drops=1
+2026-08-31 11:18:11.9230 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1380, PlayingRooms=1
+2026-08-31 11:18:11.9230 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1380, Rooms=1
+2026-08-31 11:18:12.2466 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=590, Drops=1
+2026-08-31 11:18:13.2916 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1410, PlayingRooms=1
+2026-08-31 11:18:13.2916 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1410, Rooms=1
+2026-08-31 11:18:13.3218 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=600, Drops=1
+2026-08-31 11:18:14.4098 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=610, Drops=1
+2026-08-31 11:18:14.6897 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1440, PlayingRooms=1
+2026-08-31 11:18:14.6897 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1440, Rooms=1
+2026-08-31 11:18:15.4950 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=620, Drops=1
+2026-08-31 11:18:16.0830 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1470, PlayingRooms=1
+2026-08-31 11:18:16.0830 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1470, Rooms=1
+2026-08-31 11:18:16.5821 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=630, Drops=1
+2026-08-31 11:18:17.4339 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1500, PlayingRooms=1
+2026-08-31 11:18:17.4339 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1500, Rooms=1
+2026-08-31 11:18:17.6665 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=640, Drops=1
+2026-08-31 11:18:18.7499 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=650, Drops=1
+2026-08-31 11:18:18.8112 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1530, PlayingRooms=1
+2026-08-31 11:18:18.8112 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1530, Rooms=1
+2026-08-31 11:18:19.8331 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=660, Drops=1
+2026-08-31 11:18:20.1872 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1560, PlayingRooms=1
+2026-08-31 11:18:20.1872 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1560, Rooms=1
+2026-08-31 11:18:20.9179 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=670, Drops=1
+2026-08-31 11:18:21.5671 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1590, PlayingRooms=1
+2026-08-31 11:18:21.5671 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1590, Rooms=1
+2026-08-31 11:18:21.6372 [INFO] (SessionRoomLifecycleSystem.cs:40) [Room] Member disconnected: RoomId=901197560459558912, RoomPlayerId=901197560459558913, RemainingPlayers=1
+2026-08-31 11:18:22.0034 [INFO] (LootSnapshotBroadcastHelper.cs:40) [Loot] Snapshot broadcast: RoomId=901197560459558912, ServerTick=680, Drops=1
+2026-08-31 11:18:22.9698 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1620, PlayingRooms=1
+2026-08-31 11:18:22.9698 [INFO] (PlayerMovementSimulationRunner.cs:90) [Movement] System active: ServerTick=1620, Rooms=1
+2026-08-31 11:18:23.0921 [INFO] (SessionRoomLifecycleSystem.cs:46) [Room] Removed empty room after disconnect: RoomId=901197560459558912, RoomPlayerId=901197611999166464
+2026-08-31 11:18:23.0921 [INFO] (PlayerMovementSimulationRunner.cs:64) [Movement] Fixed Tick timer stopped: no playing rooms remain.
+2026-08-31 11:18:23.0921 [INFO] (EnemySimulationRunner.cs:75) [Enemy] Simulation timer stopped: no playing rooms remain.
+2026-08-31 11:18:36.2495 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:18:52.5552 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:23:10.8047 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:24:00.6383 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:24:14.7763 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:24:51.2819 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:26:40.2708 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:28:14.9637 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-31 11:28:30.7078 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test

@@ -1,0 +1,1191 @@
+2026-08-24 19:08:42.3126 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 19:08:42.3446 [INFO]  Current inner network protocol:TCP
+2026-08-24 19:08:42.3446 [INFO]  Max Message Size(byte):1048560
+2026-08-24 19:08:42.3446 [INFO]  Current session idle timeout:10000
+2026-08-24 19:08:42.3446 [INFO]  Session-check interval:5000 
+2026-08-24 19:08:42.3613 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 19:08:42.7273 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-24 19:08:42.9031 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-24 19:08:42.9069 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-24 19:08:56.8361 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:09:00.8040 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:16:03.2781 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 19:16:03.3118 [INFO]  Current inner network protocol:TCP
+2026-08-24 19:16:03.3118 [INFO]  Max Message Size(byte):1048560
+2026-08-24 19:16:03.3118 [INFO]  Current session idle timeout:10000
+2026-08-24 19:16:03.3118 [INFO]  Session-check interval:5000 
+2026-08-24 19:16:03.3284 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 19:16:03.6863 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-24 19:16:03.8492 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-24 19:16:03.8492 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-24 19:16:17.2399 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:16:18.5699 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:16:23.2407 [INFO]  [Room] Created: RoomId=891301629392060416, OwnerRoomPlayerId=891301629392060417, Name=Room1, MaxPlayers=2
+2026-08-24 19:16:31.0183 [INFO]  [Room] Joined: RoomId=891301629392060416, RoomPlayerId=891301766831013888, CurrentPlayers=2/2
+2026-08-24 19:16:31.8101 [INFO]  [Room] Ready updated: RoomId=891301629392060416, RoomPlayerId=891301766831013888, IsReady=True, ReadyPlayers=1
+2026-08-24 19:16:33.1770 [INFO]  [Room] Ready updated: RoomId=891301629392060416, RoomPlayerId=891301629392060417, IsReady=True, ReadyPlayers=2
+2026-08-24 19:16:41.6456 [INFO]  [Movement] Fixed Tick timer started: IntervalMs=33
+2026-08-24 19:16:41.6456 [INFO]  [Room] Started: RoomId=891301629392060416, State=2, Players=2
+2026-08-24 19:16:43.0246 [INFO]  [Movement] Snapshot broadcast: ServerTick=30, PlayingRooms=1
+2026-08-24 19:16:43.0246 [INFO]  [Movement] System active: ServerTick=30, Rooms=1
+2026-08-24 19:16:44.4227 [INFO]  [Movement] Snapshot broadcast: ServerTick=60, PlayingRooms=1
+2026-08-24 19:16:44.4227 [INFO]  [Movement] System active: ServerTick=60, Rooms=1
+2026-08-24 19:16:45.7960 [INFO]  [Movement] Snapshot broadcast: ServerTick=90, PlayingRooms=1
+2026-08-24 19:16:45.7960 [INFO]  [Movement] System active: ServerTick=90, Rooms=1
+2026-08-24 19:16:47.1754 [INFO]  [Movement] Snapshot broadcast: ServerTick=120, PlayingRooms=1
+2026-08-24 19:16:47.1754 [INFO]  [Movement] System active: ServerTick=120, Rooms=1
+2026-08-24 19:16:48.5839 [INFO]  [Movement] Snapshot broadcast: ServerTick=150, PlayingRooms=1
+2026-08-24 19:16:48.5839 [INFO]  [Movement] System active: ServerTick=150, Rooms=1
+2026-08-24 19:16:49.9674 [INFO]  [Movement] Snapshot broadcast: ServerTick=180, PlayingRooms=1
+2026-08-24 19:16:49.9674 [INFO]  [Movement] System active: ServerTick=180, Rooms=1
+2026-08-24 19:16:51.3453 [INFO]  [Movement] Snapshot broadcast: ServerTick=210, PlayingRooms=1
+2026-08-24 19:16:51.3453 [INFO]  [Movement] System active: ServerTick=210, Rooms=1
+2026-08-24 19:16:52.7353 [INFO]  [Movement] Snapshot broadcast: ServerTick=240, PlayingRooms=1
+2026-08-24 19:16:52.7353 [INFO]  [Movement] System active: ServerTick=240, Rooms=1
+2026-08-24 19:16:54.1245 [INFO]  [Movement] Snapshot broadcast: ServerTick=270, PlayingRooms=1
+2026-08-24 19:16:54.1245 [INFO]  [Movement] System active: ServerTick=270, Rooms=1
+2026-08-24 19:16:55.5220 [INFO]  [Movement] Snapshot broadcast: ServerTick=300, PlayingRooms=1
+2026-08-24 19:16:55.5220 [INFO]  [Movement] System active: ServerTick=300, Rooms=1
+2026-08-24 19:16:56.9186 [INFO]  [Movement] Snapshot broadcast: ServerTick=330, PlayingRooms=1
+2026-08-24 19:16:56.9186 [INFO]  [Movement] System active: ServerTick=330, Rooms=1
+2026-08-24 19:16:58.3146 [INFO]  [Movement] Snapshot broadcast: ServerTick=360, PlayingRooms=1
+2026-08-24 19:16:58.3146 [INFO]  [Movement] System active: ServerTick=360, Rooms=1
+2026-08-24 19:16:59.6827 [INFO]  [Movement] Snapshot broadcast: ServerTick=390, PlayingRooms=1
+2026-08-24 19:16:59.6827 [INFO]  [Movement] System active: ServerTick=390, Rooms=1
+2026-08-24 19:17:01.0622 [INFO]  [Movement] Snapshot broadcast: ServerTick=420, PlayingRooms=1
+2026-08-24 19:17:01.0622 [INFO]  [Movement] System active: ServerTick=420, Rooms=1
+2026-08-24 19:17:02.4611 [INFO]  [Movement] Snapshot broadcast: ServerTick=450, PlayingRooms=1
+2026-08-24 19:17:02.4611 [INFO]  [Movement] System active: ServerTick=450, Rooms=1
+2026-08-24 19:17:03.8564 [INFO]  [Movement] Snapshot broadcast: ServerTick=480, PlayingRooms=1
+2026-08-24 19:17:03.8564 [INFO]  [Movement] System active: ServerTick=480, Rooms=1
+2026-08-24 19:17:05.2523 [INFO]  [Movement] Snapshot broadcast: ServerTick=510, PlayingRooms=1
+2026-08-24 19:17:05.2523 [INFO]  [Movement] System active: ServerTick=510, Rooms=1
+2026-08-24 19:17:06.6145 [INFO]  [Movement] Snapshot broadcast: ServerTick=540, PlayingRooms=1
+2026-08-24 19:17:06.6145 [INFO]  [Movement] System active: ServerTick=540, Rooms=1
+2026-08-24 19:17:08.0010 [INFO]  [Movement] Snapshot broadcast: ServerTick=570, PlayingRooms=1
+2026-08-24 19:17:08.0010 [INFO]  [Movement] System active: ServerTick=570, Rooms=1
+2026-08-24 19:17:09.3907 [INFO]  [Movement] Snapshot broadcast: ServerTick=600, PlayingRooms=1
+2026-08-24 19:17:09.3907 [INFO]  [Movement] System active: ServerTick=600, Rooms=1
+2026-08-24 19:17:10.7913 [INFO]  [Movement] Snapshot broadcast: ServerTick=630, PlayingRooms=1
+2026-08-24 19:17:10.7913 [INFO]  [Movement] System active: ServerTick=630, Rooms=1
+2026-08-24 19:17:12.1935 [INFO]  [Movement] Snapshot broadcast: ServerTick=660, PlayingRooms=1
+2026-08-24 19:17:12.1935 [INFO]  [Movement] System active: ServerTick=660, Rooms=1
+2026-08-24 19:17:13.5962 [INFO]  [Movement] Snapshot broadcast: ServerTick=690, PlayingRooms=1
+2026-08-24 19:17:13.5962 [INFO]  [Movement] System active: ServerTick=690, Rooms=1
+2026-08-24 19:17:14.9975 [INFO]  [Movement] Snapshot broadcast: ServerTick=720, PlayingRooms=1
+2026-08-24 19:17:14.9975 [INFO]  [Movement] System active: ServerTick=720, Rooms=1
+2026-08-24 19:17:16.3589 [INFO]  [Movement] Snapshot broadcast: ServerTick=750, PlayingRooms=1
+2026-08-24 19:17:16.3589 [INFO]  [Movement] System active: ServerTick=750, Rooms=1
+2026-08-24 19:17:17.7596 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=780, PlayingRooms=1
+2026-08-24 19:17:17.7596 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=780, Rooms=1
+2026-08-24 19:17:19.1571 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=810, PlayingRooms=1
+2026-08-24 19:17:19.1571 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=810, Rooms=1
+2026-08-24 19:17:20.5515 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=840, PlayingRooms=1
+2026-08-24 19:17:20.5515 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=840, Rooms=1
+2026-08-24 19:17:21.9510 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=870, PlayingRooms=1
+2026-08-24 19:17:21.9510 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=870, Rooms=1
+2026-08-24 19:17:23.3495 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=900, PlayingRooms=1
+2026-08-24 19:17:23.3495 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=900, Rooms=1
+2026-08-24 19:17:24.7484 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=930, PlayingRooms=1
+2026-08-24 19:17:24.7484 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=930, Rooms=1
+2026-08-24 19:17:26.1471 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=960, PlayingRooms=1
+2026-08-24 19:17:26.1471 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=960, Rooms=1
+2026-08-24 19:17:27.5448 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=990, PlayingRooms=1
+2026-08-24 19:17:27.5448 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=990, Rooms=1
+2026-08-24 19:17:28.9403 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1020, PlayingRooms=1
+2026-08-24 19:17:28.9403 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1020, Rooms=1
+2026-08-24 19:17:30.3095 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1050, PlayingRooms=1
+2026-08-24 19:17:30.3095 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1050, Rooms=1
+2026-08-24 19:17:31.7085 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1080, PlayingRooms=1
+2026-08-24 19:17:31.7085 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1080, Rooms=1
+2026-08-24 19:17:33.0711 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1110, PlayingRooms=1
+2026-08-24 19:17:33.0711 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1110, Rooms=1
+2026-08-24 19:17:34.4502 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1140, PlayingRooms=1
+2026-08-24 19:17:34.4502 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1140, Rooms=1
+2026-08-24 19:17:35.8388 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1170, PlayingRooms=1
+2026-08-24 19:17:35.8388 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1170, Rooms=1
+2026-08-24 19:17:37.2323 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1200, PlayingRooms=1
+2026-08-24 19:17:37.2323 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1200, Rooms=1
+2026-08-24 19:17:38.6110 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1230, PlayingRooms=1
+2026-08-24 19:17:38.6110 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1230, Rooms=1
+2026-08-24 19:17:39.9875 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1260, PlayingRooms=1
+2026-08-24 19:17:39.9875 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1260, Rooms=1
+2026-08-24 19:17:41.3863 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1290, PlayingRooms=1
+2026-08-24 19:17:41.3863 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1290, Rooms=1
+2026-08-24 19:17:42.1352 [INFO] (SessionRoomLifecycleSystem.cs:37) [Room] Member disconnected: RoomId=891301629392060416, RoomPlayerId=891301629392060417, RemainingPlayers=1
+2026-08-24 19:17:42.7819 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1320, PlayingRooms=1
+2026-08-24 19:17:42.7819 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1320, Rooms=1
+2026-08-24 19:17:43.5880 [INFO] (SessionRoomLifecycleSystem.cs:43) [Room] Removed empty room after disconnect: RoomId=891301629392060416, RoomPlayerId=891301766831013888
+2026-08-24 19:17:43.5880 [INFO] (PlayerMovementSimulationRunner.cs:62) [Movement] Fixed Tick timer stopped: no playing rooms remain.
+2026-08-24 19:30:33.1495 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:30:35.8627 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:30:42.7046 [INFO] (C2G_CreateRoomRequestHandler.cs:55) [Room] Created: RoomId=891316386899689472, OwnerRoomPlayerId=891316386899689473, Name=Room1, MaxPlayers=2
+2026-08-24 19:30:44.8686 [INFO] (C2G_PlayerInputMessageHandler.cs:69) [PlayerInput] First input received: RoomId=891316386899689472, RoomPlayerId=891316386899689473, InputTick=0
+2026-08-24 19:30:53.0651 [INFO] (C2G_TestRequestHandler.cs:15) [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:30:58.0362 [INFO] (SessionRoomLifecycleSystem.cs:43) [Room] Removed empty room after disconnect: RoomId=891316386899689472, RoomPlayerId=891316386899689473
+2026-08-24 19:33:07.6533 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 19:33:07.7020 [INFO]  Current inner network protocol:TCP
+2026-08-24 19:33:07.7020 [INFO]  Max Message Size(byte):1048560
+2026-08-24 19:33:07.7020 [INFO]  Current session idle timeout:10000
+2026-08-24 19:33:07.7020 [INFO]  Session-check interval:5000 
+2026-08-24 19:33:07.7290 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 19:33:08.5687 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-24 19:33:09.0502 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-24 19:33:09.0633 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-24 19:33:13.6108 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:33:14.5699 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:33:19.7318 [INFO]  [Room] Created: RoomId=891319084139151360, OwnerRoomPlayerId=891319084139151361, Name=Room1, MaxPlayers=2
+2026-08-24 19:33:23.0563 [INFO]  [Room] Joined: RoomId=891319084139151360, RoomPlayerId=891319152858628096, CurrentPlayers=2/2
+2026-08-24 19:33:23.8298 [INFO]  [Room] Ready updated: RoomId=891319084139151360, RoomPlayerId=891319152858628096, IsReady=True, ReadyPlayers=1
+2026-08-24 19:33:24.9257 [INFO]  [Room] Ready updated: RoomId=891319084139151360, RoomPlayerId=891319084139151361, IsReady=True, ReadyPlayers=2
+2026-08-24 19:33:26.5249 [INFO]  [Movement] Fixed Tick timer started: IntervalMs=33
+2026-08-24 19:33:26.5249 [INFO]  [Room] Started: RoomId=891319084139151360, State=2, Players=2
+2026-08-24 19:33:27.4116 [INFO]  [PlayerInput] First input received: RoomId=891319084139151360, RoomPlayerId=891319084139151361, InputTick=0
+2026-08-24 19:33:27.9179 [INFO]  [Movement] Snapshot broadcast: ServerTick=30, PlayingRooms=1
+2026-08-24 19:33:27.9179 [INFO]  [Movement] System active: ServerTick=30, Rooms=1
+2026-08-24 19:33:29.3132 [INFO]  [Movement] Snapshot broadcast: ServerTick=60, PlayingRooms=1
+2026-08-24 19:33:29.3132 [INFO]  [Movement] System active: ServerTick=60, Rooms=1
+2026-08-24 19:33:30.7128 [INFO]  [Movement] Snapshot broadcast: ServerTick=90, PlayingRooms=1
+2026-08-24 19:33:30.7128 [INFO]  [Movement] System active: ServerTick=90, Rooms=1
+2026-08-24 19:33:32.0930 [INFO]  [Movement] Snapshot broadcast: ServerTick=120, PlayingRooms=1
+2026-08-24 19:33:32.0930 [INFO]  [Movement] System active: ServerTick=120, Rooms=1
+2026-08-24 19:33:33.5099 [INFO]  [Movement] Snapshot broadcast: ServerTick=150, PlayingRooms=1
+2026-08-24 19:33:33.5099 [INFO]  [Movement] System active: ServerTick=150, Rooms=1
+2026-08-24 19:33:34.8814 [INFO]  [Movement] Snapshot broadcast: ServerTick=180, PlayingRooms=1
+2026-08-24 19:33:34.8814 [INFO]  [Movement] System active: ServerTick=180, Rooms=1
+2026-08-24 19:33:36.2752 [INFO]  [Movement] Snapshot broadcast: ServerTick=210, PlayingRooms=1
+2026-08-24 19:33:36.2752 [INFO]  [Movement] System active: ServerTick=210, Rooms=1
+2026-08-24 19:33:37.6420 [INFO]  [PlayerInput] First input received: RoomId=891319084139151360, RoomPlayerId=891319152858628096, InputTick=0
+2026-08-24 19:33:37.6736 [INFO]  [Movement] Snapshot broadcast: ServerTick=240, PlayingRooms=1
+2026-08-24 19:33:37.6736 [INFO]  [Movement] System active: ServerTick=240, Rooms=1
+2026-08-24 19:33:39.0615 [INFO]  [Movement] Snapshot broadcast: ServerTick=270, PlayingRooms=1
+2026-08-24 19:33:39.0615 [INFO]  [Movement] System active: ServerTick=270, Rooms=1
+2026-08-24 19:33:40.4526 [INFO]  [Movement] Snapshot broadcast: ServerTick=300, PlayingRooms=1
+2026-08-24 19:33:40.4526 [INFO]  [Movement] System active: ServerTick=300, Rooms=1
+2026-08-24 19:33:41.8420 [INFO]  [Movement] Snapshot broadcast: ServerTick=330, PlayingRooms=1
+2026-08-24 19:33:41.8420 [INFO]  [Movement] System active: ServerTick=330, Rooms=1
+2026-08-24 19:33:43.2262 [INFO]  [Movement] Snapshot broadcast: ServerTick=360, PlayingRooms=1
+2026-08-24 19:33:43.2262 [INFO]  [Movement] System active: ServerTick=360, Rooms=1
+2026-08-24 19:33:44.6220 [INFO]  [Movement] Snapshot broadcast: ServerTick=390, PlayingRooms=1
+2026-08-24 19:33:44.6220 [INFO]  [Movement] System active: ServerTick=390, Rooms=1
+2026-08-24 19:33:46.0165 [INFO]  [Movement] Snapshot broadcast: ServerTick=420, PlayingRooms=1
+2026-08-24 19:33:46.0165 [INFO]  [Movement] System active: ServerTick=420, Rooms=1
+2026-08-24 19:33:47.4101 [INFO]  [Movement] Snapshot broadcast: ServerTick=450, PlayingRooms=1
+2026-08-24 19:33:47.4101 [INFO]  [Movement] System active: ServerTick=450, Rooms=1
+2026-08-24 19:33:48.8076 [INFO]  [Movement] Snapshot broadcast: ServerTick=480, PlayingRooms=1
+2026-08-24 19:33:48.8076 [INFO]  [Movement] System active: ServerTick=480, Rooms=1
+2026-08-24 19:33:50.2033 [INFO]  [Movement] Snapshot broadcast: ServerTick=510, PlayingRooms=1
+2026-08-24 19:33:50.2033 [INFO]  [Movement] System active: ServerTick=510, Rooms=1
+2026-08-24 19:33:51.5959 [INFO]  [Movement] Snapshot broadcast: ServerTick=540, PlayingRooms=1
+2026-08-24 19:33:51.5959 [INFO]  [Movement] System active: ServerTick=540, Rooms=1
+2026-08-24 19:33:52.9893 [INFO]  [Movement] Snapshot broadcast: ServerTick=570, PlayingRooms=1
+2026-08-24 19:33:52.9893 [INFO]  [Movement] System active: ServerTick=570, Rooms=1
+2026-08-24 19:33:54.3859 [INFO]  [Movement] Snapshot broadcast: ServerTick=600, PlayingRooms=1
+2026-08-24 19:33:54.3859 [INFO]  [Movement] System active: ServerTick=600, Rooms=1
+2026-08-24 19:33:55.7854 [INFO]  [Movement] Snapshot broadcast: ServerTick=630, PlayingRooms=1
+2026-08-24 19:33:55.7854 [INFO]  [Movement] System active: ServerTick=630, Rooms=1
+2026-08-24 19:33:57.1791 [INFO]  [Movement] Snapshot broadcast: ServerTick=660, PlayingRooms=1
+2026-08-24 19:33:57.1791 [INFO]  [Movement] System active: ServerTick=660, Rooms=1
+2026-08-24 19:33:58.5739 [INFO]  [Movement] Snapshot broadcast: ServerTick=690, PlayingRooms=1
+2026-08-24 19:33:58.5739 [INFO]  [Movement] System active: ServerTick=690, Rooms=1
+2026-08-24 19:33:59.9385 [INFO]  [Movement] Snapshot broadcast: ServerTick=720, PlayingRooms=1
+2026-08-24 19:33:59.9385 [INFO]  [Movement] System active: ServerTick=720, Rooms=1
+2026-08-24 19:34:01.3346 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=750, PlayingRooms=1
+2026-08-24 19:34:01.3346 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=750, Rooms=1
+2026-08-24 19:34:02.7270 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=780, PlayingRooms=1
+2026-08-24 19:34:02.7270 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=780, Rooms=1
+2026-08-24 19:34:04.1045 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=810, PlayingRooms=1
+2026-08-24 19:34:04.1045 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=810, Rooms=1
+2026-08-24 19:34:05.5008 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=840, PlayingRooms=1
+2026-08-24 19:34:05.5008 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=840, Rooms=1
+2026-08-24 19:34:06.8592 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=870, PlayingRooms=1
+2026-08-24 19:34:06.8592 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=870, Rooms=1
+2026-08-24 19:34:08.2578 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=900, PlayingRooms=1
+2026-08-24 19:34:08.2578 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=900, Rooms=1
+2026-08-24 19:34:09.6560 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=930, PlayingRooms=1
+2026-08-24 19:34:09.6560 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=930, Rooms=1
+2026-08-24 19:34:11.0415 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=960, PlayingRooms=1
+2026-08-24 19:34:11.0415 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=960, Rooms=1
+2026-08-24 19:34:12.4339 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=990, PlayingRooms=1
+2026-08-24 19:34:12.4339 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=990, Rooms=1
+2026-08-24 19:34:13.8268 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1020, PlayingRooms=1
+2026-08-24 19:34:13.8268 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1020, Rooms=1
+2026-08-24 19:34:15.2074 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1050, PlayingRooms=1
+2026-08-24 19:34:15.2074 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1050, Rooms=1
+2026-08-24 19:34:16.6020 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1080, PlayingRooms=1
+2026-08-24 19:34:16.6020 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1080, Rooms=1
+2026-08-24 19:34:17.9956 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1110, PlayingRooms=1
+2026-08-24 19:34:17.9956 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1110, Rooms=1
+2026-08-24 19:34:19.3848 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1140, PlayingRooms=1
+2026-08-24 19:34:19.3848 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1140, Rooms=1
+2026-08-24 19:34:20.7610 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1170, PlayingRooms=1
+2026-08-24 19:34:20.7610 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1170, Rooms=1
+2026-08-24 19:34:22.1474 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1200, PlayingRooms=1
+2026-08-24 19:34:22.1474 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1200, Rooms=1
+2026-08-24 19:34:23.5291 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1230, PlayingRooms=1
+2026-08-24 19:34:23.5291 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1230, Rooms=1
+2026-08-24 19:34:24.9233 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1260, PlayingRooms=1
+2026-08-24 19:34:24.9233 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1260, Rooms=1
+2026-08-24 19:34:26.3113 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1290, PlayingRooms=1
+2026-08-24 19:34:26.3113 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1290, Rooms=1
+2026-08-24 19:34:27.7034 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1320, PlayingRooms=1
+2026-08-24 19:34:27.7034 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1320, Rooms=1
+2026-08-24 19:34:29.0850 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1350, PlayingRooms=1
+2026-08-24 19:34:29.0850 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1350, Rooms=1
+2026-08-24 19:34:30.4639 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1380, PlayingRooms=1
+2026-08-24 19:34:30.4639 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1380, Rooms=1
+2026-08-24 19:34:31.8565 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1410, PlayingRooms=1
+2026-08-24 19:34:31.8565 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1410, Rooms=1
+2026-08-24 19:34:33.2583 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1440, PlayingRooms=1
+2026-08-24 19:34:33.2583 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1440, Rooms=1
+2026-08-24 19:34:33.5913 [INFO] (SessionRoomLifecycleSystem.cs:37) [Room] Member disconnected: RoomId=891319084139151360, RoomPlayerId=891319084139151361, RemainingPlayers=1
+2026-08-24 19:34:34.6368 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1470, PlayingRooms=1
+2026-08-24 19:34:34.6368 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1470, Rooms=1
+2026-08-24 19:34:36.0355 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1500, PlayingRooms=1
+2026-08-24 19:34:36.0355 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1500, Rooms=1
+2026-08-24 19:34:37.4341 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1530, PlayingRooms=1
+2026-08-24 19:34:37.4341 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1530, Rooms=1
+2026-08-24 19:34:38.8135 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1560, PlayingRooms=1
+2026-08-24 19:34:38.8135 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1560, Rooms=1
+2026-08-24 19:34:40.2074 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1590, PlayingRooms=1
+2026-08-24 19:34:40.2074 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1590, Rooms=1
+2026-08-24 19:34:41.5907 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1620, PlayingRooms=1
+2026-08-24 19:34:41.5907 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1620, Rooms=1
+2026-08-24 19:34:42.9861 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1650, PlayingRooms=1
+2026-08-24 19:34:42.9861 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1650, Rooms=1
+2026-08-24 19:34:44.3681 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1680, PlayingRooms=1
+2026-08-24 19:34:44.3681 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1680, Rooms=1
+2026-08-24 19:34:45.7541 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1710, PlayingRooms=1
+2026-08-24 19:34:45.7541 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1710, Rooms=1
+2026-08-24 19:34:47.1517 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1740, PlayingRooms=1
+2026-08-24 19:34:47.1517 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1740, Rooms=1
+2026-08-24 19:34:48.5427 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1770, PlayingRooms=1
+2026-08-24 19:34:48.5427 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1770, Rooms=1
+2026-08-24 19:34:49.8966 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1800, PlayingRooms=1
+2026-08-24 19:34:49.8966 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1800, Rooms=1
+2026-08-24 19:34:51.2942 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1830, PlayingRooms=1
+2026-08-24 19:34:51.2942 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1830, Rooms=1
+2026-08-24 19:34:52.6912 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1860, PlayingRooms=1
+2026-08-24 19:34:52.6912 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1860, Rooms=1
+2026-08-24 19:34:54.0870 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1890, PlayingRooms=1
+2026-08-24 19:34:54.0870 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1890, Rooms=1
+2026-08-24 19:34:55.4863 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1920, PlayingRooms=1
+2026-08-24 19:34:55.4863 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1920, Rooms=1
+2026-08-24 19:34:56.8792 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1950, PlayingRooms=1
+2026-08-24 19:34:56.8792 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1950, Rooms=1
+2026-08-24 19:34:58.2608 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1980, PlayingRooms=1
+2026-08-24 19:34:58.2608 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1980, Rooms=1
+2026-08-24 19:34:59.6557 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2010, PlayingRooms=1
+2026-08-24 19:34:59.6557 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2010, Rooms=1
+2026-08-24 19:35:01.0319 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2040, PlayingRooms=1
+2026-08-24 19:35:01.0319 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2040, Rooms=1
+2026-08-24 19:35:02.3968 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2070, PlayingRooms=1
+2026-08-24 19:35:02.3968 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2070, Rooms=1
+2026-08-24 19:35:03.7897 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2100, PlayingRooms=1
+2026-08-24 19:35:03.7897 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2100, Rooms=1
+2026-08-24 19:35:05.1891 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2130, PlayingRooms=1
+2026-08-24 19:35:05.1891 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2130, Rooms=1
+2026-08-24 19:35:06.5738 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2160, PlayingRooms=1
+2026-08-24 19:35:06.5738 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2160, Rooms=1
+2026-08-24 19:35:07.9713 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2190, PlayingRooms=1
+2026-08-24 19:35:07.9713 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2190, Rooms=1
+2026-08-24 19:35:09.3471 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2220, PlayingRooms=1
+2026-08-24 19:35:09.3471 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2220, Rooms=1
+2026-08-24 19:35:10.7388 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2250, PlayingRooms=1
+2026-08-24 19:35:10.7388 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2250, Rooms=1
+2026-08-24 19:35:12.1044 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2280, PlayingRooms=1
+2026-08-24 19:35:12.1044 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2280, Rooms=1
+2026-08-24 19:35:13.4835 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2310, PlayingRooms=1
+2026-08-24 19:35:13.4835 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2310, Rooms=1
+2026-08-24 19:35:14.8636 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2340, PlayingRooms=1
+2026-08-24 19:35:14.8636 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2340, Rooms=1
+2026-08-24 19:35:16.2404 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2370, PlayingRooms=1
+2026-08-24 19:35:16.2404 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2370, Rooms=1
+2026-08-24 19:35:17.6423 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2400, PlayingRooms=1
+2026-08-24 19:35:17.6423 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2400, Rooms=1
+2026-08-24 19:35:19.0379 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2430, PlayingRooms=1
+2026-08-24 19:35:19.0379 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2430, Rooms=1
+2026-08-24 19:35:20.4293 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2460, PlayingRooms=1
+2026-08-24 19:35:20.4293 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2460, Rooms=1
+2026-08-24 19:35:21.8202 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2490, PlayingRooms=1
+2026-08-24 19:35:21.8202 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2490, Rooms=1
+2026-08-24 19:35:23.2073 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2520, PlayingRooms=1
+2026-08-24 19:35:23.2073 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2520, Rooms=1
+2026-08-24 19:35:24.6013 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2550, PlayingRooms=1
+2026-08-24 19:35:24.6013 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2550, Rooms=1
+2026-08-24 19:35:25.9965 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2580, PlayingRooms=1
+2026-08-24 19:35:25.9965 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2580, Rooms=1
+2026-08-24 19:35:27.3931 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2610, PlayingRooms=1
+2026-08-24 19:35:27.3931 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2610, Rooms=1
+2026-08-24 19:35:28.7788 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2640, PlayingRooms=1
+2026-08-24 19:35:28.7788 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2640, Rooms=1
+2026-08-24 19:35:30.1730 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2670, PlayingRooms=1
+2026-08-24 19:35:30.1730 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2670, Rooms=1
+2026-08-24 19:35:31.5721 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2700, PlayingRooms=1
+2026-08-24 19:35:31.5721 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2700, Rooms=1
+2026-08-24 19:35:32.9647 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2730, PlayingRooms=1
+2026-08-24 19:35:32.9647 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2730, Rooms=1
+2026-08-24 19:35:34.3536 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2760, PlayingRooms=1
+2026-08-24 19:35:34.3536 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2760, Rooms=1
+2026-08-24 19:35:35.7606 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2790, PlayingRooms=1
+2026-08-24 19:35:35.7606 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2790, Rooms=1
+2026-08-24 19:35:37.1569 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2820, PlayingRooms=1
+2026-08-24 19:35:37.1569 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2820, Rooms=1
+2026-08-24 19:35:38.5429 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2850, PlayingRooms=1
+2026-08-24 19:35:38.5429 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2850, Rooms=1
+2026-08-24 19:35:39.9418 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2880, PlayingRooms=1
+2026-08-24 19:35:39.9418 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2880, Rooms=1
+2026-08-24 19:35:41.3403 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2910, PlayingRooms=1
+2026-08-24 19:35:41.3403 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2910, Rooms=1
+2026-08-24 19:35:42.7414 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2940, PlayingRooms=1
+2026-08-24 19:35:42.7414 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2940, Rooms=1
+2026-08-24 19:35:44.1197 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=2970, PlayingRooms=1
+2026-08-24 19:35:44.1197 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=2970, Rooms=1
+2026-08-24 19:35:45.5126 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3000, PlayingRooms=1
+2026-08-24 19:35:45.5126 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3000, Rooms=1
+2026-08-24 19:35:46.9024 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3030, PlayingRooms=1
+2026-08-24 19:35:46.9024 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3030, Rooms=1
+2026-08-24 19:35:48.2934 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3060, PlayingRooms=1
+2026-08-24 19:35:48.2934 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3060, Rooms=1
+2026-08-24 19:35:49.6686 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3090, PlayingRooms=1
+2026-08-24 19:35:49.6686 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3090, Rooms=1
+2026-08-24 19:35:51.0644 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3120, PlayingRooms=1
+2026-08-24 19:35:51.0644 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3120, Rooms=1
+2026-08-24 19:35:52.4435 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3150, PlayingRooms=1
+2026-08-24 19:35:52.4435 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3150, Rooms=1
+2026-08-24 19:35:53.8281 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3180, PlayingRooms=1
+2026-08-24 19:35:53.8281 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3180, Rooms=1
+2026-08-24 19:35:55.2195 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3210, PlayingRooms=1
+2026-08-24 19:35:55.2195 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3210, Rooms=1
+2026-08-24 19:35:56.5841 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3240, PlayingRooms=1
+2026-08-24 19:35:56.5841 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3240, Rooms=1
+2026-08-24 19:35:57.9818 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3270, PlayingRooms=1
+2026-08-24 19:35:57.9818 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3270, Rooms=1
+2026-08-24 19:35:59.3724 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3300, PlayingRooms=1
+2026-08-24 19:35:59.3724 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3300, Rooms=1
+2026-08-24 19:36:00.7690 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3330, PlayingRooms=1
+2026-08-24 19:36:00.7690 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3330, Rooms=1
+2026-08-24 19:36:02.1607 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3360, PlayingRooms=1
+2026-08-24 19:36:02.1607 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3360, Rooms=1
+2026-08-24 19:36:03.5573 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3390, PlayingRooms=1
+2026-08-24 19:36:03.5573 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3390, Rooms=1
+2026-08-24 19:36:04.9463 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3420, PlayingRooms=1
+2026-08-24 19:36:04.9463 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3420, Rooms=1
+2026-08-24 19:36:06.3451 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3450, PlayingRooms=1
+2026-08-24 19:36:06.3451 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3450, Rooms=1
+2026-08-24 19:36:07.7449 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3480, PlayingRooms=1
+2026-08-24 19:36:07.7449 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3480, Rooms=1
+2026-08-24 19:36:09.1426 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3510, PlayingRooms=1
+2026-08-24 19:36:09.1426 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3510, Rooms=1
+2026-08-24 19:36:10.5309 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3540, PlayingRooms=1
+2026-08-24 19:36:10.5309 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3540, Rooms=1
+2026-08-24 19:36:11.8941 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3570, PlayingRooms=1
+2026-08-24 19:36:11.8941 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3570, Rooms=1
+2026-08-24 19:36:13.2872 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3600, PlayingRooms=1
+2026-08-24 19:36:13.2872 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3600, Rooms=1
+2026-08-24 19:36:14.6855 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3630, PlayingRooms=1
+2026-08-24 19:36:14.6855 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3630, Rooms=1
+2026-08-24 19:36:16.0695 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3660, PlayingRooms=1
+2026-08-24 19:36:16.0695 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3660, Rooms=1
+2026-08-24 19:36:17.4654 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3690, PlayingRooms=1
+2026-08-24 19:36:17.4654 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3690, Rooms=1
+2026-08-24 19:36:18.8472 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3720, PlayingRooms=1
+2026-08-24 19:36:18.8472 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3720, Rooms=1
+2026-08-24 19:36:20.2446 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3750, PlayingRooms=1
+2026-08-24 19:36:20.2446 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3750, Rooms=1
+2026-08-24 19:36:21.6360 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3780, PlayingRooms=1
+2026-08-24 19:36:21.6360 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3780, Rooms=1
+2026-08-24 19:36:23.0288 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3810, PlayingRooms=1
+2026-08-24 19:36:23.0288 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3810, Rooms=1
+2026-08-24 19:36:24.4142 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3840, PlayingRooms=1
+2026-08-24 19:36:24.4142 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3840, Rooms=1
+2026-08-24 19:36:25.8031 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3870, PlayingRooms=1
+2026-08-24 19:36:25.8031 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3870, Rooms=1
+2026-08-24 19:36:27.1993 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3900, PlayingRooms=1
+2026-08-24 19:36:27.1993 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3900, Rooms=1
+2026-08-24 19:36:28.5848 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3930, PlayingRooms=1
+2026-08-24 19:36:28.5848 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3930, Rooms=1
+2026-08-24 19:36:29.9599 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3960, PlayingRooms=1
+2026-08-24 19:36:29.9599 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3960, Rooms=1
+2026-08-24 19:36:31.3569 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=3990, PlayingRooms=1
+2026-08-24 19:36:31.3569 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=3990, Rooms=1
+2026-08-24 19:36:32.7314 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4020, PlayingRooms=1
+2026-08-24 19:36:32.7314 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4020, Rooms=1
+2026-08-24 19:36:34.1233 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4050, PlayingRooms=1
+2026-08-24 19:36:34.1236 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4050, Rooms=1
+2026-08-24 19:36:35.5221 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4080, PlayingRooms=1
+2026-08-24 19:36:35.5221 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4080, Rooms=1
+2026-08-24 19:36:36.9085 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4110, PlayingRooms=1
+2026-08-24 19:36:36.9085 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4110, Rooms=1
+2026-08-24 19:36:38.3028 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4140, PlayingRooms=1
+2026-08-24 19:36:38.3028 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4140, Rooms=1
+2026-08-24 19:36:39.7010 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4170, PlayingRooms=1
+2026-08-24 19:36:39.7010 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4170, Rooms=1
+2026-08-24 19:36:41.0942 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4200, PlayingRooms=1
+2026-08-24 19:36:41.0942 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4200, Rooms=1
+2026-08-24 19:36:42.4797 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4230, PlayingRooms=1
+2026-08-24 19:36:42.4797 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4230, Rooms=1
+2026-08-24 19:36:43.8516 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4260, PlayingRooms=1
+2026-08-24 19:36:43.8516 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4260, Rooms=1
+2026-08-24 19:36:45.2302 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4290, PlayingRooms=1
+2026-08-24 19:36:45.2302 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4290, Rooms=1
+2026-08-24 19:36:46.6108 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4320, PlayingRooms=1
+2026-08-24 19:36:46.6108 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4320, Rooms=1
+2026-08-24 19:36:48.0082 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4350, PlayingRooms=1
+2026-08-24 19:36:48.0082 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4350, Rooms=1
+2026-08-24 19:36:49.3761 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4380, PlayingRooms=1
+2026-08-24 19:36:49.3761 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4380, Rooms=1
+2026-08-24 19:36:50.7650 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4410, PlayingRooms=1
+2026-08-24 19:36:50.7650 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4410, Rooms=1
+2026-08-24 19:36:52.1474 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4440, PlayingRooms=1
+2026-08-24 19:36:52.1474 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4440, Rooms=1
+2026-08-24 19:36:53.5389 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4470, PlayingRooms=1
+2026-08-24 19:36:53.5389 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4470, Rooms=1
+2026-08-24 19:36:54.9165 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4500, PlayingRooms=1
+2026-08-24 19:36:54.9165 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4500, Rooms=1
+2026-08-24 19:36:56.2795 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4530, PlayingRooms=1
+2026-08-24 19:36:56.2795 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4530, Rooms=1
+2026-08-24 19:36:57.6741 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4560, PlayingRooms=1
+2026-08-24 19:36:57.6741 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4560, Rooms=1
+2026-08-24 19:36:59.0664 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4590, PlayingRooms=1
+2026-08-24 19:36:59.0664 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4590, Rooms=1
+2026-08-24 19:37:00.4584 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4620, PlayingRooms=1
+2026-08-24 19:37:00.4584 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4620, Rooms=1
+2026-08-24 19:37:01.8580 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4650, PlayingRooms=1
+2026-08-24 19:37:01.8580 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4650, Rooms=1
+2026-08-24 19:37:03.2464 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4680, PlayingRooms=1
+2026-08-24 19:37:03.2464 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4680, Rooms=1
+2026-08-24 19:37:04.6368 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4710, PlayingRooms=1
+2026-08-24 19:37:04.6368 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4710, Rooms=1
+2026-08-24 19:37:06.0123 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4740, PlayingRooms=1
+2026-08-24 19:37:06.0123 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4740, Rooms=1
+2026-08-24 19:37:07.4039 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4770, PlayingRooms=1
+2026-08-24 19:37:07.4039 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4770, Rooms=1
+2026-08-24 19:37:08.7913 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4800, PlayingRooms=1
+2026-08-24 19:37:08.7913 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4800, Rooms=1
+2026-08-24 19:37:10.1893 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4830, PlayingRooms=1
+2026-08-24 19:37:10.1893 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4830, Rooms=1
+2026-08-24 19:37:11.5635 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4860, PlayingRooms=1
+2026-08-24 19:37:11.5635 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4860, Rooms=1
+2026-08-24 19:37:12.9407 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4890, PlayingRooms=1
+2026-08-24 19:37:12.9407 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4890, Rooms=1
+2026-08-24 19:37:14.3067 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4920, PlayingRooms=1
+2026-08-24 19:37:14.3067 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4920, Rooms=1
+2026-08-24 19:37:15.7059 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4950, PlayingRooms=1
+2026-08-24 19:37:15.7059 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4950, Rooms=1
+2026-08-24 19:37:17.0846 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=4980, PlayingRooms=1
+2026-08-24 19:37:17.0846 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=4980, Rooms=1
+2026-08-24 19:37:18.4654 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5010, PlayingRooms=1
+2026-08-24 19:37:18.4654 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5010, Rooms=1
+2026-08-24 19:37:19.8443 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5040, PlayingRooms=1
+2026-08-24 19:37:19.8443 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5040, Rooms=1
+2026-08-24 19:37:21.2234 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5070, PlayingRooms=1
+2026-08-24 19:37:21.2234 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5070, Rooms=1
+2026-08-24 19:37:22.6172 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5100, PlayingRooms=1
+2026-08-24 19:37:22.6172 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5100, Rooms=1
+2026-08-24 19:37:24.0100 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5130, PlayingRooms=1
+2026-08-24 19:37:24.0100 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5130, Rooms=1
+2026-08-24 19:37:25.4092 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5160, PlayingRooms=1
+2026-08-24 19:37:25.4092 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5160, Rooms=1
+2026-08-24 19:37:26.8099 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5190, PlayingRooms=1
+2026-08-24 19:37:26.8099 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5190, Rooms=1
+2026-08-24 19:37:28.1987 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5220, PlayingRooms=1
+2026-08-24 19:37:28.1987 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5220, Rooms=1
+2026-08-24 19:37:29.5972 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5250, PlayingRooms=1
+2026-08-24 19:37:29.5972 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5250, Rooms=1
+2026-08-24 19:37:30.9778 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5280, PlayingRooms=1
+2026-08-24 19:37:30.9778 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5280, Rooms=1
+2026-08-24 19:37:32.3670 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5310, PlayingRooms=1
+2026-08-24 19:37:32.3670 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5310, Rooms=1
+2026-08-24 19:37:33.7603 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5340, PlayingRooms=1
+2026-08-24 19:37:33.7603 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5340, Rooms=1
+2026-08-24 19:37:35.1572 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5370, PlayingRooms=1
+2026-08-24 19:37:35.1572 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5370, Rooms=1
+2026-08-24 19:37:36.5478 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5400, PlayingRooms=1
+2026-08-24 19:37:36.5478 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5400, Rooms=1
+2026-08-24 19:37:37.9254 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5430, PlayingRooms=1
+2026-08-24 19:37:37.9254 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5430, Rooms=1
+2026-08-24 19:37:39.3160 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5460, PlayingRooms=1
+2026-08-24 19:37:39.3160 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5460, Rooms=1
+2026-08-24 19:37:40.7160 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5490, PlayingRooms=1
+2026-08-24 19:37:40.7160 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5490, Rooms=1
+2026-08-24 19:37:42.0948 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5520, PlayingRooms=1
+2026-08-24 19:37:42.0948 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5520, Rooms=1
+2026-08-24 19:37:43.4725 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5550, PlayingRooms=1
+2026-08-24 19:37:43.4725 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5550, Rooms=1
+2026-08-24 19:37:44.8698 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5580, PlayingRooms=1
+2026-08-24 19:37:44.8698 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5580, Rooms=1
+2026-08-24 19:37:46.2601 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5610, PlayingRooms=1
+2026-08-24 19:37:46.2601 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5610, Rooms=1
+2026-08-24 19:37:47.6602 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5640, PlayingRooms=1
+2026-08-24 19:37:47.6602 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5640, Rooms=1
+2026-08-24 19:37:49.0542 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5670, PlayingRooms=1
+2026-08-24 19:37:49.0542 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5670, Rooms=1
+2026-08-24 19:37:50.4479 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5700, PlayingRooms=1
+2026-08-24 19:37:50.4479 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5700, Rooms=1
+2026-08-24 19:37:51.8381 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5730, PlayingRooms=1
+2026-08-24 19:37:51.8381 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5730, Rooms=1
+2026-08-24 19:37:53.2146 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5760, PlayingRooms=1
+2026-08-24 19:37:53.2146 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5760, Rooms=1
+2026-08-24 19:37:54.5988 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5790, PlayingRooms=1
+2026-08-24 19:37:54.5988 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5790, Rooms=1
+2026-08-24 19:37:55.9671 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5820, PlayingRooms=1
+2026-08-24 19:37:55.9671 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5820, Rooms=1
+2026-08-24 19:37:57.3654 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5850, PlayingRooms=1
+2026-08-24 19:37:57.3654 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5850, Rooms=1
+2026-08-24 19:37:58.7614 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5880, PlayingRooms=1
+2026-08-24 19:37:58.7614 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5880, Rooms=1
+2026-08-24 19:38:00.1411 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5910, PlayingRooms=1
+2026-08-24 19:38:00.1411 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5910, Rooms=1
+2026-08-24 19:38:01.5189 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5940, PlayingRooms=1
+2026-08-24 19:38:01.5189 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5940, Rooms=1
+2026-08-24 19:38:02.9162 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=5970, PlayingRooms=1
+2026-08-24 19:38:02.9162 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=5970, Rooms=1
+2026-08-24 19:38:04.3116 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6000, PlayingRooms=1
+2026-08-24 19:38:04.3116 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6000, Rooms=1
+2026-08-24 19:38:05.6947 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6030, PlayingRooms=1
+2026-08-24 19:38:05.6947 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6030, Rooms=1
+2026-08-24 19:38:07.0780 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6060, PlayingRooms=1
+2026-08-24 19:38:07.0780 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6060, Rooms=1
+2026-08-24 19:38:08.4751 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6090, PlayingRooms=1
+2026-08-24 19:38:08.4751 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6090, Rooms=1
+2026-08-24 19:38:09.8724 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6120, PlayingRooms=1
+2026-08-24 19:38:09.8724 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6120, Rooms=1
+2026-08-24 19:38:11.2627 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6150, PlayingRooms=1
+2026-08-24 19:38:11.2627 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6150, Rooms=1
+2026-08-24 19:38:12.6562 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6180, PlayingRooms=1
+2026-08-24 19:38:12.6562 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6180, Rooms=1
+2026-08-24 19:38:14.0520 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6210, PlayingRooms=1
+2026-08-24 19:38:14.0520 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6210, Rooms=1
+2026-08-24 19:38:15.4494 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6240, PlayingRooms=1
+2026-08-24 19:38:15.4494 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6240, Rooms=1
+2026-08-24 19:38:16.8404 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6270, PlayingRooms=1
+2026-08-24 19:38:16.8404 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6270, Rooms=1
+2026-08-24 19:38:18.2082 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6300, PlayingRooms=1
+2026-08-24 19:38:18.2082 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6300, Rooms=1
+2026-08-24 19:38:19.6011 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6330, PlayingRooms=1
+2026-08-24 19:38:19.6011 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6330, Rooms=1
+2026-08-24 19:38:20.9877 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6360, PlayingRooms=1
+2026-08-24 19:38:20.9877 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6360, Rooms=1
+2026-08-24 19:38:22.3810 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6390, PlayingRooms=1
+2026-08-24 19:38:22.3810 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6390, Rooms=1
+2026-08-24 19:38:23.7699 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6420, PlayingRooms=1
+2026-08-24 19:38:23.7699 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6420, Rooms=1
+2026-08-24 19:38:25.1691 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6450, PlayingRooms=1
+2026-08-24 19:38:25.1691 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6450, Rooms=1
+2026-08-24 19:38:26.5346 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6480, PlayingRooms=1
+2026-08-24 19:38:26.5346 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6480, Rooms=1
+2026-08-24 19:38:27.9156 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6510, PlayingRooms=1
+2026-08-24 19:38:27.9156 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6510, Rooms=1
+2026-08-24 19:38:29.2999 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6540, PlayingRooms=1
+2026-08-24 19:38:29.2999 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6540, Rooms=1
+2026-08-24 19:38:30.6964 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6570, PlayingRooms=1
+2026-08-24 19:38:30.6964 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6570, Rooms=1
+2026-08-24 19:38:32.0897 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6600, PlayingRooms=1
+2026-08-24 19:38:32.0897 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6600, Rooms=1
+2026-08-24 19:38:33.4710 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6630, PlayingRooms=1
+2026-08-24 19:38:33.4710 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6630, Rooms=1
+2026-08-24 19:38:34.8605 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6660, PlayingRooms=1
+2026-08-24 19:38:34.8605 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6660, Rooms=1
+2026-08-24 19:38:36.2622 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6690, PlayingRooms=1
+2026-08-24 19:38:36.2622 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6690, Rooms=1
+2026-08-24 19:38:37.6488 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6720, PlayingRooms=1
+2026-08-24 19:38:37.6488 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6720, Rooms=1
+2026-08-24 19:38:39.0439 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6750, PlayingRooms=1
+2026-08-24 19:38:39.0439 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6750, Rooms=1
+2026-08-24 19:38:40.4352 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6780, PlayingRooms=1
+2026-08-24 19:38:40.4352 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6780, Rooms=1
+2026-08-24 19:38:41.8319 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6810, PlayingRooms=1
+2026-08-24 19:38:41.8319 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6810, Rooms=1
+2026-08-24 19:38:43.2256 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6840, PlayingRooms=1
+2026-08-24 19:38:43.2256 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6840, Rooms=1
+2026-08-24 19:38:44.6143 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6870, PlayingRooms=1
+2026-08-24 19:38:44.6143 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6870, Rooms=1
+2026-08-24 19:38:46.0111 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6900, PlayingRooms=1
+2026-08-24 19:38:46.0111 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6900, Rooms=1
+2026-08-24 19:38:47.3960 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6930, PlayingRooms=1
+2026-08-24 19:38:47.3960 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6930, Rooms=1
+2026-08-24 19:38:48.7831 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6960, PlayingRooms=1
+2026-08-24 19:38:48.7831 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6960, Rooms=1
+2026-08-24 19:38:50.1809 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=6990, PlayingRooms=1
+2026-08-24 19:38:50.1809 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=6990, Rooms=1
+2026-08-24 19:38:51.5709 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7020, PlayingRooms=1
+2026-08-24 19:38:51.5709 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7020, Rooms=1
+2026-08-24 19:38:52.9628 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7050, PlayingRooms=1
+2026-08-24 19:38:52.9628 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7050, Rooms=1
+2026-08-24 19:38:54.3410 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7080, PlayingRooms=1
+2026-08-24 19:38:54.3410 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7080, Rooms=1
+2026-08-24 19:38:55.7180 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7110, PlayingRooms=1
+2026-08-24 19:38:55.7180 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7110, Rooms=1
+2026-08-24 19:38:57.1105 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7140, PlayingRooms=1
+2026-08-24 19:38:57.1105 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7140, Rooms=1
+2026-08-24 19:38:58.5016 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7170, PlayingRooms=1
+2026-08-24 19:38:58.5016 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7170, Rooms=1
+2026-08-24 19:38:59.8713 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7200, PlayingRooms=1
+2026-08-24 19:38:59.8713 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7200, Rooms=1
+2026-08-24 19:39:01.2686 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7230, PlayingRooms=1
+2026-08-24 19:39:01.2686 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7230, Rooms=1
+2026-08-24 19:39:02.6601 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7260, PlayingRooms=1
+2026-08-24 19:39:02.6601 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7260, Rooms=1
+2026-08-24 19:39:04.0459 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7290, PlayingRooms=1
+2026-08-24 19:39:04.0459 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7290, Rooms=1
+2026-08-24 19:39:05.4337 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7320, PlayingRooms=1
+2026-08-24 19:39:05.4337 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7320, Rooms=1
+2026-08-24 19:39:06.8221 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7350, PlayingRooms=1
+2026-08-24 19:39:06.8221 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7350, Rooms=1
+2026-08-24 19:39:08.2139 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7380, PlayingRooms=1
+2026-08-24 19:39:08.2139 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7380, Rooms=1
+2026-08-24 19:39:09.5968 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7410, PlayingRooms=1
+2026-08-24 19:39:09.5968 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7410, Rooms=1
+2026-08-24 19:39:10.9747 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7440, PlayingRooms=1
+2026-08-24 19:39:10.9747 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7440, Rooms=1
+2026-08-24 19:39:12.3687 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7470, PlayingRooms=1
+2026-08-24 19:39:12.3687 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7470, Rooms=1
+2026-08-24 19:39:13.7556 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7500, PlayingRooms=1
+2026-08-24 19:39:13.7556 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7500, Rooms=1
+2026-08-24 19:39:15.1532 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7530, PlayingRooms=1
+2026-08-24 19:39:15.1532 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7530, Rooms=1
+2026-08-24 19:39:16.5371 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7560, PlayingRooms=1
+2026-08-24 19:39:16.5371 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7560, Rooms=1
+2026-08-24 19:39:17.9342 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7590, PlayingRooms=1
+2026-08-24 19:39:17.9342 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7590, Rooms=1
+2026-08-24 19:39:19.3310 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7620, PlayingRooms=1
+2026-08-24 19:39:19.3310 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7620, Rooms=1
+2026-08-24 19:39:20.7011 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7650, PlayingRooms=1
+2026-08-24 19:39:20.7011 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7650, Rooms=1
+2026-08-24 19:39:22.0852 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7680, PlayingRooms=1
+2026-08-24 19:39:22.0852 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7680, Rooms=1
+2026-08-24 19:39:23.4718 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7710, PlayingRooms=1
+2026-08-24 19:39:23.4718 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7710, Rooms=1
+2026-08-24 19:39:24.8642 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7740, PlayingRooms=1
+2026-08-24 19:39:24.8642 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7740, Rooms=1
+2026-08-24 19:39:26.2512 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7770, PlayingRooms=1
+2026-08-24 19:39:26.2512 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7770, Rooms=1
+2026-08-24 19:39:27.6362 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7800, PlayingRooms=1
+2026-08-24 19:39:27.6362 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7800, Rooms=1
+2026-08-24 19:39:29.0203 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7830, PlayingRooms=1
+2026-08-24 19:39:29.0203 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7830, Rooms=1
+2026-08-24 19:39:30.4131 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7860, PlayingRooms=1
+2026-08-24 19:39:30.4131 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7860, Rooms=1
+2026-08-24 19:39:31.8138 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7890, PlayingRooms=1
+2026-08-24 19:39:31.8138 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7890, Rooms=1
+2026-08-24 19:39:33.2087 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7920, PlayingRooms=1
+2026-08-24 19:39:33.2087 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7920, Rooms=1
+2026-08-24 19:39:34.5892 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7950, PlayingRooms=1
+2026-08-24 19:39:34.5892 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7950, Rooms=1
+2026-08-24 19:39:35.9752 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=7980, PlayingRooms=1
+2026-08-24 19:39:35.9752 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=7980, Rooms=1
+2026-08-24 19:39:37.3566 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8010, PlayingRooms=1
+2026-08-24 19:39:37.3566 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8010, Rooms=1
+2026-08-24 19:39:38.7440 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8040, PlayingRooms=1
+2026-08-24 19:39:38.7440 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8040, Rooms=1
+2026-08-24 19:39:40.1206 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8070, PlayingRooms=1
+2026-08-24 19:39:40.1206 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8070, Rooms=1
+2026-08-24 19:39:41.5168 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8100, PlayingRooms=1
+2026-08-24 19:39:41.5168 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8100, Rooms=1
+2026-08-24 19:39:42.9143 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8130, PlayingRooms=1
+2026-08-24 19:39:42.9143 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8130, Rooms=1
+2026-08-24 19:39:44.2891 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8160, PlayingRooms=1
+2026-08-24 19:39:44.2891 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8160, Rooms=1
+2026-08-24 19:39:45.6914 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8190, PlayingRooms=1
+2026-08-24 19:39:45.6914 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8190, Rooms=1
+2026-08-24 19:39:47.0855 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8220, PlayingRooms=1
+2026-08-24 19:39:47.0855 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8220, Rooms=1
+2026-08-24 19:39:48.4777 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8250, PlayingRooms=1
+2026-08-24 19:39:48.4777 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8250, Rooms=1
+2026-08-24 19:39:49.8730 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8280, PlayingRooms=1
+2026-08-24 19:39:49.8730 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8280, Rooms=1
+2026-08-24 19:39:51.2687 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8310, PlayingRooms=1
+2026-08-24 19:39:51.2687 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8310, Rooms=1
+2026-08-24 19:39:52.6576 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8340, PlayingRooms=1
+2026-08-24 19:39:52.6576 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8340, Rooms=1
+2026-08-24 19:39:54.0317 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8370, PlayingRooms=1
+2026-08-24 19:39:54.0317 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8370, Rooms=1
+2026-08-24 19:39:55.4227 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8400, PlayingRooms=1
+2026-08-24 19:39:55.4227 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8400, Rooms=1
+2026-08-24 19:39:56.8031 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8430, PlayingRooms=1
+2026-08-24 19:39:56.8031 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8430, Rooms=1
+2026-08-24 19:39:58.1969 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8460, PlayingRooms=1
+2026-08-24 19:39:58.1969 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8460, Rooms=1
+2026-08-24 19:39:59.5911 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8490, PlayingRooms=1
+2026-08-24 19:39:59.5911 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8490, Rooms=1
+2026-08-24 19:40:00.9812 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8520, PlayingRooms=1
+2026-08-24 19:40:00.9812 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8520, Rooms=1
+2026-08-24 19:40:02.3474 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8550, PlayingRooms=1
+2026-08-24 19:40:02.3474 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8550, Rooms=1
+2026-08-24 19:40:03.7403 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8580, PlayingRooms=1
+2026-08-24 19:40:03.7403 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8580, Rooms=1
+2026-08-24 19:40:05.1222 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8610, PlayingRooms=1
+2026-08-24 19:40:05.1222 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8610, Rooms=1
+2026-08-24 19:40:06.5121 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8640, PlayingRooms=1
+2026-08-24 19:40:06.5121 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8640, Rooms=1
+2026-08-24 19:40:07.8957 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8670, PlayingRooms=1
+2026-08-24 19:40:07.8957 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8670, Rooms=1
+2026-08-24 19:40:09.2863 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8700, PlayingRooms=1
+2026-08-24 19:40:09.2863 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8700, Rooms=1
+2026-08-24 19:40:10.6823 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8730, PlayingRooms=1
+2026-08-24 19:40:10.6823 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8730, Rooms=1
+2026-08-24 19:40:12.0724 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8760, PlayingRooms=1
+2026-08-24 19:40:12.0724 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8760, Rooms=1
+2026-08-24 19:40:13.4643 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8790, PlayingRooms=1
+2026-08-24 19:40:13.4643 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8790, Rooms=1
+2026-08-24 19:40:14.8561 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8820, PlayingRooms=1
+2026-08-24 19:40:14.8561 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8820, Rooms=1
+2026-08-24 19:40:16.2499 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8850, PlayingRooms=1
+2026-08-24 19:40:16.2499 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8850, Rooms=1
+2026-08-24 19:40:17.6379 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8880, PlayingRooms=1
+2026-08-24 19:40:17.6379 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8880, Rooms=1
+2026-08-24 19:40:19.0295 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8910, PlayingRooms=1
+2026-08-24 19:40:19.0295 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8910, Rooms=1
+2026-08-24 19:40:20.4227 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8940, PlayingRooms=1
+2026-08-24 19:40:20.4227 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8940, Rooms=1
+2026-08-24 19:40:21.8258 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=8970, PlayingRooms=1
+2026-08-24 19:40:21.8258 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=8970, Rooms=1
+2026-08-24 19:40:23.2092 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9000, PlayingRooms=1
+2026-08-24 19:40:23.2092 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9000, Rooms=1
+2026-08-24 19:40:24.6012 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9030, PlayingRooms=1
+2026-08-24 19:40:24.6012 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9030, Rooms=1
+2026-08-24 19:40:25.9991 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9060, PlayingRooms=1
+2026-08-24 19:40:25.9991 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9060, Rooms=1
+2026-08-24 19:40:27.3881 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9090, PlayingRooms=1
+2026-08-24 19:40:27.3881 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9090, Rooms=1
+2026-08-24 19:40:28.7727 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9120, PlayingRooms=1
+2026-08-24 19:40:28.7727 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9120, Rooms=1
+2026-08-24 19:40:30.1649 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9150, PlayingRooms=1
+2026-08-24 19:40:30.1649 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9150, Rooms=1
+2026-08-24 19:40:31.5575 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9180, PlayingRooms=1
+2026-08-24 19:40:31.5575 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9180, Rooms=1
+2026-08-24 19:40:32.9454 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9210, PlayingRooms=1
+2026-08-24 19:40:32.9454 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9210, Rooms=1
+2026-08-24 19:40:34.3416 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9240, PlayingRooms=1
+2026-08-24 19:40:34.3416 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9240, Rooms=1
+2026-08-24 19:40:35.7293 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9270, PlayingRooms=1
+2026-08-24 19:40:35.7293 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9270, Rooms=1
+2026-08-24 19:40:37.1181 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9300, PlayingRooms=1
+2026-08-24 19:40:37.1181 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9300, Rooms=1
+2026-08-24 19:40:38.5099 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9330, PlayingRooms=1
+2026-08-24 19:40:38.5099 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9330, Rooms=1
+2026-08-24 19:40:39.9024 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9360, PlayingRooms=1
+2026-08-24 19:40:39.9024 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9360, Rooms=1
+2026-08-24 19:40:41.2979 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9390, PlayingRooms=1
+2026-08-24 19:40:41.2979 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9390, Rooms=1
+2026-08-24 19:40:42.6924 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9420, PlayingRooms=1
+2026-08-24 19:40:42.6924 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9420, Rooms=1
+2026-08-24 19:40:44.0852 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9450, PlayingRooms=1
+2026-08-24 19:40:44.0852 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9450, Rooms=1
+2026-08-24 19:40:45.4885 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9480, PlayingRooms=1
+2026-08-24 19:40:45.4885 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9480, Rooms=1
+2026-08-24 19:40:46.8808 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9510, PlayingRooms=1
+2026-08-24 19:40:46.8808 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9510, Rooms=1
+2026-08-24 19:40:48.2750 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9540, PlayingRooms=1
+2026-08-24 19:40:48.2750 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9540, Rooms=1
+2026-08-24 19:40:49.6624 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9570, PlayingRooms=1
+2026-08-24 19:40:49.6624 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9570, Rooms=1
+2026-08-24 19:40:51.0558 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9600, PlayingRooms=1
+2026-08-24 19:40:51.0558 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9600, Rooms=1
+2026-08-24 19:40:52.4484 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9630, PlayingRooms=1
+2026-08-24 19:40:52.4484 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9630, Rooms=1
+2026-08-24 19:40:53.8463 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9660, PlayingRooms=1
+2026-08-24 19:40:53.8463 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9660, Rooms=1
+2026-08-24 19:40:55.2471 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9690, PlayingRooms=1
+2026-08-24 19:40:55.2471 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9690, Rooms=1
+2026-08-24 19:40:56.6409 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9720, PlayingRooms=1
+2026-08-24 19:40:56.6409 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9720, Rooms=1
+2026-08-24 19:40:58.0144 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9750, PlayingRooms=1
+2026-08-24 19:40:58.0144 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9750, Rooms=1
+2026-08-24 19:40:59.4083 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9780, PlayingRooms=1
+2026-08-24 19:40:59.4083 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9780, Rooms=1
+2026-08-24 19:41:00.7904 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9810, PlayingRooms=1
+2026-08-24 19:41:00.7904 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9810, Rooms=1
+2026-08-24 19:41:02.1850 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9840, PlayingRooms=1
+2026-08-24 19:41:02.1850 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9840, Rooms=1
+2026-08-24 19:41:03.5564 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9870, PlayingRooms=1
+2026-08-24 19:41:03.5564 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9870, Rooms=1
+2026-08-24 19:41:04.9353 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9900, PlayingRooms=1
+2026-08-24 19:41:04.9353 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9900, Rooms=1
+2026-08-24 19:41:06.3305 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9930, PlayingRooms=1
+2026-08-24 19:41:06.3305 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9930, Rooms=1
+2026-08-24 19:41:07.7251 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9960, PlayingRooms=1
+2026-08-24 19:41:07.7251 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9960, Rooms=1
+2026-08-24 19:41:09.1158 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=9990, PlayingRooms=1
+2026-08-24 19:41:09.1158 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=9990, Rooms=1
+2026-08-24 19:41:10.4971 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10020, PlayingRooms=1
+2026-08-24 19:41:10.4971 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10020, Rooms=1
+2026-08-24 19:41:11.8925 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10050, PlayingRooms=1
+2026-08-24 19:41:11.8925 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10050, Rooms=1
+2026-08-24 19:41:13.2863 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10080, PlayingRooms=1
+2026-08-24 19:41:13.2863 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10080, Rooms=1
+2026-08-24 19:41:14.6718 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10110, PlayingRooms=1
+2026-08-24 19:41:14.6718 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10110, Rooms=1
+2026-08-24 19:41:16.0644 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10140, PlayingRooms=1
+2026-08-24 19:41:16.0644 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10140, Rooms=1
+2026-08-24 19:41:17.4660 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10170, PlayingRooms=1
+2026-08-24 19:41:17.4660 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10170, Rooms=1
+2026-08-24 19:41:18.8601 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10200, PlayingRooms=1
+2026-08-24 19:41:18.8601 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10200, Rooms=1
+2026-08-24 19:41:20.2527 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10230, PlayingRooms=1
+2026-08-24 19:41:20.2527 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10230, Rooms=1
+2026-08-24 19:41:21.6417 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10260, PlayingRooms=1
+2026-08-24 19:41:21.6417 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10260, Rooms=1
+2026-08-24 19:41:23.0063 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10290, PlayingRooms=1
+2026-08-24 19:41:23.0063 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10290, Rooms=1
+2026-08-24 19:41:24.3995 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10320, PlayingRooms=1
+2026-08-24 19:41:24.3995 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10320, Rooms=1
+2026-08-24 19:41:25.7657 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10350, PlayingRooms=1
+2026-08-24 19:41:25.7657 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10350, Rooms=1
+2026-08-24 19:41:27.1537 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10380, PlayingRooms=1
+2026-08-24 19:41:27.1537 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10380, Rooms=1
+2026-08-24 19:41:28.5485 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10410, PlayingRooms=1
+2026-08-24 19:41:28.5485 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10410, Rooms=1
+2026-08-24 19:41:29.9406 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10440, PlayingRooms=1
+2026-08-24 19:41:29.9406 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10440, Rooms=1
+2026-08-24 19:41:31.3243 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10470, PlayingRooms=1
+2026-08-24 19:41:31.3243 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10470, Rooms=1
+2026-08-24 19:41:32.7124 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10500, PlayingRooms=1
+2026-08-24 19:41:32.7124 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10500, Rooms=1
+2026-08-24 19:41:34.1045 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10530, PlayingRooms=1
+2026-08-24 19:41:34.1045 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10530, Rooms=1
+2026-08-24 19:41:35.4779 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10560, PlayingRooms=1
+2026-08-24 19:41:35.4779 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10560, Rooms=1
+2026-08-24 19:41:36.8727 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10590, PlayingRooms=1
+2026-08-24 19:41:36.8727 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10590, Rooms=1
+2026-08-24 19:41:38.2587 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10620, PlayingRooms=1
+2026-08-24 19:41:38.2587 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10620, Rooms=1
+2026-08-24 19:41:39.6415 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10650, PlayingRooms=1
+2026-08-24 19:41:39.6415 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10650, Rooms=1
+2026-08-24 19:41:41.0229 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10680, PlayingRooms=1
+2026-08-24 19:41:41.0229 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10680, Rooms=1
+2026-08-24 19:41:42.4202 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10710, PlayingRooms=1
+2026-08-24 19:41:42.4202 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10710, Rooms=1
+2026-08-24 19:41:43.8088 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10740, PlayingRooms=1
+2026-08-24 19:41:43.8088 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10740, Rooms=1
+2026-08-24 19:41:45.2027 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10770, PlayingRooms=1
+2026-08-24 19:41:45.2027 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10770, Rooms=1
+2026-08-24 19:41:46.5786 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10800, PlayingRooms=1
+2026-08-24 19:41:46.5786 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10800, Rooms=1
+2026-08-24 19:41:47.9690 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10830, PlayingRooms=1
+2026-08-24 19:41:47.9690 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10830, Rooms=1
+2026-08-24 19:41:49.3678 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10860, PlayingRooms=1
+2026-08-24 19:41:49.3678 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10860, Rooms=1
+2026-08-24 19:41:50.7703 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10890, PlayingRooms=1
+2026-08-24 19:41:50.7703 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10890, Rooms=1
+2026-08-24 19:41:52.1476 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10920, PlayingRooms=1
+2026-08-24 19:41:52.1476 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10920, Rooms=1
+2026-08-24 19:41:53.5466 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10950, PlayingRooms=1
+2026-08-24 19:41:53.5466 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10950, Rooms=1
+2026-08-24 19:41:54.9360 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=10980, PlayingRooms=1
+2026-08-24 19:41:54.9360 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=10980, Rooms=1
+2026-08-24 19:41:56.3227 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11010, PlayingRooms=1
+2026-08-24 19:41:56.3227 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11010, Rooms=1
+2026-08-24 19:41:57.7073 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11040, PlayingRooms=1
+2026-08-24 19:41:57.7073 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11040, Rooms=1
+2026-08-24 19:41:59.1046 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11070, PlayingRooms=1
+2026-08-24 19:41:59.1046 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11070, Rooms=1
+2026-08-24 19:42:00.5014 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11100, PlayingRooms=1
+2026-08-24 19:42:00.5014 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11100, Rooms=1
+2026-08-24 19:42:01.8975 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11130, PlayingRooms=1
+2026-08-24 19:42:01.8975 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11130, Rooms=1
+2026-08-24 19:42:03.2878 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11160, PlayingRooms=1
+2026-08-24 19:42:03.2878 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11160, Rooms=1
+2026-08-24 19:42:04.6775 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11190, PlayingRooms=1
+2026-08-24 19:42:04.6775 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11190, Rooms=1
+2026-08-24 19:42:06.0790 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11220, PlayingRooms=1
+2026-08-24 19:42:06.0790 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11220, Rooms=1
+2026-08-24 19:42:07.4597 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11250, PlayingRooms=1
+2026-08-24 19:42:07.4597 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11250, Rooms=1
+2026-08-24 19:42:08.8589 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11280, PlayingRooms=1
+2026-08-24 19:42:08.8589 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11280, Rooms=1
+2026-08-24 19:42:10.2511 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11310, PlayingRooms=1
+2026-08-24 19:42:10.2511 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11310, Rooms=1
+2026-08-24 19:42:11.6521 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11340, PlayingRooms=1
+2026-08-24 19:42:11.6521 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11340, Rooms=1
+2026-08-24 19:42:13.0310 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11370, PlayingRooms=1
+2026-08-24 19:42:13.0310 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11370, Rooms=1
+2026-08-24 19:42:14.4216 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11400, PlayingRooms=1
+2026-08-24 19:42:14.4216 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11400, Rooms=1
+2026-08-24 19:42:15.8179 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11430, PlayingRooms=1
+2026-08-24 19:42:15.8179 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11430, Rooms=1
+2026-08-24 19:42:17.2115 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11460, PlayingRooms=1
+2026-08-24 19:42:17.2115 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11460, Rooms=1
+2026-08-24 19:42:18.6026 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11490, PlayingRooms=1
+2026-08-24 19:42:18.6026 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11490, Rooms=1
+2026-08-24 19:42:19.9866 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11520, PlayingRooms=1
+2026-08-24 19:42:19.9866 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11520, Rooms=1
+2026-08-24 19:42:21.3882 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11550, PlayingRooms=1
+2026-08-24 19:42:21.3882 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11550, Rooms=1
+2026-08-24 19:42:22.7803 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11580, PlayingRooms=1
+2026-08-24 19:42:22.7803 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11580, Rooms=1
+2026-08-24 19:42:24.1657 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11610, PlayingRooms=1
+2026-08-24 19:42:24.1657 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11610, Rooms=1
+2026-08-24 19:42:25.5650 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11640, PlayingRooms=1
+2026-08-24 19:42:25.5650 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11640, Rooms=1
+2026-08-24 19:42:26.9424 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11670, PlayingRooms=1
+2026-08-24 19:42:26.9424 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11670, Rooms=1
+2026-08-24 19:42:28.3365 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11700, PlayingRooms=1
+2026-08-24 19:42:28.3365 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11700, Rooms=1
+2026-08-24 19:42:29.7206 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11730, PlayingRooms=1
+2026-08-24 19:42:29.7206 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11730, Rooms=1
+2026-08-24 19:42:31.0988 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11760, PlayingRooms=1
+2026-08-24 19:42:31.0988 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11760, Rooms=1
+2026-08-24 19:42:32.4800 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11790, PlayingRooms=1
+2026-08-24 19:42:32.4800 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11790, Rooms=1
+2026-08-24 19:42:33.8722 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11820, PlayingRooms=1
+2026-08-24 19:42:33.8722 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11820, Rooms=1
+2026-08-24 19:42:35.2681 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11850, PlayingRooms=1
+2026-08-24 19:42:35.2681 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11850, Rooms=1
+2026-08-24 19:42:36.6526 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11880, PlayingRooms=1
+2026-08-24 19:42:36.6526 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11880, Rooms=1
+2026-08-24 19:42:38.0526 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11910, PlayingRooms=1
+2026-08-24 19:42:38.0526 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11910, Rooms=1
+2026-08-24 19:42:39.4509 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11940, PlayingRooms=1
+2026-08-24 19:42:39.4509 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11940, Rooms=1
+2026-08-24 19:42:40.8284 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=11970, PlayingRooms=1
+2026-08-24 19:42:40.8284 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=11970, Rooms=1
+2026-08-24 19:42:42.2205 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12000, PlayingRooms=1
+2026-08-24 19:42:42.2205 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12000, Rooms=1
+2026-08-24 19:42:43.6134 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12030, PlayingRooms=1
+2026-08-24 19:42:43.6134 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12030, Rooms=1
+2026-08-24 19:42:45.0067 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12060, PlayingRooms=1
+2026-08-24 19:42:45.0067 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12060, Rooms=1
+2026-08-24 19:42:46.3884 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12090, PlayingRooms=1
+2026-08-24 19:42:46.3884 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12090, Rooms=1
+2026-08-24 19:42:47.7839 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12120, PlayingRooms=1
+2026-08-24 19:42:47.7839 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12120, Rooms=1
+2026-08-24 19:42:49.1657 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12150, PlayingRooms=1
+2026-08-24 19:42:49.1657 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12150, Rooms=1
+2026-08-24 19:42:50.5566 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12180, PlayingRooms=1
+2026-08-24 19:42:50.5566 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12180, Rooms=1
+2026-08-24 19:42:51.9535 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12210, PlayingRooms=1
+2026-08-24 19:42:51.9535 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12210, Rooms=1
+2026-08-24 19:42:53.3489 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12240, PlayingRooms=1
+2026-08-24 19:42:53.3489 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12240, Rooms=1
+2026-08-24 19:42:54.7285 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12270, PlayingRooms=1
+2026-08-24 19:42:54.7285 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12270, Rooms=1
+2026-08-24 19:42:56.1181 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12300, PlayingRooms=1
+2026-08-24 19:42:56.1181 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12300, Rooms=1
+2026-08-24 19:42:57.5083 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12330, PlayingRooms=1
+2026-08-24 19:42:57.5083 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12330, Rooms=1
+2026-08-24 19:42:58.8873 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12360, PlayingRooms=1
+2026-08-24 19:42:58.8873 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12360, Rooms=1
+2026-08-24 19:43:00.2840 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12390, PlayingRooms=1
+2026-08-24 19:43:00.2840 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12390, Rooms=1
+2026-08-24 19:43:01.6822 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12420, PlayingRooms=1
+2026-08-24 19:43:01.6822 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12420, Rooms=1
+2026-08-24 19:43:03.0644 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12450, PlayingRooms=1
+2026-08-24 19:43:03.0644 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12450, Rooms=1
+2026-08-24 19:43:04.4514 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12480, PlayingRooms=1
+2026-08-24 19:43:04.4514 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12480, Rooms=1
+2026-08-24 19:43:05.8425 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12510, PlayingRooms=1
+2026-08-24 19:43:05.8425 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12510, Rooms=1
+2026-08-24 19:43:07.2344 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12540, PlayingRooms=1
+2026-08-24 19:43:07.2344 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12540, Rooms=1
+2026-08-24 19:43:08.6203 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12570, PlayingRooms=1
+2026-08-24 19:43:08.6203 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12570, Rooms=1
+2026-08-24 19:43:10.0150 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12600, PlayingRooms=1
+2026-08-24 19:43:10.0150 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12600, Rooms=1
+2026-08-24 19:43:11.3818 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12630, PlayingRooms=1
+2026-08-24 19:43:11.3818 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12630, Rooms=1
+2026-08-24 19:43:12.7732 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12660, PlayingRooms=1
+2026-08-24 19:43:12.7732 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12660, Rooms=1
+2026-08-24 19:43:14.1555 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12690, PlayingRooms=1
+2026-08-24 19:43:14.1555 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12690, Rooms=1
+2026-08-24 19:43:15.5433 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12720, PlayingRooms=1
+2026-08-24 19:43:15.5433 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12720, Rooms=1
+2026-08-24 19:43:16.9421 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12750, PlayingRooms=1
+2026-08-24 19:43:16.9421 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12750, Rooms=1
+2026-08-24 19:43:18.3328 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12780, PlayingRooms=1
+2026-08-24 19:43:18.3328 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12780, Rooms=1
+2026-08-24 19:43:19.7267 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12810, PlayingRooms=1
+2026-08-24 19:43:19.7267 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12810, Rooms=1
+2026-08-24 19:43:21.1089 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12840, PlayingRooms=1
+2026-08-24 19:43:21.1089 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12840, Rooms=1
+2026-08-24 19:43:22.5050 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12870, PlayingRooms=1
+2026-08-24 19:43:22.5050 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12870, Rooms=1
+2026-08-24 19:43:23.8972 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12900, PlayingRooms=1
+2026-08-24 19:43:23.8972 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12900, Rooms=1
+2026-08-24 19:43:25.2863 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12930, PlayingRooms=1
+2026-08-24 19:43:25.2863 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12930, Rooms=1
+2026-08-24 19:43:26.6810 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12960, PlayingRooms=1
+2026-08-24 19:43:26.6810 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12960, Rooms=1
+2026-08-24 19:43:28.0606 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=12990, PlayingRooms=1
+2026-08-24 19:43:28.0606 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=12990, Rooms=1
+2026-08-24 19:43:29.4487 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=13020, PlayingRooms=1
+2026-08-24 19:43:29.4487 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=13020, Rooms=1
+2026-08-24 19:43:30.8431 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=13050, PlayingRooms=1
+2026-08-24 19:43:30.8431 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=13050, Rooms=1
+2026-08-24 19:43:32.2370 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=13080, PlayingRooms=1
+2026-08-24 19:43:32.2370 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=13080, Rooms=1
+2026-08-24 19:43:33.6282 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=13110, PlayingRooms=1
+2026-08-24 19:43:33.6282 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=13110, Rooms=1
+2026-08-24 19:43:35.0060 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=13140, PlayingRooms=1
+2026-08-24 19:43:35.0060 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=13140, Rooms=1
+2026-08-24 19:50:00.8503 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 19:50:00.8877 [INFO]  Current inner network protocol:TCP
+2026-08-24 19:50:00.8899 [INFO]  Max Message Size(byte):1048560
+2026-08-24 19:50:00.8899 [INFO]  Current session idle timeout:10000
+2026-08-24 19:50:00.8899 [INFO]  Session-check interval:5000 
+2026-08-24 19:50:00.9082 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 19:50:01.6266 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-24 19:50:01.8692 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-24 19:50:01.8692 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-24 19:50:14.5740 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:50:25.2309 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 19:50:42.6916 [INFO]  [Room] Created: RoomId=891337002742710272, OwnerRoomPlayerId=891337002742710273, Name=Room1, MaxPlayers=2
+2026-08-24 19:50:45.5765 [INFO]  [Room] Joined: RoomId=891337002742710272, RoomPlayerId=891337054282317824, CurrentPlayers=2/2
+2026-08-24 19:50:46.2390 [INFO]  [Room] Ready updated: RoomId=891337002742710272, RoomPlayerId=891337054282317824, IsReady=True, ReadyPlayers=1
+2026-08-24 19:50:47.2916 [INFO]  [Room] Ready updated: RoomId=891337002742710272, RoomPlayerId=891337002742710273, IsReady=True, ReadyPlayers=2
+2026-08-24 19:50:48.1944 [INFO]  [Movement] Fixed Tick timer started: IntervalMs=33
+2026-08-24 19:50:48.1944 [INFO]  [Room] Started: RoomId=891337002742710272, State=2, Players=2
+2026-08-24 19:50:49.5769 [INFO]  [Movement] Snapshot broadcast: ServerTick=30, PlayingRooms=1
+2026-08-24 19:50:49.5769 [INFO]  [Movement] System active: ServerTick=30, Rooms=1
+2026-08-24 19:50:50.7920 [INFO]  [PlayerInput] First input received: RoomId=891337002742710272, RoomPlayerId=891337002742710273, InputTick=0
+2026-08-24 19:50:50.9603 [INFO]  [Movement] Snapshot broadcast: ServerTick=60, PlayingRooms=1
+2026-08-24 19:50:50.9603 [INFO]  [Movement] System active: ServerTick=60, Rooms=1
+2026-08-24 19:50:51.2724 [INFO]  [PlayerInput] First input received: RoomId=891337002742710272, RoomPlayerId=891337054282317824, InputTick=0
+2026-08-24 19:50:52.3584 [INFO]  [Movement] Snapshot broadcast: ServerTick=90, PlayingRooms=1
+2026-08-24 19:50:52.3584 [INFO]  [Movement] System active: ServerTick=90, Rooms=1
+2026-08-24 19:50:53.7476 [INFO]  [Movement] Snapshot broadcast: ServerTick=120, PlayingRooms=1
+2026-08-24 19:50:53.7476 [INFO]  [Movement] System active: ServerTick=120, Rooms=1
+2026-08-24 19:50:55.1262 [INFO]  [Movement] Snapshot broadcast: ServerTick=150, PlayingRooms=1
+2026-08-24 19:50:55.1262 [INFO]  [Movement] System active: ServerTick=150, Rooms=1
+2026-08-24 19:50:56.5022 [INFO]  [Movement] Snapshot broadcast: ServerTick=180, PlayingRooms=1
+2026-08-24 19:50:56.5022 [INFO]  [Movement] System active: ServerTick=180, Rooms=1
+2026-08-24 19:50:57.9007 [INFO]  [Movement] Snapshot broadcast: ServerTick=210, PlayingRooms=1
+2026-08-24 19:50:57.9007 [INFO]  [Movement] System active: ServerTick=210, Rooms=1
+2026-08-24 19:50:59.2904 [INFO]  [Movement] Snapshot broadcast: ServerTick=240, PlayingRooms=1
+2026-08-24 19:50:59.2904 [INFO]  [Movement] System active: ServerTick=240, Rooms=1
+2026-08-24 19:51:00.6841 [INFO]  [Movement] Snapshot broadcast: ServerTick=270, PlayingRooms=1
+2026-08-24 19:51:00.6841 [INFO]  [Movement] System active: ServerTick=270, Rooms=1
+2026-08-24 19:51:02.0860 [INFO]  [Movement] Snapshot broadcast: ServerTick=300, PlayingRooms=1
+2026-08-24 19:51:02.0860 [INFO]  [Movement] System active: ServerTick=300, Rooms=1
+2026-08-24 19:51:03.4581 [INFO]  [Movement] Snapshot broadcast: ServerTick=330, PlayingRooms=1
+2026-08-24 19:51:03.4581 [INFO]  [Movement] System active: ServerTick=330, Rooms=1
+2026-08-24 19:51:04.8552 [INFO]  [Movement] Snapshot broadcast: ServerTick=360, PlayingRooms=1
+2026-08-24 19:51:04.8552 [INFO]  [Movement] System active: ServerTick=360, Rooms=1
+2026-08-24 19:51:06.2381 [INFO]  [Movement] Snapshot broadcast: ServerTick=390, PlayingRooms=1
+2026-08-24 19:51:06.2381 [INFO]  [Movement] System active: ServerTick=390, Rooms=1
+2026-08-24 19:51:07.6265 [INFO]  [Movement] Snapshot broadcast: ServerTick=420, PlayingRooms=1
+2026-08-24 19:51:07.6265 [INFO]  [Movement] System active: ServerTick=420, Rooms=1
+2026-08-24 19:51:09.0179 [INFO]  [Movement] Snapshot broadcast: ServerTick=450, PlayingRooms=1
+2026-08-24 19:51:09.0179 [INFO]  [Movement] System active: ServerTick=450, Rooms=1
+2026-08-24 19:51:10.4040 [INFO]  [Movement] Snapshot broadcast: ServerTick=480, PlayingRooms=1
+2026-08-24 19:51:10.4040 [INFO]  [Movement] System active: ServerTick=480, Rooms=1
+2026-08-24 19:51:11.7757 [INFO]  [Movement] Snapshot broadcast: ServerTick=510, PlayingRooms=1
+2026-08-24 19:51:11.7757 [INFO]  [Movement] System active: ServerTick=510, Rooms=1
+2026-08-24 19:51:13.1751 [INFO]  [Movement] Snapshot broadcast: ServerTick=540, PlayingRooms=1
+2026-08-24 19:51:13.1751 [INFO]  [Movement] System active: ServerTick=540, Rooms=1
+2026-08-24 19:51:14.5597 [INFO]  [Movement] Snapshot broadcast: ServerTick=570, PlayingRooms=1
+2026-08-24 19:51:14.5597 [INFO]  [Movement] System active: ServerTick=570, Rooms=1
+2026-08-24 19:51:15.9350 [INFO]  [Movement] Snapshot broadcast: ServerTick=600, PlayingRooms=1
+2026-08-24 19:51:15.9350 [INFO]  [Movement] System active: ServerTick=600, Rooms=1
+2026-08-24 19:51:17.3288 [INFO]  [Movement] Snapshot broadcast: ServerTick=630, PlayingRooms=1
+2026-08-24 19:51:17.3288 [INFO]  [Movement] System active: ServerTick=630, Rooms=1
+2026-08-24 19:51:18.7270 [INFO]  [Movement] Snapshot broadcast: ServerTick=660, PlayingRooms=1
+2026-08-24 19:51:18.7270 [INFO]  [Movement] System active: ServerTick=660, Rooms=1
+2026-08-24 19:51:20.1264 [INFO]  [Movement] Snapshot broadcast: ServerTick=690, PlayingRooms=1
+2026-08-24 19:51:20.1264 [INFO]  [Movement] System active: ServerTick=690, Rooms=1
+2026-08-24 19:51:21.5228 [INFO]  [Movement] Snapshot broadcast: ServerTick=720, PlayingRooms=1
+2026-08-24 19:51:21.5228 [INFO]  [Movement] System active: ServerTick=720, Rooms=1
+2026-08-24 19:51:22.9187 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=750, PlayingRooms=1
+2026-08-24 19:51:22.9187 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=750, Rooms=1
+2026-08-24 19:51:24.3184 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=780, PlayingRooms=1
+2026-08-24 19:51:24.3184 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=780, Rooms=1
+2026-08-24 19:51:25.7167 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=810, PlayingRooms=1
+2026-08-24 19:51:25.7167 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=810, Rooms=1
+2026-08-24 19:51:27.1161 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=840, PlayingRooms=1
+2026-08-24 19:51:27.1161 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=840, Rooms=1
+2026-08-24 19:51:28.5148 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=870, PlayingRooms=1
+2026-08-24 19:51:28.5148 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=870, Rooms=1
+2026-08-24 19:51:29.9153 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=900, PlayingRooms=1
+2026-08-24 19:51:29.9153 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=900, Rooms=1
+2026-08-24 19:51:31.2744 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=930, PlayingRooms=1
+2026-08-24 19:51:31.2744 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=930, Rooms=1
+2026-08-24 19:51:32.6496 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=960, PlayingRooms=1
+2026-08-24 19:51:32.6496 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=960, Rooms=1
+2026-08-24 19:51:34.0516 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=990, PlayingRooms=1
+2026-08-24 19:51:34.0516 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=990, Rooms=1
+2026-08-24 19:51:35.4349 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1020, PlayingRooms=1
+2026-08-24 19:51:35.4349 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1020, Rooms=1
+2026-08-24 19:51:36.8346 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1050, PlayingRooms=1
+2026-08-24 19:51:36.8346 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1050, Rooms=1
+2026-08-24 19:51:38.2277 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1080, PlayingRooms=1
+2026-08-24 19:51:38.2277 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1080, Rooms=1
+2026-08-24 19:51:39.6236 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1110, PlayingRooms=1
+2026-08-24 19:51:39.6236 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1110, Rooms=1
+2026-08-24 19:51:41.0206 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1140, PlayingRooms=1
+2026-08-24 19:51:41.0206 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1140, Rooms=1
+2026-08-24 19:51:42.4016 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1170, PlayingRooms=1
+2026-08-24 19:51:42.4016 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1170, Rooms=1
+2026-08-24 19:51:43.7756 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1200, PlayingRooms=1
+2026-08-24 19:51:43.7756 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1200, Rooms=1
+2026-08-24 19:51:45.1692 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1230, PlayingRooms=1
+2026-08-24 19:51:45.1692 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1230, Rooms=1
+2026-08-24 19:51:46.5490 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1260, PlayingRooms=1
+2026-08-24 19:51:46.5490 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1260, Rooms=1
+2026-08-24 19:51:47.9235 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1290, PlayingRooms=1
+2026-08-24 19:51:47.9235 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1290, Rooms=1
+2026-08-24 19:51:49.2900 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1320, PlayingRooms=1
+2026-08-24 19:51:49.2900 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1320, Rooms=1
+2026-08-24 19:51:50.6513 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1350, PlayingRooms=1
+2026-08-24 19:51:50.6513 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1350, Rooms=1
+2026-08-24 19:51:52.0530 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1380, PlayingRooms=1
+2026-08-24 19:51:52.0530 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1380, Rooms=1
+2026-08-24 19:51:53.4518 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1410, PlayingRooms=1
+2026-08-24 19:51:53.4518 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1410, Rooms=1
+2026-08-24 19:51:54.5543 [INFO] (SessionRoomLifecycleSystem.cs:37) [Room] Member disconnected: RoomId=891337002742710272, RoomPlayerId=891337002742710273, RemainingPlayers=1
+2026-08-24 19:51:54.8424 [INFO] (PlayerSnapshotBroadcastHelper.cs:34) [Movement] Snapshot broadcast: ServerTick=1440, PlayingRooms=1
+2026-08-24 19:51:54.8424 [INFO] (PlayerMovementSimulationRunner.cs:85) [Movement] System active: ServerTick=1440, Rooms=1
+2026-08-24 19:51:55.2465 [INFO] (SessionRoomLifecycleSystem.cs:43) [Room] Removed empty room after disconnect: RoomId=891337002742710272, RoomPlayerId=891337054282317824
+2026-08-24 19:51:55.2465 [INFO] (PlayerMovementSimulationRunner.cs:62) [Movement] Fixed Tick timer stopped: no playing rooms remain.

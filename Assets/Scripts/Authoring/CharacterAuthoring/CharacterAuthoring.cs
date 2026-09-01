@@ -115,6 +115,11 @@ public class CharacterAuthoring : MonoBehaviour
       //添加伤害缓冲区
       AddBuffer<DamageThisFrame>(entity);
 
+      // 所有角色统一携带 A* 状态；只有同时带 EnemyTag 和 A* 标记的敌人才会被寻路系统处理。
+      // 玩家虽然也有这些组件，但不会满足 A* 查询，不会改变玩家原有移动逻辑。
+      AddComponent<SinglePlayerAStarAgent>(entity);
+      AddBuffer<SinglePlayerAStarPathNode>(entity);
+
       //添加销毁组件 并一开始设置为false 生命归0时将其启用并销毁
       AddComponent<DestroyEntityFlag>(entity);
       SetComponentEnabled<DestroyEntityFlag>(entity, false);

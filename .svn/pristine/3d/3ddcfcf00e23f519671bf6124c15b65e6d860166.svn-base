@@ -1,0 +1,83 @@
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+
+/// <summary>
+/// 让单机敌人沿 A* 路径移动。
+///
+/// 这个系统只负责写 CharacterMoveDirection，真正修改 LocalTransform 和 PhysicsVelocity
+/// 仍由现有 CharacterMoveSystem 处理，因此不会复制角色移动、旋转和死亡逻辑。
+/// 远程敌人的路径终点由路径系统放在停止距离处，Boss 和近战敌人直接追踪玩家。
+/// </summary>
+[UpdateInGroup(typeof(SimulationSystemGroup))]
+[UpdateAfter(typeof(EnemyMoveToPlayerSystem))]
+[UpdateAfter(typeof(YuanChengEnemyMoveSystem))]
+[UpdateBefore(typeof(CharacterMoveSystem))]
+public partial struct SinglePlayerAStarMoveSystem : ISystem
+{
+    private const float WaypointReachDistance = 0.35f;
+    private const float DirectionSharpness = 12f;
+
+    public void OnUpdate(ref SystemState state)
+    {
+        if (!SystemAPI.TryGetSingleton<SinglePlayerAStarGridState>(out var grid) ||
+            !grid.IsReady || !grid.Data.IsCreated)
+        {
+            return;
+        }
+
+        var deltaTime = SystemAPI.Time.DeltaTime;
+
+        foreach (var (transform, direction, agent, path) in
+                     SystemAPI.Query<RefRO<LocalTransform>, RefRW<CharacterMoveDirection>,
+                                 RefRW<SinglePlayerAStarAgent>, DynamicBuffer<SinglePlayerAStarPathNode>>()
+                     .WithAll<EnemyTag, SinglePlayerAStarMeleeTag>()
+                     .WithNone<CharacterDead>()
+                     .WithNone<NetworkEnemyTag>())
+        {
+            if (!agent.ValueRO.HasPath || path.IsEmpty)
+            {
+                direction.ValueRW.Value = math.lerp(
+                    direction.ValueRO.Value,
+                    float3.zero,
+                    1f - math.exp(-DirectionSharpness * deltaTime));
+                continue;
+            }
+
+            var pathIndex = math.clamp(agent.ValueRO.PathIndex, 0, path.Length - 1);
+            var waypoint = SinglePlayerAStarGridUtility.CellToWorld(grid, path[pathIndex].Cell);
+            var planarOffset = new float2(
+                waypoint.x - transform.ValueRO.Position.x,
+                waypoint.z - transform.ValueRO.Position.z);
+
+            // 当前节点已经到达时，切换到下一个节点；最后一个节点到达后停止。
+            if (math.lengthsq(planarOffset) <= WaypointReachDistance * WaypointReachDistance)
+            {
+                if (pathIndex + 1 < path.Length)
+                {
+                    pathIndex++;
+                    agent.ValueRW.PathIndex = pathIndex;
+                    waypoint = SinglePlayerAStarGridUtility.CellToWorld(grid, path[pathIndex].Cell);
+                    planarOffset = new float2(
+                        waypoint.x - transform.ValueRO.Position.x,
+                        waypoint.z - transform.ValueRO.Position.z);
+                }
+                else
+                {
+                    direction.ValueRW.Value = math.lerp(
+                        direction.ValueRO.Value,
+                        float3.zero,
+                        1f - math.exp(-DirectionSharpness * deltaTime));
+                    continue;
+                }
+            }
+
+            var planarDirection = math.normalizesafe(planarOffset);
+            var desiredDirection = new float3(planarDirection.x, planarDirection.y, 0f);
+            direction.ValueRW.Value = math.lerp(
+                direction.ValueRO.Value,
+                desiredDirection,
+                1f - math.exp(-DirectionSharpness * deltaTime));
+        }
+    }
+}

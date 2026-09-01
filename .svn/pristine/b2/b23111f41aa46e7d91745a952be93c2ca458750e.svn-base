@@ -1,0 +1,174 @@
+using UnityEngine;
+using UnityEngine.UI;
+using Fantasy;
+using Fantasy.Network;
+using Fantasy.Async;
+using Cysharp.Threading.Tasks;
+using TMPro;
+public class RoomPanel : MonoBehaviour
+{
+  private const int PlayingRoomState = 2;
+
+  public Button createRoomBtn;
+  public FantasyNetworkManager networkManager;
+  public string RoomId;
+  public Button joinRoomBtn;
+  private Session session;
+
+  public Button readyBtn;
+  public Button cancleReadyBtn;
+  public Button startGameBtn;
+
+  public TMP_InputField roomIdInputField;
+
+  //是否在房间的标识
+  public bool isInRoom;
+  //是否已经准备标识
+  public bool isReady;
+  private long playerId;
+    // Start is called before the first frame update
+    void Start()
+    {
+    networkManager ??= FantasyNetworkManager.Instance;
+
+    if (networkManager == null)
+    {
+      Debug.LogError("RoomPanel 找不到 FantasyNetworkManager 单例，无法发送房间请求。");
+      return;
+    }
+
+    createRoomBtn.onClick.AddListener(()=>CreateRoom().Coroutine());
+    joinRoomBtn.onClick.AddListener(()=>JoinRoom().Coroutine());
+
+    readyBtn.onClick.AddListener(Ready);
+    cancleReadyBtn.onClick.AddListener(CancleReady);
+    startGameBtn.onClick.AddListener(()=>StartRoom().Coroutine());
+
+    roomIdInputField.onValueChanged.AddListener((value)=>RoomId=value);
+    }
+    private async FTask CreateRoom()
+  {
+    session = networkManager.Session;
+    using var response = await session.C2G_CreateRoomRequest("Room1", 2);
+    if (response.ErrorCode != 0)
+{
+    Debug.LogError($"创建房间失败: ErrorCode={response.ErrorCode}");
+    return;
+}
+Debug.Log($"创建房间成功: RoomId={response.RoomId}, PlayerId={response.PlayerId}");
+//创建房间完成 将在房间内标记为True
+RoomId = response.RoomId.ToString();
+playerId = response.PlayerId;
+networkManager.SetRoomIdentity(response.RoomId, response.PlayerId);
+isInRoom = true;
+  }
+
+    private async FTask JoinRoom()
+  {
+    session = networkManager.Session;
+    if (!long.TryParse(RoomId, out long roomId))
+    {
+      Debug.LogError($"房间ID格式错误: {RoomId}");
+      return;
+    }
+    using var response = await session.C2G_JoinRoomRequest(roomId);
+    if (response.ErrorCode != 0)
+{
+    Debug.LogError($"加入房间失败: ErrorCode={response.ErrorCode}");
+    return;
+}
+  Debug.Log($"加入房间成功: RoomId={response.RoomId}, PlayerId={response.PlayerId}");
+  //加入房间完成将在房间标为true;
+  RoomId = response.RoomId.ToString();
+  playerId = response.PlayerId;
+  networkManager.SetRoomIdentity(response.RoomId, response.PlayerId);
+  isInRoom = true;
+  }
+
+  /// <summary>
+  /// 请求服务端开始当前房间，并根据 ErrorCode 区分成功和业务拒绝。
+  /// 请求不携带 RoomId/PlayerId，服务端会从当前 Session 反查房间和操作者身份。
+  /// </summary>
+  private async FTask StartRoom()
+  {
+    if (!isInRoom || session == null || session.IsDisposed)
+    {
+      Debug.LogWarning("开始游戏失败：当前客户端还没有处于有效房间连接中。");
+      return;
+    }
+
+    using var response = await session.C2G_StartRoomRequest();
+
+    if (response.ErrorCode != 0)
+    {
+      Debug.LogWarning($"开始游戏被服务端拒绝: ErrorCode={response.ErrorCode}");
+      return;
+    }
+
+    Debug.Log($"点击开始游戏成功: RoomId={response.RoomId}, RoomState={response.RoomState}");
+  }
+
+  /// <summary>
+  /// 应用服务端广播的房间状态，并将当前测试客户端的准备状态校正为服务器结果。
+  /// </summary>
+  /// <param name="message">服务端发送的房间公开状态消息。</param>
+  public void ApplyServerRoomState(G2C_RoomStateMessage message)
+  {
+    RoomId = message.RoomId.ToString();
+    isInRoom = true;
+    networkManager?.SetRoomState(message.RoomState);
+
+    var readyPlayerCount = 0;
+    var playerSummary = string.Empty;
+
+    //受到来自服务端关于房间的信息
+    foreach (var player in message.Players)
+    {
+      //遍历房间成员 检查准备人数
+      if (player.IsReady)
+      {
+        readyPlayerCount++;
+      }
+      //遍历房间成员 检查是否是当前玩家 如果是 则更新当前玩家的准备状态
+      if (player.PlayerId == playerId)
+      {
+        isReady = player.IsReady;
+      }
+
+      playerSummary += $"[PlayerId={player.PlayerId}, Ready={player.IsReady}, Owner={player.IsOwner}] ";
+    }
+
+    Debug.Log(
+      $"[FantasyNetRoom] 收到房间状态: RoomId={message.RoomId}, Name={message.RoomName}, " +
+      $"Players={message.Players.Count}/{message.MaxPlayerCount}, ReadyPlayers={readyPlayerCount}, " +
+      $"RoomState={message.RoomState}, Members={playerSummary}");
+
+    if (message.RoomState == PlayingRoomState)
+    {
+      MyScenenManager.GetOrCreate().LoadGameSceneAsync().Forget();
+    }
+  }
+
+  private  void Ready()
+  {
+    if (!isInRoom)
+    {
+      return;
+    }
+    //向服务端发送准备消息
+    session.C2G_ReadyMessage(true);
+    isReady=true;
+  }
+  private void CancleReady()
+  {
+    //如果不在房间或没有准备 那取消准备按钮不生效
+    if (!isInRoom || !isReady)
+    {
+     return; 
+    }
+    //发送取消准备消息
+    session.C2G_ReadyMessage(false);
+    isReady=false;
+  }
+
+}

@@ -96,6 +96,11 @@ public partial struct ExperiencePickupSystem : ISystem
 
     public void OnUpdate(ref SystemState state)
     {
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var identity) && identity.IsValid)
+        {
+            return;
+        }
+
         var expPickInfo = SystemAPI.GetComponentLookup<PlayerExpPickInfo>();
         
         if (!SystemAPI.TryGetSingletonEntity<PlayerTag>(out var playerEntity))
@@ -159,6 +164,11 @@ public partial struct GoldPickupSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var identity) && identity.IsValid)
+        {
+            return;
+        }
+
         if (!SystemAPI.TryGetSingletonEntity<PlayerTag>(out var playerEntity) ||
             !SystemAPI.HasComponent<PlayerGold>(playerEntity) ||
             !SystemAPI.HasComponent<PlayerExpPickInfo>(playerEntity))
@@ -232,6 +242,11 @@ public partial struct PlayerLevelSystem : ISystem
 
     public void OnUpdate(ref SystemState state)
     {
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var identity) && identity.IsValid)
+        {
+            return;
+        }
+
         if (!SystemAPI.TryGetSingletonEntity<PlayerTag>(out var playerEntity))
         {
             return;
@@ -273,6 +288,11 @@ public partial struct PlayerUpgradeStateSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var identity) && identity.IsValid)
+        {
+            return;
+        }
+
         if (!SystemAPI.TryGetSingletonEntity<PlayerTag>(out var playerEntity))
         {
             return;

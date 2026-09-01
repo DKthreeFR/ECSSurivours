@@ -17,17 +17,28 @@ public sealed class UIManager : MonoBehaviour
     private const string UiPackageName = "UIPrefab";
     private const string ScenePackageName = "Scene";
     private const string GameSceneAddress = "GameScene";
+    private const string CharacterSelectSceneAddress = "CharacterSelectScene";
 
     // 面板 ID 到 YooAsset 地址的映射。
     // 业务代码只使用 UiPanelId，不直接依赖资源文件名，后续替换预制体时只需修改这里。
     private static readonly Dictionary<UiPanelId, string> PanelAddresses =
         new Dictionary<UiPanelId, string>
         {
+            { UiPanelId.Login, "LoginPanel" },
+            { UiPanelId.Register, "RegisterPanel" },
+            { UiPanelId.Lobby, "LobbyPanel" },
+            { UiPanelId.CreateRoom, "CreateRoomPanel" },
+            { UiPanelId.Tip, "TipPanel" },
+            { UiPanelId.Room, "RoomPanel" },
+            { UiPanelId.CharacterSelect, "CharacterAndWeaponSelectPanel" },
             { UiPanelId.UpgradeSelection, "UpgradeAttrPanel" },
             { UiPanelId.Shop, "UpgradeShopPanel" },
             { UiPanelId.Pause, "PausePanel" },
+            { UiPanelId.Setting, "SettingPanel" },
             { UiPanelId.GameOver, "DeathPanel" },
             { UiPanelId.Restart, "RestartPanel" },
+            { UiPanelId.Friends, "FriendsPanel" },
+            { UiPanelId.Chat, "ChatPanel" },
         };
 
     // 商店和属性升级面板使用的子资源地址。商店面板和属性升级面板加载自己的卡牌就直接通过UIManager这个寻址字段
@@ -61,6 +72,7 @@ public sealed class UIManager : MonoBehaviour
     private PlayerDeathPanelBridge playerDeathPanelBridge;
     private RestartPanelBridge restartPanelBridge;
     private EventSystem persistentEventSystem;
+    private Button gameSettingsButton;
 
     private void Awake()
     {
@@ -77,6 +89,7 @@ public sealed class UIManager : MonoBehaviour
         // 先准备 UI 运行环境，再允许其他系统请求懒加载面板。
         EnsureEventSystemIsPersistent();
         EnsureRuntimeUiRoot();
+        RegisterMainMenuPanel();
         EnsureDeathPanelBridge();
         EnsureRestartPanelBridge();
 
@@ -105,17 +118,17 @@ public sealed class UIManager : MonoBehaviour
     // 需要拿到实际 GameObject 后再绑定的组件。
     public async UniTask<GameObject> GetPanelAsync(UiPanelId panelId)
     {
-        if (!PanelAddresses.TryGetValue(panelId, out var address))
-        {
-            Debug.LogWarning($"UI 面板 {panelId} 没有配置 YooAsset 地址。");
-            return null;
-        }
-
-        // 优先使用实例缓存，避免重复 Instantiate。
+        // MainMenu 是 MainScene 中已经存在的对象；缓存优先也能避免动态面板重复实例化。
         if (panelCache.TryGetValue(panelId, out var cachedPanel) && cachedPanel != null)
         {
             cachedPanel.SetActive(true);
             return cachedPanel;
+        }
+
+        if (!PanelAddresses.TryGetValue(panelId, out var address))
+        {
+            Debug.LogWarning($"UI 面板 {panelId} 没有配置 YooAsset 地址。");
+            return null;
         }
 
         // 缓存中没有面板时，才从 YooAsset 加载面板预制体。
@@ -163,6 +176,24 @@ public sealed class UIManager : MonoBehaviour
             // 这里保留少量差异化逻辑，统一入口仍然由 ShowPanel 控制。
             switch (panelId)
             {
+                case UiPanelId.MainMenu:
+                case UiPanelId.Lobby:
+                case UiPanelId.Tip:
+                case UiPanelId.Room:
+                    break;
+                case UiPanelId.Login:
+                    if (panel.GetComponent<LoginPanel>() == null) panel.AddComponent<LoginPanel>();
+                    break;
+                case UiPanelId.Register:
+                    if (panel.GetComponent<RegisterPanel>() == null) panel.AddComponent<RegisterPanel>();
+                    break;
+                case UiPanelId.CreateRoom:
+                    // 创建弹窗是新预制体，运行时补齐控制脚本后仍由 UIManager 统一缓存。
+                    if (panel.GetComponent<CreateRoomPanel>() == null)
+                    {
+                        panel.AddComponent<CreateRoomPanel>();
+                    }
+                    break;
                 case UiPanelId.UpgradeSelection:
                     await ConfigureUpgradeAttrPanelAsync(panel);
                     upgradeAttrPanelBridge.ShowFromEcs();
@@ -176,6 +207,19 @@ public sealed class UIManager : MonoBehaviour
                     break;
                 case UiPanelId.Restart:
                     restartPanelBridge?.Configure(panel);
+                    break;
+                case UiPanelId.Setting:
+                    // 设置面板保留自己的按钮逻辑；这里仅确保旧预制体也能被正常配置。
+                    if (panel.GetComponent<SettingPanel>() == null)
+                    {
+                        panel.AddComponent<SettingPanel>();
+                    }
+                    break;
+                case UiPanelId.Friends:
+                    if (panel.GetComponent<FriendsPanel>() == null) panel.AddComponent<FriendsPanel>();
+                    break;
+                case UiPanelId.Chat:
+                    if (panel.GetComponent<ChatPanel>() == null) panel.AddComponent<ChatPanel>();
                     break;
             }
 
@@ -264,6 +308,28 @@ public sealed class UIManager : MonoBehaviour
         runtimeUiRoot = canvasObject.transform;
     }
 
+    /// <summary>
+    /// 将 GlobalCanvas 下已经存在的 MainPanel 注册到统一面板缓存。
+    /// 它不需要再制作一份 YooAsset 预制体，但仍可被 UIManager 显示和隐藏。
+    /// </summary>
+    private void RegisterMainMenuPanel()
+    {
+        if (runtimeUiRoot == null)
+        {
+            return;
+        }
+
+        var mainPanel = runtimeUiRoot.Find("MainPanel");
+        if (mainPanel != null)
+        {
+            panelCache[UiPanelId.MainMenu] = mainPanel.gameObject;
+        }
+        else
+        {
+            Debug.LogWarning("UIManager 在 GlobalCanvas 下没有找到 MainPanel。");
+        }
+    }
+
     private void EnsureEventSystemIsPersistent()
     {
         // UI 按钮需要 EventSystem。优先使用当前场景已有对象，并将其持久化。
@@ -311,10 +377,47 @@ public sealed class UIManager : MonoBehaviour
     {
         // 删除新场景中可能携带的重复 EventSystem，并清理不应跨场景保留的低频界面。
         RemoveSceneEventSystemDuplicates();
+        BindGameSettingsButton(scene);
         HidePanel(UiPanelId.UpgradeSelection);
         HidePanel(UiPanelId.Shop);
         HidePanel(UiPanelId.Pause);
         HidePanel(UiPanelId.Restart);
+        HidePanel(UiPanelId.Setting);
+        HidePanel(UiPanelId.CreateRoom);
+        HidePanel(UiPanelId.Tip);
+        HidePanel(UiPanelId.Login);
+        HidePanel(UiPanelId.Register);
+        HidePanel(UiPanelId.Chat);
+        HidePanel(UiPanelId.Friends);
+
+        // GlobalCanvas 会跨场景保留，进入 GameScene 后必须显式隐藏大厅 UI。
+        if (scene.name == GameSceneAddress)
+        {
+            HidePanel(UiPanelId.MainMenu);
+            HidePanel(UiPanelId.Room);
+            HidePanel(UiPanelId.Lobby);
+            HidePanel(UiPanelId.CharacterSelect);
+        }
+        else if (scene.name == "MainScene")
+        {
+            ShowPanel(UiPanelId.MainMenu);
+            HidePanel(UiPanelId.Lobby);
+            HidePanel(UiPanelId.Room);
+            HidePanel(UiPanelId.CharacterSelect);
+        }
+        else if (scene.name == CharacterSelectSceneAddress)
+        {
+            // 选择场景里可能保留了一个编辑预览对象；真正运行对象统一由 UIManager 创建。
+            var preview = FindFirstObjectByType<CharacterAndWeaponSelectPanel>();
+            if (preview != null && runtimeUiRoot != null && preview.transform.parent != runtimeUiRoot)
+            {
+                Destroy(preview.gameObject);
+            }
+            HidePanel(UiPanelId.MainMenu);
+            HidePanel(UiPanelId.Lobby);
+            HidePanel(UiPanelId.Room);
+            ShowPanel(UiPanelId.CharacterSelect);
+        }
     }
 
     private void RemoveSceneEventSystemDuplicates()
@@ -326,6 +429,39 @@ public sealed class UIManager : MonoBehaviour
             if (eventSystem != persistentEventSystem) Destroy(eventSystem.gameObject);
         }
     }
+
+    /// <summary>
+    /// 绑定 GameScene 的设置按钮。场景通过 YooAsset 重复加载时也会重新执行。
+    /// </summary>
+    private void BindGameSettingsButton(Scene scene)
+    {
+        if (gameSettingsButton != null)
+        {
+            gameSettingsButton.onClick.RemoveListener(ShowSettingsPanel);
+            gameSettingsButton = null;
+        }
+
+        if (scene.name != GameSceneAddress)
+        {
+            return;
+        }
+
+        var buttonObject = GameObject.Find("BtnSetting");
+        gameSettingsButton = buttonObject?.GetComponent<Button>();
+        if (gameSettingsButton == null)
+        {
+            Debug.LogWarning("GameScene 中没有找到 BtnSetting，无法打开设置面板。");
+            return;
+        }
+
+        gameSettingsButton.onClick.AddListener(ShowSettingsPanel);
+    }
+
+    private void ShowSettingsPanel()
+    {
+        ShowPanel(UiPanelId.Setting);
+    }
+
 
     private static void EnsurePlayerAttributeBridges(GameObject panel)
     {
@@ -346,6 +482,7 @@ public sealed class UIManager : MonoBehaviour
         // 取消场景事件，销毁 UIManager 时释放它创建的面板实例。
         // YooAsset 的原始资源由资源系统管理，这里只清空本地引用缓存。
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        gameSettingsButton?.onClick.RemoveListener(ShowSettingsPanel);
         if (Instance == this) Instance = null;
         foreach (var panel in panelCache.Values)
         {

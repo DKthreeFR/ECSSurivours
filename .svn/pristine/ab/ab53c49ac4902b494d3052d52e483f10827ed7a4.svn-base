@@ -1,0 +1,36 @@
+#if FANTASY_UNITY
+using Fantasy;
+using Fantasy.Async;
+using Fantasy.Network;
+using Fantasy.Network.Interface;
+using UnityEngine;
+
+
+/// <summary>
+/// Unity 客户端接收服务端推送的房间权威状态。
+/// </summary>
+public sealed class G2C_RoomStateMessageHandler : Message<G2C_RoomStateMessage>
+{
+    /// <summary>
+    /// 收到房间广播后，把消息交给当前由 UIManager 管理的 RoomPanel。
+    /// 网络处理器不自行决定房间状态，只读取服务端发来的公开视图并转交给界面适配层。
+    /// </summary>
+    /// <param name="session">收到该推送的当前网络 Session。</param>
+    /// <param name="message">服务端生成的房间公开状态。</param>
+    /// <returns>表示消息处理完成的 Fantasy 异步任务。</returns>
+    protected override async FTask Run(Session session, G2C_RoomStateMessage message)
+    {
+        var roomPanel = Object.FindFirstObjectByType<RoomPanel>();
+
+        if (roomPanel == null)
+        {
+            Debug.LogWarning("[FantasyNetRoom] 收到房间状态，但当前场景没有 RoomPanel。");
+            await FTask.CompletedTask;
+            return;
+        }
+
+        roomPanel.ApplyServerRoomState(message);
+        await FTask.CompletedTask;
+    }
+}
+#endif

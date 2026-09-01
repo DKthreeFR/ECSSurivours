@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ECSSurvivors 网络流程图</title>
+  <style>
+    :root {
+      --bg: #10161f;
+      --surface: #17212c;
+      --surface-2: #1d2a37;
+      --surface-3: #223344;
+      --text: #edf3f8;
+      --muted: #aab9c7;
+      --line: #385065;
+      --blue: #62b5f5;
+      --green: #72d6a1;
+      --orange: #f3b36b;
+      --purple: #bca4f5;
+      --red: #f58b87;
+      --yellow: #e8d477;
+      --shadow: 0 12px 30px rgba(0, 0, 0, .22);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font: 15px/1.65 "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    a { color: var(--blue); }
+    code, pre { font-family: Consolas, "Cascadia Code", monospace; }
+    code { color: var(--orange); }
+    .page { max-width: 1380px; margin: 0 auto; padding: 32px 24px 64px; }
+    .hero { padding: 8px 0 30px; border-bottom: 1px solid var(--line); }
+    .eyebrow { color: var(--green); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0 10px; font-size: clamp(30px, 5vw, 52px); line-height: 1.12; }
+    h2 { margin: 0 0 14px; font-size: 25px; }
+    h3 { margin: 0 0 8px; font-size: 18px; }
+    p { margin: 8px 0; }
+    .lead { max-width: 900px; color: var(--muted); font-size: 17px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.client { background: var(--blue); }
+    .dot.server { background: var(--green); }
+    .dot.protocol { background: var(--orange); }
+    .dot.ecs { background: var(--purple); }
+    .dot.future { background: var(--red); }
+
+    section { margin-top: 34px; }
+    .section-note { color: var(--muted); max-width: 930px; margin-top: -4px; }
+    .flow-layout { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.4fr); gap: 18px; align-items: start; }
+    .flow-list, .detail, .card, .code-panel { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+    .flow-list { padding: 10px; }
+    .flow-step {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 10px;
+      text-align: left;
+      color: var(--text);
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid rgba(56, 80, 101, .55);
+      padding: 13px 10px;
+      cursor: pointer;
+      font: inherit;
+    }
+    .flow-step:last-child { border-bottom: 0; }
+    .flow-step:hover, .flow-step.active { background: var(--surface-3); }
+    .flow-number { color: var(--yellow); font-weight: 600; }
+    .flow-title { display: block; font-weight: 600; }
+    .flow-owner { display: block; color: var(--muted); font-size: 12px; }
+    .detail { min-height: 430px; padding: 22px; }
+    .detail-top { display: flex; justify-content: space-between; gap: 16px; align-items: start; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+    .detail h3 { font-size: 24px; }
+    .tag { display: inline-block; padding: 3px 9px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .75fr); gap: 18px; margin-top: 18px; }
+    .detail ul { margin: 8px 0 0; padding-left: 20px; }
+    .detail li { margin: 5px 0; }
+    .why { color: var(--yellow); }
+    .code-panel { margin-top: 20px; overflow: hidden; }
+    .code-header { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 12px; }
+    pre { margin: 0; padding: 16px; overflow: auto; color: #d9e7f2; background: #0c1117; font-size: 12px; line-height: 1.55; }
+    .architecture { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card { padding: 18px; }
+    .card p, .card li { color: var(--muted); }
+    .card ul { margin: 8px 0 0; padding-left: 18px; }
+    .card.client { border-top: 3px solid var(--blue); }
+    .card.server { border-top: 3px solid var(--green); }
+    .card.protocol { border-top: 3px solid var(--orange); }
+    .card.ecs { border-top: 3px solid var(--purple); }
+    .card.scene { border-top: 3px solid var(--yellow); }
+    .card.future { border-top: 3px solid var(--red); }
+    .data-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+    .data-node { padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--line); }
+    .arrow { color: var(--orange); font-size: 20px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; background: var(--surface); }
+    th, td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { color: var(--yellow); font-weight: 600; background: var(--surface-2); }
+    td { color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    .status-done { color: var(--green); }
+    .status-next { color: var(--red); }
+    .identity-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .identity { padding: 14px; background: var(--surface); border-left: 3px solid var(--purple); }
+    .identity strong { display: block; color: var(--text); }
+    .identity span { color: var(--muted); font-size: 13px; }
+    .callout { padding: 16px 18px; margin-top: 16px; background: rgba(232, 212, 119, .08); border-left: 3px solid var(--yellow); }
+    .callout strong { color: var(--yellow); }
+    .trace-list { display: grid; gap: 12px; }
+    .trace-item { background: var(--surface); border: 1px solid var(--line); }
+    .trace-item summary { cursor: pointer; list-style: none; padding: 15px 18px; background: var(--surface-2); }
+    .trace-item summary::-webkit-details-marker { display: none; }
+    .trace-item summary::before { content: "+"; display: inline-block; width: 24px; color: var(--orange); font-size: 19px; }
+    .trace-item[open] summary::before { content: "-"; }
+    .trace-item summary strong { color: var(--text); }
+    .trace-item summary span { color: var(--muted); margin-left: 8px; font-size: 13px; }
+    .trace-body { padding: 18px; }
+    .trace-body > p { color: var(--muted); }
+    .trace-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 16px; align-items: start; }
+    .trace-code { margin: 0; border: 1px solid var(--line); }
+    .line-notes { margin: 0; padding-left: 24px; color: var(--muted); }
+    .line-notes li { padding: 4px 0; }
+    .line-notes code { color: var(--orange); }
+    .trace-contract { margin-top: 14px; padding: 12px 14px; background: rgba(98, 181, 245, .08); border-left: 3px solid var(--blue); color: var(--muted); }
+    .snapshot-lab { background: var(--surface); border: 1px solid var(--line); }
+    .snapshot-controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+    .snapshot-button { appearance: none; border: 1px solid var(--line); padding: 9px 12px; color: var(--muted); background: transparent; cursor: pointer; font: inherit; }
+    .snapshot-button:hover, .snapshot-button.active { color: var(--text); background: var(--surface-3); border-color: var(--blue); }
+    .snapshot-stage { padding: 20px; }
+    .snapshot-stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+    .snapshot-stage-head h3 { margin: 0; font-size: 22px; }
+    .snapshot-stage-head span { color: var(--muted); font-size: 13px; }
+    .snapshot-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 18px; margin-top: 16px; }
+    .snapshot-explain { color: var(--muted); }
+    .snapshot-explain strong { color: var(--yellow); }
+    .snapshot-data { margin: 12px 0 0; padding: 14px; background: #0c1117; border: 1px solid var(--line); overflow: auto; color: #d9e7f2; font: 12px/1.55 Consolas, "Cascadia Code", monospace; white-space: pre-wrap; }
+    .snapshot-code { margin: 0; border: 1px solid var(--line); }
+    .snapshot-output { margin-top: 16px; padding: 13px 15px; background: rgba(114, 214, 161, .08); border-left: 3px solid var(--green); color: var(--muted); }
+    .snapshot-output strong { color: var(--green); }
+    .snapshot-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; }
+    .snapshot-flow-node { position: relative; padding: 12px; background: var(--surface-2); border-top: 3px solid var(--purple); color: var(--muted); }
+    .snapshot-flow-node:not(:last-child)::after { content: "->"; position: absolute; right: -19px; top: 17px; color: var(--orange); z-index: 1; }
+    .snapshot-flow-node strong { display: block; color: var(--text); margin-bottom: 4px; }
+    .snapshot-table { width: 100%; min-width: 0; margin-top: 14px; }
+    .snapshot-table th, .snapshot-table td { padding: 8px 10px; }
+    .snapshot-table code { white-space: nowrap; }
+    .footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    @media (max-width: 900px) {
+      .flow-layout, .detail-grid { grid-template-columns: 1fr; }
+      .architecture { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .identity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .page { padding: 22px 14px 44px; }
+      .architecture, .identity-grid { grid-template-columns: 1fr; }
+      .detail { padding: 16px; }
+      .detail-top { display: block; }
+      .tag { margin-top: 10px; }
+      .trace-columns { grid-template-columns: 1fr; }
+      .snapshot-grid { grid-template-columns: 1fr; }
+      .snapshot-flow { grid-template-columns: 1fr; }
+      .snapshot-flow-node:not(:last-child)::after { content: "v"; right: auto; top: auto; bottom: -19px; left: 50%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="eyebrow">ECSSurvivors / V1 / FantasyNet</div>
+      <h1>现在项目的网络部分</h1>
+      <p class="lead">这份页面把“Unity 客户端如何连接 Fantasy 服务端、如何创建房间、如何开始游戏、如何把网络身份交给 ECS”串成一条完整链路。点击左侧步骤，可以看到该步骤的职责、数据变化和对应代码。</p>
+      <div class="legend" aria-label="颜色说明">
+        <span><i class="dot client"></i>Unity 客户端</span>
+        <span><i class="dot server"></i>Fantasy 服务端</span>
+        <span><i class="dot protocol"></i>协议 / 生成代码</span>
+        <span><i class="dot ecs"></i>Unity ECS</span>
+        <span><i class="dot future"></i>尚未实现</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>一条完整流程</h2>
+      <p class="section-note">先记住方向：客户端提出请求，服务端验证并保存权威状态，服务端再把结果或广播发回客户端，最后客户端把纯数据交给 ECS。</p>
+      <div class="flow-layout">
+        <nav class="flow-list" aria-label="网络流程步骤">
+          <button class="flow-step active" data-step="connect"><span class="flow-number">01</span><span><span class="flow-title">启动与 KCP 连接</span><span class="flow-owner">Unity / FantasyNetworkManager</span></span></button>
+          <button class="flow-step" data-step="protocol"><span class="flow-number">02</span><span><span class="flow-title">协议定义与生成</span><span class="flow-owner">OuterMessage.proto / Exporter</span></span></button>
+          <button class="flow-step" data-step="create"><span class="flow-number">03</span><span><span class="flow-title">创建或加入房间</span><span class="flow-owner">RoomPanel -> Server Handler</span></span></button>
+          <button class="flow-step" data-step="broadcast"><span class="flow-number">04</span><span><span class="flow-title">房间状态广播</span><span class="flow-owner">Server -> all Sessions</span></span></button>
+          <button class="flow-step" data-step="start"><span class="flow-number">05</span><span><span class="flow-title">准备与开始游戏</span><span class="flow-owner">Server authoritative rule</span></span></button>
+          <button class="flow-step" data-step="scene"><span class="flow-number">06</span><span><span class="flow-title">进入 GameScene</span><span class="flow-owner">MyScenenManager / persistent Session</span></span></button>
+          <button class="flow-step" data-step="snapshot"><span class="flow-number">07</span><span><span class="flow-title">保存成员快照</span><span class="flow-owner">RoomMembers</span></span></button>
+          <button class="flow-step" data-step="ecs"><span class="flow-number">08</span><span><span class="flow-title">身份进入 ECS</span><span class="flow-owner">Bridge -> DynamicBuffer -> Local Entity</span></span></button>
+          <button class="flow-step" data-step="remote"><span class="flow-number">09</span><span><span class="flow-title">生成远端 ECS 玩家</span><span class="flow-owner">NetworkRemotePlayerSpawnSystem</span></span></button>
+          <button class="flow-step" data-step="movement"><span class="flow-number">10</span><span><span class="flow-title">位置同步协议</span><span class="flow-owner">Input -> Server Snapshot</span></span></button>
+          <button class="flow-step" data-step="serverSnapshot"><span class="flow-number">11</span><span><span class="flow-title">服务端生成位置快照</span><span class="flow-owner">Movement Tick -> Sessions</span></span></button>
+          <button class="flow-step" data-step="clientSnapshot"><span class="flow-number">12</span><span><span class="flow-title">客户端接收位置快照</span><span class="flow-owner">Handler -> NetworkManager</span></span></button>
+          <button class="flow-step" data-step="remotePosition"><span class="flow-number">13</span><span><span class="flow-title">快照插值驱动远端 ECS 玩家</span><span class="flow-owner">Bridge -> Buffer -> RemotePlayerTag</span></span></button>
+        </nav>
+        <article class="detail" aria-live="polite">
+          <div class="detail-top"><div><div class="eyebrow" id="detail-kicker">STEP 01</div><h3 id="detail-title">启动与 KCP 连接</h3></div><span class="tag" id="detail-owner">Unity 客户端</span></div>
+          <div class="detail-grid"><div><p id="detail-summary"></p><ul id="detail-points"></ul></div><div><p class="why"><strong>为什么这样做</strong></p><p id="detail-why"></p></div></div>
+          <div class="code-panel"><div class="code-header"><span id="detail-file"></span><span>关键代码</span></div><pre><code id="detail-code"></code></pre></div>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>逐行执行追踪</h2>
+      <p class="section-note">下面不是伪代码，而是按当前项目真实职责整理的调用链。每一段都回答三个问题：谁调用它、它改变了什么、下一步由谁接手。展开后先看代码，再看右侧逐行解释。</p>
+      <div class="trace-list">
+        <details class="trace-item" open>
+          <summary><strong>1. Unity 启动网络管理器</strong><span>Awake -> SubsystemRegistration -> AfterSceneLoad -> Start</span></summary>
+          <div class="trace-body">
+            <p>进入 MainScene 后，网络管理器先注册单例并跨场景保存。关闭 Domain Reload 时，静态 Runtime 需要在新一轮 Play Mode 前主动清理。</p>
+            <div class="trace-columns">
+              <pre class="trace-code"><code>private void Awake()
+{
+    if (!Register())
+    {
+        return;
+    }
+
+    DontDestroyOnLoad(gameObject);
+}
+
+[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+private static void ResetFantasyRuntimeBeforePlayMode()
+{
+    Application.runInBackground = true;
+    Instance = null;
+    playModeResetPending = true;
+    Runtime.OnDestroy();
+}
+
+[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+private static void StartAllConnectionTestsForPlayMode()
+{
+    foreach (var manager in Object.FindObjectsByType&lt;FantasyNetworkManager&gt;(
+        FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+    {
+        if (!manager.Register()) continue;
+        if (playModeResetPending || (!manager.IsConnected &amp;&amp; !manager.IsConnecting))
+        {
+            manager.ResetAndStartForCurrentPlayMode();
+        }
+    }
+    playModeResetPending = false;
+}
+
+private void Start()
+{
+    if (playModeResetPending) return;
+    if (connectOnStart) ConnectAsync().Coroutine();
+}</code></pre>
+              <ol class="line-notes">
+                <li><code>Awake</code> 只允许一个网络管理器存在。</li>
+                <li><code>DontDestroyOnLoad</code> 让同一个对象跨越 MainScene 和 GameScene。</li>
+                <li><code>SubsystemRegistration</code> 清理 Fantasy 静态 Runtime，解决 Play Mode 重启残留。</li>
+                <li><code>AfterSceneLoad</code> 重新找到持久化对象，补足关闭 Scene Reload 时不会再次执行的生命周期。</li>
+                <li><code>Start</code> 最终触发异步连接；重复启动由 <code>isConnecting</code> 和 <code>IsConnected</code> 阻止。</li>
+              </ol>
+            </div>
+          </div>
+        </details>
+
+        <details class="trace-item">
+          <summary><strong>2. Runtime.Connect 建立 KCP Session</strong><span>ConnectAsync -> Fantasy Runtime -> OnConnectComplete</span></summary>
+          <div class="trace-body">
+            <p>Unity 不直接操作 Socket。它把地址、端口、协议、心跳配置和回调交给 Fantasy Runtime。Runtime 完成握手后，才回调 <code>OnConnectComplete</code>。</p>
+            <div class="trace-columns">
+              <pre class="trace-code"><code>private async FTask ConnectAsync()
+{
+    if (isConnecting || IsConnected) return;
+
+    isConnecting = true;
+    IsConnected = false;
+
+    try
+    {
+        session = await Runtime.Connect(
+            remoteIP,
+            remotePort,
+            protocol,
+            false,
+            connectTimeout,
+            enableHeartbeat,
+            heartbeatInterval,
+            heartbeatTimeOut,
+            heartbeatTimeOutInterval,
+            maxPingSamples,
+            OnConnectComplete,
+            OnConnectFail,
+            OnConnectDisconnect,
+            enableReceiveMessageJsonLog);
+    }
+    catch (Exception exception)
+    {
+        isConnecting = false;
+        Debug.LogError($"创建连接失败: {exception}");
+    }
+}
+
+private void OnConnectComplete()
+{
+    isConnecting = false;
+    IsConnected = true;
+    InvokeRepeating(nameof(LogHeartbeatDiagnostics), 0f, 5f);
+    SendTest().Coroutine();
+}</code></pre>
+              <ol class="line-notes">
+                <li>检查连接状态，避免同一客户端创建多个 Session。</li>
+                <li>设置 <code>isConnecting</code>，表示握手还没有完成。</li>
+                <li><code>await Runtime.Connect</code> 等待 Fantasy 返回 Session。</li>
+                <li>KCP 和心跳由 Fantasy 处理，<code>Session</code> 是后续发送消息的入口。</li>
+                <li>只有成功回调后才设置 <code>IsConnected=true</code>，不能把“创建请求已发出”误认为“连接已经成功”。</li>
+              </ol>
+            </div>
+            <div class="trace-contract"><strong>这一层的输出：</strong>客户端获得一个有效的 Fantasy <code>Session</code>。Session 不进入 ECS，只留在 <code>FantasyNetworkManager</code>。</div>
+          </div>
+        </details>
+
+        <details class="trace-item">
+          <summary><strong>3. 按钮请求如何变成真正的 RPC</strong><span>RoomPanel -> generated helper -> Session.Call</span></summary>
+          <div class="trace-body">
+            <p>你写的简化调用不是魔法。协议导出器生成了一个扩展方法，它负责从对象池租借请求、填写字段、调用底层 <code>session.Call</code>，再把响应类型转换回来。</p>
+            <div class="trace-columns">
+              <pre class="trace-code"><code>// RoomPanel.cs
+using var response = await currentSession
+    .C2G_CreateRoomRequest("Room1", 2);
+
+if (response.ErrorCode != 0)
+{
+    Debug.LogError($"创建房间失败: {response.ErrorCode}");
+    return;
+}
+
+networkManager.SetIdentity(
+    response.RoomId,
+    response.RoomPlayerId);
+
+// NetworkProtocolHelper.cs（导出器生成）
+public static async FTask&lt;G2C_CreateRoomResponse&gt;
+    C2G_CreateRoomRequest(
+        this Session session,
+        string roomName,
+        int maxPlayerCount)
+{
+    using var request = C2G_CreateRoomRequest.Create();
+    request.RoomName = roomName;
+    request.MaxPlayerCount = maxPlayerCount;
+    return (G2C_CreateRoomResponse)
+        await session.Call(request);
+}
+
+// 底层关系
+await session.Call(request)
+    -> 编码 Opcode + 字段
+    -> KCP 发送
+    -> 等待同一 RPC 的响应
+    -> 返回 G2C_CreateRoomResponse</code></pre>
+              <ol class="line-notes">
+                <li><code>TryGetSession</code> 先确保连接有效。</li>
+                <li>生成助手创建对象池消息，不建议业务代码自己维护 Opcode。</li>
+                <li>请求字段来自 UI 意图，不是服务端事实。</li>
+                <li><code>session.Call</code> 才是底层请求/响应机制。</li>
+                <li><code>using</code> 归还请求和响应对象；网络往返与对象池生命周期是两个概念。</li>
+              </ol>
+            </div>
+          </div>
+        </details>
+
+        <details class="trace-item">
+          <summary><strong>4. 服务端 Handler 创建 Room 和 RoomPlayer</strong><span>MessageRPC.Run -> RoomManagerComponent -> Entity.Create</span></summary>
+          <div class="trace-body">
+            <p>请求到达服务端后，Fantasy 根据生成的 Opcode 找到 Handler。Handler 不相信客户端提交的身份，只使用当前 <code>Session</code> 创建房间成员。</p>
+            <div class="trace-columns">
+              <pre class="trace-code"><code>protected override async FTask Run(
+    Session session,
+    C2G_CreateRoomRequest request,
+    G2C_CreateRoomResponse response,
+    Action reply)
+{
+    var roomName = request.RoomName?.Trim() ?? string.Empty;
+    if (!IsRoomNameValid(roomName))
+    {
+        response.ErrorCode = RoomErrorCode.InvalidRoomName;
+        return;
+    }
+
+    var roomManager = session.Scene
+        .GetOrAddComponent&lt;RoomManagerComponent&gt;();
+
+    if (!roomManager.TryCreateRoom(
+        session, roomName, out var room))
+    {
+        response.ErrorCode = RoomErrorCode.AlreadyInRoom;
+        return;
+    }
+
+    response.RoomId = room.Id;
+    response.RoomPlayerId = room.OwnerRoomPlayerId;
+    response.RoomName = room.Name;
+    response.MaxPlayerCount = room.MaxPlayerCount;
+
+    RoomStateBroadcastHelper.Broadcast(room);
+    await FTask.CompletedTask;
+}
+
+public static bool TryCreateRoom(
+    this RoomManagerComponent self,
+    Session session, string roomName,
+    out Room room)
+{
+    if (self.RoomIdsBySessionId.ContainsKey(session.Id))
+    {
+        room = null!;
+        return false;
+    }
+
+    room = Entity.Create&lt;Room&gt;(self.Scene);
+    room.Name = roomName;
+    room.MaxPlayerCount = 2;
+
+    var owner = Entity.Create&lt;RoomPlayer&gt;(self.Scene);
+    owner.Session = session;
+    owner.IsReady = false;
+    room.OwnerRoomPlayerId = owner.Id;
+    room.Members.Add(owner.Id, owner);
+
+    self.Rooms.Add(room.Id, room);
+    self.RoomIdsBySessionId.Add(session.Id, room.Id);
+    return true;
+}</code></pre>
+              <ol class="line-notes">
+                <li>服务端再次校验名称和人数，因为客户端请求是不可信输入。</li>
+                <li><code>session.Scene.GetOrAddComponent</code> 让房间注册表属于当前 Gate Scene。</li>
+                <li><code>Entity.Create&lt;Room&gt;</code> 创建服务端房间实体，Id 成为 RoomId 来源。</li>
+                <li><code>Entity.Create&lt;RoomPlayer&gt;</code> 创建当前 Session 对应的成员实体。</li>
+                <li>服务端保存两份索引：RoomId 找房间，SessionId 找当前房间。</li>
+                <li>Handler 结束后，Fantasy 的 RPC 基类把 response 自动发回客户端。</li>
+              </ol>
+            </div>
+            <div class="trace-contract"><strong>注意：</strong><code>RoomId</code> 和 <code>RoomPlayerId</code> 当前复用 Fantasy Entity.Id 的数值来源，但它们在业务语义上分别是房间身份和房间成员身份。</div>
+          </div>
+        </details>
+
+        <details class="trace-item">
+          <summary><strong>5. 服务端如何广播，客户端如何接收</strong><span>Broadcast -> Message Handler -> RoomPanel.ApplyServerRoomState</span></summary>
+          <div class="trace-body">
+            <p>服务端创建、加入、准备状态变化和开始游戏都会广播同一种公开房间状态。客户端收到消息后，先复制成员列表，再更新 UI 和场景意图。</p>
+            <div class="trace-columns">
+              <pre class="trace-code"><code>// Server: RoomStateBroadcastHelper.Broadcast
+foreach (var member in room.Members.Values)
+{
+    var memberSession = member.Session.Value;
+    if (memberSession == null || memberSession.IsDisposed)
+        continue;
+
+    var message = G2C_RoomStateMessage.Create();
+    message.RoomId = room.Id;
+    message.RoomName = room.Name;
+    message.MaxPlayerCount = room.MaxPlayerCount;
+    message.RoomState = GetRoomState(room);
+
+    foreach (var roomMember in room.Members.Values)
+    {
+        var state = RoomPlayerState.Create();
+        state.RoomPlayerId = roomMember.Id;
+        state.IsReady = roomMember.IsReady;
+        state.IsOwner = roomMember.Id == room.OwnerRoomPlayerId;
+        message.Players.Add(state);
+    }
+
+    memberSession.Send(message);
+}
+
+// Unity: G2C_RoomStateMessageHandler
+protected override async FTask Run(
+    Session session, G2C_RoomStateMessage message)
+{
+    var panel = Object.FindFirstObjectByType&lt;RoomPanel&gt;();
+    panel?.ApplyServerRoomState(message);
+    await FTask.CompletedTask;
+}</code></pre>
+              <ol class="line-notes">
+                <li>服务端为每个有效 Session 创建一份公开消息。</li>
+                <li>消息只暴露必要字段，不暴露 Session 和服务端实体引用。</li>
+                <li>每个成员都得到相同的房间视图。</li>
+                <li>客户端 Handler 不做权威判断，只把消息交给 RoomPanel。</li>
+                <li>RoomPanel 是 UI/网络适配层，接下来会把消息复制成长期快照。</li>
+              </ol>
+            </div>
+          </div>
+        </details>
+
+        <details class="trace-item">
+          <summary><strong>6. RoomPanel 如何显示快照并触发场景</strong><span>G2C message -> RoomMembers -> LoadGameSceneAsync</span></summary>
+          <div class="trace-body">
+            <p>对象池消息只在处理期间有效。RoomPanel 把它转换成 <code>NetworkRoomMemberSnapshot</code>，然后在 <code>RoomState=2</code> 时调用场景管理器。</p>
+            <div class="trace-columns">
+              <pre class="trace-code"><code>public void ApplyServerRoomState(
+    G2C_RoomStateMessage message)
+{
+    RoomId = message.RoomId.ToString();
+    isInRoom = true;
+    foreach (var player in message.Players)
+    {
+        if (player.RoomPlayerId == roomPlayerId)
+            isReady = player.IsReady;
+    }
+
+    if (message.RoomState == PlayingRoomState)
+    {
+        UIManager.Instance?.HidePanel(UiPanelId.Room);
+        UIManager.Instance?.HidePanel(UiPanelId.MainMenu);
+        MyScenenManager.GetOrCreate()
+            .LoadGameSceneAsync().Forget();
+    }
+}
+
+public void SetMembers(
+    IReadOnlyList&lt;RoomPlayerState&gt; players)
+{
+    currentRoomMembers.Clear();
+    foreach (var player in players)
+    {
+        currentRoomMembers.Add(
+            new NetworkRoomMemberSnapshot(
+                player.RoomPlayerId,
+                player.IsReady,
+                player.IsOwner));
+    }
+}</code></pre>
+              <ol class="line-notes">
+                <li>先保存 RoomId 和当前房间阶段。</li>
+                <li>复制 Players；不能保存 <code>message</code> 本身。</li>
+                <li>根据当前客户端的 RoomPlayerId 更新本地 UI 准备状态。</li>
+                <li>只有服务端广播 RoomState=2，客户端才进入游戏。</li>
+                <li>场景管理器负责 YooAsset，RoomPanel 不关心资源包地址。</li>
+              </ol>
+            </div>
+          </div>
+        </details>
+
+        <details class="trace-item">
+          <summary><strong>7. 准备和开始为什么由服务端决定</strong><span>Ready IMessage + Start RPC + ErrorCode</span></summary>
+          <div class="trace-body">
+            <p>准备是单向消息，没有单独响应；服务端更新 RoomPlayer 后重新广播。开始是 RPC，因为客户端需要知道成功还是被拒绝。</p>
+            <div class="trace-columns">
+              <pre class="trace-code"><code>// Unity
+currentSession.C2G_ReadyMessage(true);
+
+using var response = await currentSession
+    .C2G_StartRoomRequest();
+if (response.ErrorCode != 0)
+{
+    Debug.LogWarning($"开始被拒绝: {response.ErrorCode}");
+    return;
+}
+
+// Server: Ready Handler
+roomManager.TrySetReady(
+    session, message.IsReady,
+    out var room, out var player);
+RoomStateBroadcastHelper.Broadcast(room);
+
+// Server: Start Handler
+var started = roomManager.TryStartRoom(
+    session, out var room, out var errorCode);
+if (!started)
+{
+    response.ErrorCode = errorCode;
+    return;
+}
+
+response.RoomId = room.Id;
+response.RoomState = room.State;
+RoomStateBroadcastHelper.Broadcast(room);</code></pre>
+              <ol class="line-notes">
+                <li>客户端只提交 <code>true/false</code>，不提交 RoomPlayerId。</li>
+                <li>Fantasy 会把接收消息的 Session 传给服务端 Handler。</li>
+                <li>服务端通过 Session 找到唯一 RoomPlayer。</li>
+                <li>开始请求检查“当前操作者是房主”和“当前成员全部准备”。</li>
+                <li>业务失败写入 ErrorCode，不需要抛异常。</li>
+                <li>成功设置 RoomState=2，再广播给所有客户端。</li>
+              </ol>
+            </div>
+          </div>
+        </details>
+
+        <details class="trace-item">
+          <summary><strong>8. 场景加载后，网络身份怎样进入 ECS 世界</strong><span>Manager -> Bridge -> ECS Entity -> LocalPlayer Entity</span></summary>
+          <div class="trace-body">
+            <p>进入 GameScene 后，网络管理器仍保存 <code>RoomId</code>、<code>RoomPlayerId</code> 和成员快照。Bridge 在主线程把它们变成 ECS 数据，绑定系统再写入本地玩家实体。</p>
+            <div class="trace-columns">
+              <pre class="trace-code"><code>// FantasyNetworkEcsBridge.Update
+var roomId = network.RoomId;
+var roomPlayerId = network.RoomPlayerId;
+var valid = roomId != 0 &amp;&amp; roomPlayerId != 0;
+
+entityManager.SetComponentData(
+    networkStateEntity,
+    new NetworkPlayerIdentity
+    {
+        RoomId = roomId,
+        RoomPlayerId = roomPlayerId,
+        IsValid = valid
+    });
+
+var buffer = entityManager
+    .GetBuffer&lt;NetworkRoomMember&gt;(networkStateEntity);
+buffer.Clear();
+
+foreach (var member in network.RoomMembers)
+{
+    buffer.Add(new NetworkRoomMember
+    {
+        RoomPlayerId = member.RoomPlayerId,
+        IsReady = member.IsReady,
+        IsOwner = member.IsOwner,
+        IsLocal = member.RoomPlayerId == roomPlayerId
+    });
+}
+
+// NetworkPlayerIdentityBindingSystem.OnUpdate
+if (!SystemAPI.TryGetSingleton&lt;NetworkPlayerIdentity&gt;(
+    out var identity)) return;
+
+foreach (var (_, playerEntity) in SystemAPI.Query&lt;
+    RefRO&lt;LocalPlayerTag&gt;&gt;().WithEntityAccess())
+{
+    ecb.SetComponent(playerEntity,
+        new NetworkRoomPlayer
+        {
+            RoomId = identity.RoomId,
+            RoomPlayerId = identity.RoomPlayerId,
+            IsValid = identity.IsValid
+        });
+}
+
+ecb.Playback(state.EntityManager);</code></pre>
+              <ol class="line-notes">
+                <li>Bridge 从 MonoBehaviour 网络管理器读取数值，不读取 Session。</li>
+                <li>创建或更新 <code>NetworkPlayerIdentity</code> 单例。</li>
+                <li>创建或更新房间成员实体的 <code>NetworkRoomMembersState</code>。</li>
+                <li>DynamicBuffer 先清空再复制，保证成员离开后不会残留。</li>
+                <li>每个成员通过 ID 比较得出当前客户端视角的 Local/Remote。</li>
+                <li>ECS 系统查询带 <code>LocalPlayerTag</code> 的真正本地玩家实体。</li>
+                <li>通过 ECB 添加或更新 <code>NetworkRoomPlayer</code>。</li>
+                <li>Playback 后，玩家实体终于拥有了网络身份。</li>
+              </ol>
+            </div>
+            <div class="trace-contract"><strong>最终结果：</strong>网络层的 <code>RoomPlayerId</code> 不会直接变成 Unity <code>Entity</code>。它先经过 Bridge 成为 ECS 纯数据，再由绑定系统写入本地玩家实体；远端成员随后由 <code>NetworkRemotePlayerSpawnSystem</code> 生成 <code>RemotePlayerTag</code> 实体。</div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section>
+      <h2>快照实验室：从网络消息到 ECS 世界</h2>
+        <p class="section-note">这里专门拆解你最容易混淆的部分。请把快照理解为“把短命的网络消息，复制成可以跨场景使用的本地数据”；它不是服务端快照系统，也不是 Unity 玩家实体。点击五个阶段，观察数据在不同内存边界中的变化。</p>
+      <div class="snapshot-flow" aria-label="快照转换流程">
+        <div class="snapshot-flow-node"><strong>1. 网络消息</strong><span><code>G2C_RoomStateMessage</code><br>Fantasy 对象池，短命</span></div>
+        <div class="snapshot-flow-node"><strong>2. C# 快照</strong><span><code>RoomMembers</code><br>NetworkManager 持有</span></div>
+        <div class="snapshot-flow-node"><strong>3. ECS 房间实体</strong><span><code>NetworkRoomMembersState</code><br>DynamicBuffer</span></div>
+        <div class="snapshot-flow-node"><strong>4. ECS 玩家实体</strong><span><code>NetworkRoomPlayer</code><br>LocalPlayerTag 实体</span></div>
+        <div class="snapshot-flow-node"><strong>5. 远端 ECS 实体</strong><span><code>RemotePlayerTag</code><br>远端玩家实例</span></div>
+      </div>
+      <div class="snapshot-lab">
+        <div class="snapshot-controls" role="tablist" aria-label="快照阶段">
+          <button type="button" class="snapshot-button active" data-snapshot-stage="message">阶段 1：收到消息</button>
+          <button type="button" class="snapshot-button" data-snapshot-stage="copy">阶段 2：生成 C# 快照</button>
+          <button type="button" class="snapshot-button" data-snapshot-stage="buffer">阶段 3：写入 DynamicBuffer</button>
+          <button type="button" class="snapshot-button" data-snapshot-stage="player">阶段 4：绑定玩家实体</button>
+          <button type="button" class="snapshot-button" data-snapshot-stage="remote">阶段 5：生成远端实体</button>
+        </div>
+        <article class="snapshot-stage" aria-live="polite">
+          <div class="snapshot-stage-head"><h3 id="snapshot-title">阶段 1：收到 G2C_RoomStateMessage</h3><span id="snapshot-owner">Fantasy 客户端消息分发层</span></div>
+          <div class="snapshot-grid">
+            <div class="snapshot-explain">
+              <p id="snapshot-description"></p>
+              <p><strong>这一阶段的数据归属：</strong><br><span id="snapshot-lifetime"></span></p>
+              <pre class="snapshot-data" id="snapshot-data"></pre>
+            </div>
+            <pre class="snapshot-code"><code id="snapshot-code"></code></pre>
+          </div>
+          <div class="snapshot-output"><strong>执行结果：</strong><span id="snapshot-output"></span></div>
+        </article>
+      </div>
+      <div class="callout"><strong>一句话记忆：</strong>网络消息是“快递包裹”，收到后必须拆包并复制成自己的数据；C# 快照是“房间名单纸”，Bridge 把纸上的内容抄到 ECS 房间实体；绑定系统再把“我是谁”写到真正的本地玩家实体。</div>
+    </section>
+
+    <section>
+      <h2>快照中的同一份数据，为什么要有三个形态</h2>
+      <div class="table-wrap">
+        <table class="snapshot-table">
+          <thead><tr><th>形态</th><th>具体类型</th><th>谁创建</th><th>能保存多久</th><th>能否直接给 ECS Job 读</th></tr></thead>
+          <tbody>
+            <tr><td>网络消息</td><td><code>G2C_RoomStateMessage</code></td><td>Fantasy 网络层</td><td>处理这条消息期间；随后对象池回收</td><td>不能，包含托管/网络消息对象</td></tr>
+            <tr><td>C# 快照</td><td><code>List&lt;NetworkRoomMemberSnapshot&gt;</code></td><td><code>FantasyNetworkManager.SetMembers</code></td><td>跨场景保存到断线、换房或清理</td><td>不能直接在 Burst Job 使用，但可作为主线程输入</td></tr>
+            <tr><td>ECS 房间数据</td><td><code>NetworkRoomMembersState</code> + <code>DynamicBuffer&lt;NetworkRoomMember&gt;</code></td><td><code>FantasyNetworkEcsBridge.Update</code></td><td>由 ECS World 管理</td><td>可以，字段是纯值</td></tr>
+            <tr><td>ECS 本地玩家数据</td><td><code>NetworkRoomPlayer</code> + <code>LocalPlayerTag</code></td><td><code>NetworkPlayerIdentityBindingSystem</code></td><td>跟随本地玩家实体</td><td>可以，绑定后由玩法系统读取</td></tr>
+            <tr><td>ECS 远端玩家数据</td><td><code>NetworkRoomPlayer</code> + <code>RemotePlayerTag</code></td><td><code>NetworkRemotePlayerSpawnSystem</code></td><td>跟随当前房间成员和 ECS World</td><td>可以，后续同步系统读取</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>系统分层</h2>
+      <div class="architecture">
+        <article class="card client"><h3>Unity 网络层</h3><p><code>FantasyNetworkManager</code> 是客户端唯一的网络管理器，持有 Fantasy <code>Session</code>、KCP 连接、心跳、房间身份和本地输入确认缓存。</p><ul><li>跨场景存活</li><li>不把 Session 放进 ECS</li><li>断线时清理身份、成员和输入历史</li></ul></article>
+        <article class="card protocol"><h3>协议层</h3><p><code>OuterMessage.proto</code> 是客户端和服务端共同遵守的通信契约。</p><ul><li><code>IRequest/IResponse</code>：需要答复的请求</li><li><code>IMessage</code>：单向消息或广播</li><li>生成代码不能手改</li></ul></article>
+        <article class="card server"><h3>服务端房间层</h3><p><code>RoomManagerComponent</code> 管理房间注册表；<code>Room</code> 和 <code>RoomPlayer</code> 是服务端权威实体。</p><ul><li>验证客户端参数</li><li>通过 Session 识别操作者</li><li>保存房间和成员状态</li></ul></article>
+        <article class="card scene"><h3>场景与 UI 层</h3><p><code>RoomPanel</code> 负责房间业务意图，<code>MyScenenManager</code> 负责 YooAsset 场景加载。</p><ul><li>面板不持有场景地址细节</li><li>房间状态为 2 才进入 GameScene</li><li>大厅 UI 由 UIManager 管理</li></ul></article>
+        <article class="card ecs"><h3>Unity ECS 层</h3><p><code>FantasyNetworkEcsBridge</code> 把网络状态复制为纯 ECS 数据；远端同步系统据此插值更新 <code>RemotePlayerTag</code> 的位置和朝向。</p><ul><li>连接状态单例</li><li>网络身份和成员 DynamicBuffer</li><li>位置快照 DynamicBuffer</li></ul></article>
+        <article class="card future"><h3>还没做的部分</h3><p>远端位置和移动朝向插值、本地预测校正与未确认输入重放已接入，当前仍需双客户端行为验收。</p><ul><li>严格逐条输入队列回滚</li><li>独立瞄准朝向的权威协议字段</li><li>远端动画、受击和战斗表现同步</li><li>服务端敌人和战斗权威</li><li>账号登录与 AccountId</li></ul></article>
+      </div>
+    </section>
+
+    <section>
+      <h2>关键数据是怎样流动的</h2>
+      <div class="data-flow" aria-label="网络身份数据流">
+        <span class="data-node">Server Entity.Id</span><span class="arrow">-></span><span class="data-node">RoomId / RoomPlayerId</span><span class="arrow">-></span><span class="data-node">G2C response / broadcast</span><span class="arrow">-></span><span class="data-node">RoomMembers</span><span class="arrow">-></span><span class="data-node">ECS DynamicBuffer</span><span class="arrow">-></span><span class="data-node">Local / Remote 视角</span><span class="arrow">-></span><span class="data-node">RemotePlayerTag Entity</span>
+      </div>
+      <div class="callout"><strong>最重要的安全原则：</strong>客户端可以请求“创建房间”“准备”“开始”，但不能通过请求参数声明自己是哪个玩家。服务端从当前 <code>Session</code> 反查成员身份，再做权限判断。</div>
+    </section>
+
+    <section>
+      <h2>协议怎么看</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>消息</th><th>方向</th><th>类型</th><th>用途</th><th>当前状态</th></tr></thead>
+          <tbody>
+            <tr><td><code>C2G_CreateRoomRequest</code></td><td>Client -> Server</td><td>IRequest</td><td>提出创建房间意图，服务端返回 RoomId 和 RoomPlayerId。</td><td class="status-done">已通过</td></tr>
+            <tr><td><code>C2G_JoinRoomRequest</code></td><td>Client -> Server</td><td>IRequest</td><td>只携带目标 RoomId，成员身份由服务端创建。</td><td class="status-done">已通过</td></tr>
+            <tr><td><code>C2G_ReadyMessage</code></td><td>Client -> Server</td><td>IMessage</td><td>表达准备或取消准备，服务端通过 Session 找到操作者。</td><td class="status-done">已通过</td></tr>
+            <tr><td><code>C2G_StartRoomRequest</code></td><td>Client -> Server</td><td>IRequest</td><td>请求开始当前所在房间，服务端验证房主和全员准备。</td><td class="status-done">已通过</td></tr>
+            <tr><td><code>G2C_RoomStateMessage</code></td><td>Server -> Clients</td><td>IMessage</td><td>广播房间阶段和所有成员公开信息，是进入 GameScene 的依据。</td><td class="status-done">已通过</td></tr>
+            <tr><td><code>C2G_PlayerInputMessage</code></td><td>Client -> Server</td><td>IMessage</td><td>发送移动方向和输入序号；不提交 RoomPlayerId 或最终坐标。</td><td class="status-done">已接入服务端固定 Tick</td></tr>
+            <tr><td><code>G2C_PlayerSnapshotMessage</code></td><td>Server -> Clients</td><td>IMessage</td><td>广播服务端 Tick、玩家权威位置和已处理输入序号。</td><td class="status-done">已广播、接收并驱动远端 ECS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>身份不要混淆</h2>
+      <div class="identity-grid">
+        <div class="identity"><strong>Session</strong><span>当前网络连接。连接断开就失效。</span></div>
+        <div class="identity"><strong>RoomPlayerId</strong><span>当前房间内的临时成员身份。</span></div>
+        <div class="identity"><strong>Room.Entity.Id</strong><span>服务端房间实体的技术编号，当前作为 RoomId 来源。</span></div>
+        <div class="identity"><strong>Unity Entity</strong><span>客户端本地 ECS 实体，不等于服务端实体。</span></div>
+        <div class="identity"><strong>AccountId</strong><span>未来账号系统的全局永久身份，当前尚未实现。</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>当前已完成与下一阶段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>阶段</th><th>已完成</th><th>下一步</th></tr></thead>
+          <tbody>
+            <tr><td>连接</td><td>KCP、心跳、连接断开、Play Mode 重连。</td><td>继续保留回归测试。</td></tr>
+            <tr><td>房间</td><td>创建、加入、准备、开始、状态广播。</td><td>处理更完整的离开房间和断线成员清理。</td></tr>
+            <tr><td>ECS 玩家实体</td><td>本地实体绑定 <code>LocalPlayerTag</code>，远端实体绑定 <code>RemotePlayerTag</code> 并插值显示服务端位置和移动朝向。</td><td class="status-next">接入远端动画、输入和战斗同步。</td></tr>
+            <tr><td>实时玩法</td><td>输入 Handler、服务端固定 Tick、位置快照、远端位置/移动朝向插值，以及本地位置校正和未确认输入重放已接入。</td><td class="status-next">严格输入队列回滚、动画和战斗同步。</td></tr>
+            <tr><td>账号</td><td>尚未接入。</td><td class="status-next">登录、AccountId、房主重连恢复。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">对应项目文档：Doc/Development_Status.md、Doc/Development_Log.md。页面中的代码片段用于理解职责，实际代码以项目文件为准。</footer>
+  </main>
+
+  <script>
+    const details = {
+      connect: {
+        kicker: 'STEP 01', title: '启动与 KCP 连接', owner: 'Unity 客户端', file: 'Assets/Scripts/FantasyNetScripts/FantasyNetworkManager.cs',
+        summary: 'MainScene 中的网络管理器启动 Fantasy Runtime，通过 KCP 连接本地服务端 127.0.0.1:20000。连接成功后，Session 负责后续请求、推送和心跳。',
+        points: ['FantasyNetworkManager 是单例并跨场景存活。', '只有 OnConnectComplete 回调到达后才把 IsConnected 设为 true。', '心跳由 Fantasy Session 维护，客户端只读取诊断状态。'],
+        why: '网络连接的生命周期比 RoomPanel 和 MainScene 更长。管理器跨场景存活，才能从大厅进入 GameScene 后继续使用同一个 Session。',
+        code: 'public void Connect()\n{\n    if (isConnecting || IsConnected) return;\n\n    Runtime.OnDestroy();\n    ResetConnection();\n    ConnectAsync().Coroutine();\n}\n\nprivate async FTask ConnectAsync()\n{\n    isConnecting = true;\n    session = await Runtime.Connect(\n        remoteIP, remotePort, protocol, false, connectTimeout,\n        enableHeartbeat, heartbeatInterval, heartbeatTimeOut,\n        heartbeatTimeOutInterval, maxPingSamples,\n        OnConnectComplete, OnConnectFail,\n        OnConnectDisconnect, enableReceiveMessageJsonLog);\n}'
+      },
+      protocol: {
+        kicker: 'STEP 02', title: '协议定义与生成', owner: '协议源 / 导出器', file: 'ECSSurvioursServer/Tools/NetworkProtocol/Outer/OuterMessage.proto',
+        summary: '客户端和服务端不直接约定随意的字符串，而是共同使用 .proto 定义消息。导出器根据接口标记生成消息类型、Opcode 和客户端强类型助手。',
+        points: ['IRequest/IResponse 适合需要结果的创建、加入、开始请求。', 'IMessage 适合准备状态和房间广播。', '生成文件不能手工修改；要改协议先改 .proto，再运行导出器。'],
+        why: '两端必须使用完全一致的字段编号和消息结构。协议源集中管理可以减少“客户端字段和服务端字段不一致”的隐蔽错误。',
+        code: 'message C2G_CreateRoomRequest // IRequest,G2C_CreateRoomResponse\n{\n    string RoomName = 1;\n    int32 MaxPlayerCount = 2;\n}\n\nmessage G2C_RoomStateMessage // IMessage\n{\n    int64 RoomId = 1;\n    int32 RoomState = 4;\n    repeated RoomPlayerState Players = 5;\n}'
+      },
+      create: {
+        kicker: 'STEP 03', title: '创建或加入房间', owner: 'Unity + Fantasy Server', file: 'RoomPanel.cs / C2G_CreateRoomRequestHandler.cs',
+        summary: 'RoomPanel 调用导出器生成的强类型方法发送请求。服务端 Handler 校验参数，然后在当前 Scene 创建 Room 和 RoomPlayer。',
+        points: ['客户端只发送房间名称、人数或目标 RoomId。', '服务端通过 Session 判断当前连接是否已经在房间。', 'Room.Entity.Id 作为 RoomId，RoomPlayer.Entity.Id 作为 RoomPlayerId 来源。'],
+        why: '身份必须由服务端生成和保存。如果客户端能够自己提交 PlayerId，就可能伪造别人的身份或修改别人的状态。',
+        code: 'using var response = await currentSession.C2G_CreateRoomRequest("Room1", 2);\nif (response.ErrorCode != 0) return;\n\nnetworkManager.SetIdentity(\n    response.RoomId, response.RoomPlayerId);\n\n// server\nvar roomManager = session.Scene.GetOrAddComponent<RoomManagerComponent>();\nroomManager.TryCreateRoom(session, roomName, out var room);\nresponse.RoomId = room.Id;\nresponse.RoomPlayerId = room.OwnerRoomPlayerId;'
+      },
+      broadcast: {
+        kicker: 'STEP 04', title: '房间状态广播', owner: 'Fantasy Server -> Clients', file: 'RoomStateBroadcastHelper.cs / G2C_RoomStateMessageHandler.cs',
+        summary: '服务端把房间的公开视图广播给所有成员。广播包含房间状态以及每个成员的 RoomPlayerId、准备状态和房主标记。',
+        points: ['服务端不会把 Session 或服务端 Entity 直接发送给客户端。', '每个接收 Session 使用独立的消息对象，发送后由 Fantasy 回收。', '客户端 Handler 只负责接收并交给 RoomPanel。'],
+        why: '客户端需要知道房间里有哪些成员，但不应该知道服务端内部对象。公开 DTO 可以保护服务端边界，也方便以后改变内部实现。',
+        code: 'foreach (var roomMember in room.Members.Values)\n{\n    var state = RoomPlayerState.Create();\n    state.RoomPlayerId = roomMember.Id;\n    state.IsReady = roomMember.IsReady;\n    state.IsOwner = roomMember.Id == room.OwnerRoomPlayerId;\n    message.Players.Add(state);\n}\n\nmemberSession.Send(message);'
+      },
+      start: {
+        kicker: 'STEP 05', title: '准备与开始游戏', owner: 'Fantasy Server authoritative rule', file: 'C2G_StartRoomRequestHandler.cs / RoomPanel.cs',
+        summary: '客户端发送准备消息和开始请求，但“能不能开始”完全由服务端判断。当前规则是：当前房间已有成员全部准备，且请求者是房主。',
+        points: ['业务拒绝通过 ErrorCode 返回，不当作程序异常。', '服务端从 Session 找到 RoomPlayer，再比较 OwnerRoomPlayerId。', '验证通过后设置 RoomState=2，并广播给所有成员。'],
+        why: '客户端只能表达意图，不能决定游戏状态。权威判断集中在服务端，才能避免作弊和不同客户端状态不一致。',
+        code: 'using var response = await currentSession.C2G_StartRoomRequest();\nif (response.ErrorCode != 0)\n{\n    Debug.LogWarning($"Start rejected: {response.ErrorCode}");\n    return;\n}\n\n// server\nif (currentPlayer.Id != room.OwnerRoomPlayerId) reject();\nforeach (var member in room.Members.Values)\n    if (!member.IsReady) reject();\nroom.State = Room.PlayingState;\nRoomStateBroadcastHelper.Broadcast(room);'
+      },
+      scene: {
+        kicker: 'STEP 06', title: '进入 GameScene', owner: 'MyScenenManager', file: 'Assets/Scripts/FantasyNetScripts/Scene/MyScenenManager.cs',
+        summary: '所有客户端收到 RoomState=2 后，都通过统一的场景管理器加载 GameScene。网络管理器和 Session 不随大厅 UI 一起销毁。',
+        points: ['RoomPanel 不保存 YooAsset 包名和地址。', 'MyScenenManager 统一处理资源初始化等待和重复加载。', 'FantasyNetworkManager 继续跨场景持有连接和身份。'],
+        why: '场景加载是基础设施，房间面板只表达“进入游戏”的业务意图。把两者分开后，改资源系统不会影响房间协议逻辑。',
+        code: 'if (message.RoomState == PlayingRoomState)\n{\n    UIManager.Instance?.HidePanel(UiPanelId.Room);\n    MyScenenManager.GetOrCreate()\n        .LoadGameSceneAsync().Forget();\n}\n\npublic UniTask LoadGameSceneAsync()\n{\n    return LoadSceneAsync("GameScene");\n}'
+      },
+      snapshot: {
+        kicker: 'STEP 07', title: '保存成员快照', owner: 'FantasyNetworkManager', file: 'FantasyNetworkManager.cs / NetworkConnectionState.cs',
+        summary: 'G2C_RoomStateMessage 是 Fantasy 对象池消息，处理完成后会被回收。因此客户端把 Players 复制成自己的 NetworkRoomMemberSnapshot 列表。',
+        points: ['RoomMembers 是客户端自己的 C# 纯数据。', '快照只保留 RoomPlayerId、IsReady、IsOwner。', '断线、换房和重新进入 Play Mode 时清空旧快照。'],
+        why: '不能跨场景保存对象池消息，也不能把 Session 或服务端实体引用塞进 Unity 数据。复制成纯数据后，生命周期和网络对象解耦。',
+        code: 'public void SetMembers(IReadOnlyList<RoomPlayerState> players)\n{\n    members.Clear();\n    foreach (var player in players)\n    {\n        members.Add(new NetworkRoomMemberSnapshot(\n            player.RoomPlayerId,\n            player.IsReady,\n            player.IsOwner));\n    }\n}\n\npublic IReadOnlyList<NetworkRoomMemberSnapshot>\n    RoomMembers => members;'
+      },
+      ecs: {
+        kicker: 'STEP 08', title: '身份进入 ECS', owner: 'FantasyNetworkEcsBridge + ECS', file: 'FantasyNetworkEcsBridge.cs / NetworkPlayerIdentityBindingSystem.cs',
+        summary: 'Bridge 在主线程把管理器里的纯数据写入 ECS。房间成员列表使用 DynamicBuffer，并通过当前 RoomPlayerId 推导 Local 或 Remote。',
+        points: ['NetworkPlayerIdentity 是网络层身份单例。', 'NetworkRoomMembersState + DynamicBuffer 是房间成员名单。', 'NetworkPlayerIdentityBindingSystem 把当前身份写入 LocalPlayerTag 实体的 NetworkRoomPlayer。'],
+        why: 'ECS Job 只读取可复制的纯值，不接触 Fantasy Session。这样网络层和高频玩法逻辑保持边界，后续才能安全使用 Burst/Job。',
+        code: 'var isLocal = member.RoomPlayerId != 0\n    && member.RoomPlayerId == roomPlayerId;\nmemberBuffer.Add(new NetworkRoomMember\n{\n    RoomPlayerId = member.RoomPlayerId,\n    IsReady = member.IsReady,\n    IsOwner = member.IsOwner,\n    IsLocal = isLocal\n});\n\n// local player entity\necb.SetComponent(playerEntity, new NetworkRoomPlayer\n{\n    RoomId = identity.RoomId,\n    RoomPlayerId = identity.RoomPlayerId,\n    IsValid = identity.IsValid\n});'
+      },
+      remote: {
+        kicker: 'STEP 09', title: '生成远端 ECS 玩家', owner: 'NetworkRemotePlayerSpawnSystem', file: 'FantasyNetScripts/Player/NetworkRemotePlayerSpawnSystem.cs',
+        summary: '远端成员不再只是名单中的一行数据。系统读取 DynamicBuffer 中 IsLocal=false 的成员，复用已经加载的 Player.prefab ECS 预制体实例化远端根实体。',
+        points: ['远端实体移除 PlayerTag，避免破坏现有本地玩家单例查询。', '远端实体添加 RemotePlayerTag 和 NetworkRoomPlayer。', '同一 RoomPlayerId 不重复生成；成员离开或断线时清理 LinkedEntityGroup。'],
+        why: '“名单里的 Remote”只是网络数据，“RemotePlayerTag 实体”才是能被渲染和后续同步系统读取的游戏对象。分两步可以先验证实体生命周期，再逐步接入移动和战斗同步。',
+        code: 'foreach (var member in members)\n{\n    if (member.IsLocal || member.RoomPlayerId == 0)\n        continue;\n\n    var remotePlayer = ecb.Instantiate(prefabRoot);\n    ecb.RemoveComponent<PlayerTag>(remotePlayer);\n    ecb.AddComponent<RemotePlayerTag>(remotePlayer);\n    ecb.AddComponent(remotePlayer, new NetworkRoomPlayer\n    {\n        RoomId = roomState.RoomId,\n        RoomPlayerId = member.RoomPlayerId,\n        IsValid = true\n    });\n\n    ecb.SetName(remotePlayer,\n        $"Player_Remote_{member.RoomPlayerId}");\n}'
+      },
+      movement: {
+        kicker: 'STEP 10', title: '位置同步协议', owner: 'OuterMessage.proto / Fantasy Protocol Exporter', file: 'ECSSurvioursServer/Tools/NetworkProtocol/Outer/OuterMessage.proto',
+        summary: '位置同步先把“输入意图”和“权威位置”分成两个方向。客户端发送输入意图，服务端以 30 Hz 固定 Tick 计算 RoomPlayer 的权威位置，再通过 G2C_PlayerSnapshotMessage 返回结果。',
+        points: ['FantasyNetworkPlayerInputSender 读取本地 CharacterMoveDirection，每约 33ms 分配 InputTick，并把方向和序号写入 NetworkLocalInputHistory。', '发送器随后调用生成的 C2G_PlayerInputMessage 辅助方法；协议不携带客户端声称的 RoomPlayerId，Handler 从 Session 反查操作者。', 'G2C_PlayerSnapshotMessage 携带 ServerTick、RoomPlayerId、位置和 LastProcessedInputTick，由 Movement 模块在 Tick 完成后广播。', 'FantasyNetworkManager 确认输入后，FantasyNetworkEcsBridge 把剩余输入复制到 NetworkLocalInput Buffer。', 'NetworkLocalPlayerPredictionSystem 只处理 LocalPlayerTag：误差超过 0.1 时回滚 X/Z，再按服务端移动参数重放输入。'],
+        why: '客户端本地立即移动可以保证操作手感，服务端权威计算可以防止位置作弊。校正时只回滚本地玩家，不回退整个 ECS World；随后重放未确认输入，让玩家继续看到自己的即时操作。当前服务端只保留最新输入，因此这是一种连续移动状态重放，不是严格的逐条指令回滚。',
+        code: '// 新快照确认后，Bridge 复制未确认输入\nvar authoritative = serverSnapshot.Position;\nvar error = localTransform.Position\n    - authoritative;\n\nif (length(error.xz) > CorrectionThreshold)\n{\n    // 1. 回滚到服务器权威位置\n    localTransform.Position.xz =\n        authoritative.Position.xz;\n\n    // 2. 重放尚未确认的输入\n    foreach (var input in pendingInputs)\n    {\n        localTransform.Position +=\n            input.Direction * PlayerMoveSpeed\n            * (1f / 30f);\n    }\n}'
+      },
+      serverSnapshot: {
+        kicker: 'STEP 11', title: '服务端生成位置快照', owner: 'PlayerSnapshotBroadcastHelper', file: 'Server/Hotfix/Movement/PlayerSnapshotBroadcastHelper.cs',
+        summary: '固定 Tick 完成一个房间内所有玩家的位置计算后，Movement 模块把同一个 ServerTick 的完整玩家列表组装成 G2C_PlayerSnapshotMessage，再发送给每个有效 Session。',
+        points: ['快照只包含公开的 RoomPlayerId、位置和 LastProcessedInputTick，不暴露服务端 Entity 或 Session。', '每个客户端使用独立的消息对象，因为 Fantasy 消息来自对象池，发送后会被回收。', '广播发生在整个房间模拟完成后，所以一条快照里的玩家位置属于同一个服务端 Tick。'],
+        why: '先计算、后广播可以让客户端看到一个一致的服务端世界切片。如果在每个玩家更新后立即广播，同一房间的客户端可能收到混合了不同模拟时刻的位置。',
+        code: 'SimulatePlayingRooms(roomManager);\nPlayerSnapshotBroadcastHelper.BroadcastPlayingRooms(\n    roomManager, simulationState.ServerTick);\n\nvar message = G2C_PlayerSnapshotMessage.Create();\nmessage.RoomId = room.Id;\nmessage.ServerTick = serverTick;\n\nforeach (var player in room.Members.Values)\n{\n    var state = PlayerPositionState.Create();\n    state.RoomPlayerId = player.Id;\n    state.PositionX = player.PositionX;\n    state.PositionZ = player.PositionZ;\n    state.LastProcessedInputTick =\n        player.LastProcessedInputTick;\n    message.Players.Add(state);\n}\n\nsession.Send(message);'
+      },
+      clientSnapshot: {
+        kicker: 'STEP 12', title: '客户端接收位置快照', owner: 'G2C_PlayerSnapshotMessageHandler', file: 'FantasyNetScripts/Movement/G2C_PlayerSnapshotMessageHandler.cs / FantasyNetworkManager.cs',
+        summary: '客户端 Handler 校验快照仍属于当前房间，把网络消息中的字段复制成 PlayerPositions。随后由 ECS Bridge 复制到纯值 Buffer，供远端同步系统读取。',
+        points: ['旧房间的延迟消息会被忽略，旧 ServerTick 也不会覆盖更新的快照。', 'NetworkPlayerPositionSnapshot 是普通 C# 数据，消息回收到对象池后它仍然有效。', 'ECS 位置同步系统会按 RoomPlayerId 找到 RemotePlayerTag 实体并应用位置。'],
+        why: '网络 Handler 与 ECS 高频逻辑需要分层。先复制成纯值数据，可以避免 Session、对象池消息和 ECS Job 相互耦合，也让回滚、插值和远端更新拥有清晰的输入。',
+        code: 'protected override async FTask Run(\n    Session session,\n    G2C_PlayerSnapshotMessage message)\n{\n    var manager = FantasyNetworkManager.Instance;\n    if (manager == null ||\n        manager.RoomId != message.RoomId)\n    {\n        await FTask.CompletedTask;\n        return;\n    }\n\n    manager.SetPositions(\n        message.Players, message.ServerTick);\n    await FTask.CompletedTask;\n}\n\n// manager 内部复制为长期纯数据\npositions.Add(\n    new NetworkPlayerPositionSnapshot(\n        player.RoomPlayerId, player.PositionX,\n        player.PositionY, player.PositionZ,\n        player.LastProcessedInputTick));'
+      },
+      remotePosition: {
+        kicker: 'STEP 13', title: '位置快照插值驱动远端玩家', owner: 'FantasyNetworkEcsBridge / NetworkRemotePlayerPositionSyncSystem', file: 'FantasyNetScripts/Movement/NetworkRemotePlayerInterpolationState.cs / NetworkRemotePlayerPositionSyncSystem.cs',
+        summary: 'Bridge 在 Unity 主线程把 PlayerPositions 复制到 NetworkPlayerPosition DynamicBuffer。ECS 系统只查询 RemotePlayerTag：新快照到达时记录位置和旋转的起点/终点，随后在每个渲染帧之间平滑插值。',
+        points: ['DynamicBuffer 是 ECS 可读取的纯值副本，里面没有 Session、Fantasy Message 或 Unity 托管对象。', '只查询 RemotePlayerTag，因此本地 LocalPlayerTag 不会被服务端快照直接覆盖。', '每个远端实体保存 From/Target Position 与 Rotation；显示端刻意落后约一份快照，换取连续移动和转向。', '朝向由相邻权威位置的 X/Z 位移推导；位移为零时保留最后朝向。', '服务端当前 PositionY=0 表示地面，客户端显示远端 Player.prefab 时补偿其 1.02 米模型中心高度。'],
+        why: '网络接收回调和 ECS 高频逻辑需要分层；而插值还必须保留前后两份已知位置。Bridge 提供最新纯值快照，远端实体自身保存显示历史，因此网络抖动不会直接变成画面跳动。当前角色的面朝方向等于移动方向，所以可以从服务器位置推导朝向；将来独立瞄准时必须改为协议下发服务端权威朝向。',
+        code: '// 新 ServerTick 到达时\nvar moveDirection = snapshot.Position\n    - interpolation.TargetPosition;\nmoveDirection.y = 0f;\n\ninterpolation.FromPosition =\n    interpolation.TargetPosition;\ninterpolation.TargetPosition = snapshot.Position;\nif (lengthsq(moveDirection) > 0.0001f)\n{\n    interpolation.FromRotation =\n        interpolation.TargetRotation;\n    interpolation.TargetRotation = LookRotationSafe(\n        normalize(moveDirection), up);\n}\ninterpolation.ElapsedSeconds = 0f;\n\n// 每个 Unity 渲染帧：同一个 t 同时推进位置和旋转\nvar t = saturate(interpolation.ElapsedSeconds\n    / interpolation.DurationSeconds);\ntransform.ValueRW.Position = lerp(\n    interpolation.FromPosition,\n    interpolation.TargetPosition, t);\ntransform.ValueRW.Rotation = slerp(\n    interpolation.FromRotation,\n    interpolation.TargetRotation, t);'
+      }
+    };
+
+    const snapshotStages = {
+      message: {
+        title: '阶段 1：收到 G2C_RoomStateMessage',
+        owner: 'Fantasy 客户端消息分发层',
+        description: '服务端把当前房间的公开状态发送过来。此时 message.Players 里有两个 RoomPlayerState，但它仍然是 Fantasy 的网络消息对象，不是我们自己的长期数据。',
+        lifetime: '由 Fantasy Runtime 接收、反序列化并交给 G2C_RoomStateMessageHandler；Handler 执行完后，消息会进入对象池回收。',
+        data: 'message (对象池消息)\n├─ RoomId = 890024306118230016\n├─ RoomState = 2\n└─ Players\n   ├─ RoomPlayerState { RoomPlayerId = 890024306118230017, IsReady = true, IsOwner = true }\n   └─ RoomPlayerState { RoomPlayerId = 890024580996136960, IsReady = true, IsOwner = false }',
+        code: 'protected override async FTask Run(\n    Session session,\n    G2C_RoomStateMessage message)\n{\n    var roomPanel = Object.FindFirstObjectByType<RoomPanel>();\n\n    if (roomPanel == null)\n    {\n        await FTask.CompletedTask;\n        return;\n    }\n\n    roomPanel.ApplyServerRoomState(message);\n    await FTask.CompletedTask;\n}',
+        output: 'RoomPanel 获得了 message 的读取权。下一步必须在 message 被回收前，把 Players 里的值复制出来。'
+      },
+      copy: {
+        title: '阶段 2：生成 C# 成员快照',
+        owner: 'RoomPanel -> FantasyNetworkManager',
+        description: 'Handler 不保存 message 本身，而是调用 SetMembers。这个方法逐个读取 RoomPlayerState，创建新的 NetworkRoomMemberSnapshot 值，放入 members 列表。',
+        lifetime: '快照存放在跨场景的 FantasyNetworkManager 中。它不依赖原始网络消息，可以一直保留到进入 GameScene、断线、换房或清理。',
+        data: 'currentRoomMembers (C# List)\n├─ NetworkRoomMemberSnapshot\n│  ├─ RoomPlayerId = 890024306118230017\n│  ├─ IsReady = true\n│  └─ IsOwner = true\n└─ NetworkRoomMemberSnapshot\n   ├─ RoomPlayerId = 890024580996136960\n   ├─ IsReady = true\n   └─ IsOwner = false',
+        code: 'public void ApplyServerRoomState(\n    G2C_RoomStateMessage message)\n{\n    // Handler 已经调用 SetMembers；RoomPanel 只负责显示。\n    if (message.RoomState == PlayingRoomState)\n    {\n        MyScenenManager.GetOrCreate()\n            .LoadGameSceneAsync().Forget();\n    }\n}',
+        output: '现在有了自己的 C# 名单。原始 message 可以安全回收；RoomMembers 仍然能跨场景提供两个成员。'
+      },
+      buffer: {
+        title: '阶段 3：Bridge 写入 ECS DynamicBuffer',
+        owner: 'FantasyNetworkEcsBridge.Update',
+        description: '进入每一帧 Update 后，Bridge 从 NetworkManager 读取 RoomMembers。它创建一个专门的 ECS 数据实体，给实体添加 NetworkRoomMembersState 和 NetworkRoomMember DynamicBuffer，然后把 C# 列表逐项转换为 ECS 元素。',
+        lifetime: '数据进入 Unity ECS World 后，由 ECS World 管理。DynamicBuffer 是“一个实体下面数量可变的结构化数组”，适合房间成员数量变化。',
+        data: 'ECS networkStateEntity\n├─ NetworkRoomMembersState\n│  ├─ RoomId = 890024306118230016\n│  ├─ MemberCount = 2\n│  └─ IsValid = true\n└─ DynamicBuffer<NetworkRoomMember>\n   ├─ { RoomPlayerId = 890024306118230017, IsLocal = true,  IsOwner = true }\n   └─ { RoomPlayerId = 890024580996136960, IsLocal = false, IsOwner = false }',
+        code: 'var roomMembers = network.RoomMembers;\nvar memberBuffer = entityManager\n    .GetBuffer<NetworkRoomMember>(networkStateEntity);\n\n// 先清掉上一帧/上一条广播的旧名单\nmemberBuffer.Clear();\n\nforeach (var member in roomMembers)\n{\n    var isLocal = member.RoomPlayerId != 0\n        && member.RoomPlayerId == roomPlayerId;\n\n    memberBuffer.Add(new NetworkRoomMember\n    {\n        RoomPlayerId = member.RoomPlayerId,\n        IsReady = member.IsReady,\n        IsOwner = member.IsOwner,\n        IsLocal = isLocal\n    });\n}',
+        output: 'ECS 房间数据实体现在包含两个成员。注意：这一步只创建“房间名单实体”，还没有创建第二个玩家 GameObject 或 ECS 玩家实体。'
+      },
+      player: {
+        title: '阶段 4：绑定到真正的本地玩家实体',
+        owner: 'NetworkPlayerIdentityBindingSystem',
+        description: 'PlayerSpawnSystem 在 GameScene 中实例化本地玩家，并给它添加 LocalPlayerTag。绑定系统查询这个实体，把网络身份单例中的 RoomId 和 RoomPlayerId 写入它的 NetworkRoomPlayer 组件。',
+        lifetime: 'NetworkRoomPlayer 跟随本地玩家实体存在。断线时 Bridge 将身份单例清零，绑定系统下一次更新会把 IsValid 写成 false。',
+        data: '真正的本地玩家 Entity\n├─ PlayerTag\n├─ LocalPlayerTag\n├─ NetworkRoomPlayer\n│  ├─ RoomId = 890024306118230016\n│  ├─ RoomPlayerId = 890024306118230017\n│  └─ IsValid = true\n└─ 其他玩法组件：生命、移动、武器……',
+        code: 'if (!SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(\n    out var identity))\n{\n    return;\n}\n\nforeach (var (_, playerEntity) in\n    SystemAPI.Query<RefRO<LocalPlayerTag>>()\n        .WithEntityAccess())\n{\n    ecb.SetComponent(playerEntity,\n        new NetworkRoomPlayer\n        {\n            RoomId = identity.RoomId,\n            RoomPlayerId = identity.RoomPlayerId,\n            IsValid = identity.IsValid\n        });\n}\n\necb.Playback(state.EntityManager);',
+        output: '本地玩家实体现在知道自己对应哪个房间成员。远端成员此时仍只在 DynamicBuffer 中，下一阶段才会根据 Remote 元素创建 RemotePlayerTag 实体。'
+      },
+      remote: {
+        title: '阶段 5：根据 Remote 成员生成远端实体',
+        owner: 'NetworkRemotePlayerSpawnSystem',
+        description: '远端系统读取 ECS 房间实体中的 DynamicBuffer，跳过 IsLocal=true 的本地成员，为每个其他成员实例化同一个 ECS 玩家预制体，并把网络身份写到 NetworkRoomPlayer。',
+        lifetime: '远端实体由当前 ECS World 管理。下一次成员快照更新时，如果 RoomPlayerId 不再存在，系统会销毁它的 LinkedEntityGroup；离开 GameScene 时由运行时玩家清理逻辑统一销毁。',
+        data: '远端玩家 Entity\n├─ RemotePlayerTag\n├─ NetworkRoomPlayer\n│  ├─ RoomId = 890024306118230016\n│  ├─ RoomPlayerId = 890024580996136960\n│  └─ IsValid = true\n└─ LocalTransform\n   └─ Position = 本地出生点右侧 2 米',
+        code: 'if (member.IsLocal || member.RoomPlayerId == 0)\n    continue;\n\nvar remotePlayer = ecb.Instantiate(prefabRoot);\necb.RemoveComponent<PlayerTag>(remotePlayer);\necb.AddComponent<RemotePlayerTag>(remotePlayer);\necb.AddComponent(remotePlayer,\n    new NetworkRoomPlayer\n    {\n        RoomId = roomState.RoomId,\n        RoomPlayerId = member.RoomPlayerId,\n        IsValid = true\n    });\n\necb.Playback(entityManager);',
+        output: '现在 ECS World 中有一个 LocalPlayerTag 实体和一个 RemotePlayerTag 实体。当前阶段只验证远端实体的生成、身份和清理；远端移动同步仍由后续网络玩法阶段负责。'
+      }
+    };
+
+    const steps = document.querySelectorAll('.flow-step');
+    const kicker = document.getElementById('detail-kicker');
+    const title = document.getElementById('detail-title');
+    const owner = document.getElementById('detail-owner');
+    const file = document.getElementById('detail-file');
+    const summary = document.getElementById('detail-summary');
+    const points = document.getElementById('detail-points');
+    const why = document.getElementById('detail-why');
+    const code = document.getElementById('detail-code');
+
+    function showStep(key) {
+      const detail = details[key];
+      if (!detail) return;
+      steps.forEach(step => step.classList.toggle('active', step.dataset.step === key));
+      kicker.textContent = detail.kicker;
+      title.textContent = detail.title;
+      owner.textContent = detail.owner;
+      file.textContent = detail.file;
+      summary.textContent = detail.summary;
+      why.textContent = detail.why;
+      points.replaceChildren(...detail.points.map(point => {
+        const item = document.createElement('li');
+        item.textContent = point;
+        return item;
+      }));
+      code.textContent = detail.code;
+    }
+
+    steps.forEach(step => step.addEventListener('click', () => showStep(step.dataset.step)));
+    showStep('connect');
+
+    const snapshotButtons = document.querySelectorAll('.snapshot-button');
+    const snapshotTitle = document.getElementById('snapshot-title');
+    const snapshotOwner = document.getElementById('snapshot-owner');
+    const snapshotDescription = document.getElementById('snapshot-description');
+    const snapshotLifetime = document.getElementById('snapshot-lifetime');
+    const snapshotData = document.getElementById('snapshot-data');
+    const snapshotCode = document.getElementById('snapshot-code');
+    const snapshotOutput = document.getElementById('snapshot-output');
+
+    function showSnapshotStage(key) {
+      const stage = snapshotStages[key];
+      if (!stage) return;
+      snapshotButtons.forEach(button => {
+        button.classList.toggle('active', button.dataset.snapshotStage === key);
+      });
+      snapshotTitle.textContent = stage.title;
+      snapshotOwner.textContent = stage.owner;
+      snapshotDescription.textContent = stage.description;
+      snapshotLifetime.textContent = stage.lifetime;
+      snapshotData.textContent = stage.data;
+      snapshotCode.textContent = stage.code;
+      snapshotOutput.textContent = stage.output;
+    }
+
+    snapshotButtons.forEach(button => {
+      button.addEventListener('click', () => showSnapshotStage(button.dataset.snapshotStage));
+    });
+    showSnapshotStage('message');
+  </script>
+</body>
+</html>

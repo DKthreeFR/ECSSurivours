@@ -1,0 +1,527 @@
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Entities;
+using Unity.Jobs;
+using Unity.Mathematics;
+using Unity.Transforms;
+using UnityEngine;
+
+/// <summary>
+/// 单机敌人的 A* 路径计算系统。
+///
+/// 主线程只负责收集需要重算的敌人，真正的搜索放到并行 Job 中执行。
+/// 每帧限制请求数量，避免大量敌人在同一帧重算造成卡顿尖峰。
+/// 远程敌人的目标点是玩家周围的停止距离位置，Boss 和近战敌人的目标点是玩家位置。
+/// </summary>
+[UpdateInGroup(typeof(SimulationSystemGroup))]
+[UpdateBefore(typeof(SinglePlayerAStarMoveSystem))]
+public partial struct SinglePlayerAStarPathSystem : ISystem
+{
+    private const float RepathInterval = 1f;
+    private const int MaxSearchIterations = 20000;
+    private const int MaxRequestsPerFrame = 8;
+
+    private NativeArray<int> costs;
+    private NativeArray<int> cameFrom;
+    private NativeArray<int> open;
+    private NativeArray<byte> closed;
+    private NativeArray<PathJobResult> results;
+    private int cellCount;
+    private int openStride;
+    private int pendingResultCount;
+    private bool loggedPath;
+
+    public void OnCreate(ref SystemState state)
+    {
+        state.RequireForUpdate<SinglePlayerAStarGridState>();
+        state.RequireForUpdate<PlayerTag>();
+        pendingResultCount = 0;
+        loggedPath = false;
+    }
+
+    public void OnUpdate(ref SystemState state)
+    {
+        if (!SystemAPI.TryGetSingleton<SinglePlayerAStarGridState>(out var grid) ||
+            !grid.IsReady || !grid.Data.IsCreated)
+        {
+            return;
+        }
+
+        var playerEntity = SystemAPI.GetSingletonEntity<PlayerTag>();
+        if (!state.EntityManager.HasComponent<LocalTransform>(playerEntity))
+        {
+            return;
+        }
+
+        // 上一帧的 Job 必须完成后，主线程才能安全地读取结果并遍历路径 Buffer。
+        state.Dependency.Complete();
+        LogFirstCompletedPath();
+        EnsureWorkspace(grid.Width * grid.Height);
+
+        var playerCell = SinglePlayerAStarGridUtility.WorldToCell(
+            grid, SystemAPI.GetComponent<LocalTransform>(playerEntity).Position);
+        var playerPosition = SystemAPI.GetComponent<LocalTransform>(playerEntity).Position;
+        var rangedLookup = SystemAPI.GetComponentLookup<RangedEnemyData>(true);
+        var deltaTime = SystemAPI.Time.DeltaTime;
+        var requests = new NativeArray<PathRequest>(MaxRequestsPerFrame, Allocator.TempJob,
+            NativeArrayOptions.UninitializedMemory);
+        var requestCount = 0;
+
+        foreach (var (transform, agent, path, enemyEntity) in
+                 SystemAPI.Query<RefRO<LocalTransform>, RefRW<SinglePlayerAStarAgent>,
+                                 DynamicBuffer<SinglePlayerAStarPathNode>>()
+                     .WithAll<EnemyTag, SinglePlayerAStarMeleeTag>()
+                     .WithNone<CharacterDead, NetworkEnemyTag>()
+                     .WithEntityAccess())
+        {
+            agent.ValueRW.RepathTimer -= deltaTime;
+            var targetCell = GetTargetCell(grid, playerPosition, playerCell,
+                transform.ValueRO.Position, enemyEntity, rangedLookup);
+            var targetChanged = !agent.ValueRO.TargetCell.Equals(targetCell);
+            // 无路径的敌人也遵守重试间隔，避免某几个不可达敌人占满本帧预算。
+            if (agent.ValueRO.RepathTimer > 0f ||
+                (!targetChanged && agent.ValueRO.HasPath))
+            {
+                continue;
+            }
+
+            // 超出本帧预算的敌人保留 RepathTimer <= 0，下一帧会优先处理它们。
+            if (requestCount >= MaxRequestsPerFrame)
+            {
+                continue;
+            }
+
+            agent.ValueRW.RepathTimer = RepathInterval;
+            requests[requestCount++] = new PathRequest
+            {
+                Enemy = enemyEntity,
+                Position = transform.ValueRO.Position,
+                TargetCell = targetCell,
+            };
+        }
+
+        pendingResultCount = requestCount;
+        if (requestCount == 0)
+        {
+            requests.Dispose();
+            return;
+        }
+
+        var pathJob = new PathSearchJob
+        {
+            Grid = grid,
+            Requests = requests,
+            Costs = costs,
+            CameFrom = cameFrom,
+            Open = open,
+            Closed = closed,
+            Results = results,
+            AgentLookup = SystemAPI.GetComponentLookup<SinglePlayerAStarAgent>(),
+            PathLookup = SystemAPI.GetBufferLookup<SinglePlayerAStarPathNode>(),
+        };
+
+        var handle = pathJob.Schedule(requestCount, 1, state.Dependency);
+        // Job 完成后再释放请求数组；系统依赖也要包含这次释放操作。
+        state.Dependency = requests.Dispose(handle);
+    }
+
+    public void OnDestroy(ref SystemState state)
+    {
+        state.Dependency.Complete();
+        DisposeWorkspace();
+    }
+
+    private void EnsureWorkspace(int requiredCellCount)
+    {
+        if (requiredCellCount <= 0 ||
+            (costs.IsCreated && cellCount == requiredCellCount))
+        {
+            return;
+        }
+
+        DisposeWorkspace();
+        cellCount = requiredCellCount;
+        openStride = math.max(cellCount, MaxSearchIterations * 8);
+        var slotCount = MaxRequestsPerFrame;
+        costs = new NativeArray<int>(cellCount * slotCount, Allocator.Persistent,
+            NativeArrayOptions.UninitializedMemory);
+        cameFrom = new NativeArray<int>(cellCount * slotCount, Allocator.Persistent,
+            NativeArrayOptions.UninitializedMemory);
+        closed = new NativeArray<byte>(cellCount * slotCount, Allocator.Persistent,
+            NativeArrayOptions.UninitializedMemory);
+        open = new NativeArray<int>(openStride * slotCount, Allocator.Persistent,
+            NativeArrayOptions.UninitializedMemory);
+        results = new NativeArray<PathJobResult>(slotCount, Allocator.Persistent,
+            NativeArrayOptions.ClearMemory);
+    }
+
+    private void DisposeWorkspace()
+    {
+        if (costs.IsCreated) costs.Dispose();
+        if (cameFrom.IsCreated) cameFrom.Dispose();
+        if (open.IsCreated) open.Dispose();
+        if (closed.IsCreated) closed.Dispose();
+        if (results.IsCreated) results.Dispose();
+        cellCount = 0;
+        openStride = 0;
+    }
+
+    private void LogFirstCompletedPath()
+    {
+        if (loggedPath || !results.IsCreated)
+        {
+            return;
+        }
+
+        for (var index = 0; index < pendingResultCount; index++)
+        {
+            var result = results[index];
+            if (result.Success == 0)
+            {
+                continue;
+            }
+
+            loggedPath = true;
+            Debug.Log($"[SinglePlayerAStar] 路径已计算: Enemy={result.Enemy}, " +
+                      $"Start=({result.Start.x},{result.Start.y}), " +
+                      $"Target=({result.Target.x},{result.Target.y}), Nodes={result.Nodes}");
+            break;
+        }
+    }
+
+    private static int2 GetTargetCell(in SinglePlayerAStarGridState grid,
+        float3 playerPosition, int2 playerCell, float3 enemyPosition, Entity enemy,
+        in ComponentLookup<RangedEnemyData> rangedLookup)
+    {
+        if (!rangedLookup.HasComponent(enemy))
+        {
+            return playerCell;
+        }
+
+        // 远程敌人沿 A* 走到玩家周围的停止距离，而不是走到玩家身体内部。
+        var toPlayer = playerPosition - enemyPosition;
+        var planar = new float2(toPlayer.x, toPlayer.z);
+        var distance = math.length(planar);
+        if (distance <= 0.001f)
+        {
+            return playerCell;
+        }
+
+        var stopDistance = math.max(0f, rangedLookup[enemy].StoppingDistance);
+        var desired = playerPosition -
+                      new float3(planar.x / distance, 0f, planar.y / distance) * stopDistance;
+        return SinglePlayerAStarGridUtility.WorldToCell(grid, desired);
+    }
+
+    private struct PathRequest
+    {
+        public Entity Enemy;
+        public float3 Position;
+        public int2 TargetCell;
+    }
+
+    private struct PathJobResult
+    {
+        public Entity Enemy;
+        public int2 Start;
+        public int2 Target;
+        public int Nodes;
+        public byte Success;
+    }
+
+    [BurstCompile]
+    private struct PathSearchJob : IJobParallelFor
+    {
+        [ReadOnly] public SinglePlayerAStarGridState Grid;
+        [ReadOnly] public NativeArray<PathRequest> Requests;
+
+        // 每个并行槽位使用一段独立内存，因此不会发生搜索数据互相覆盖。
+        [NativeDisableParallelForRestriction] public NativeArray<int> Costs;
+        [NativeDisableParallelForRestriction] public NativeArray<int> CameFrom;
+        [NativeDisableParallelForRestriction] public NativeArray<int> Open;
+        [NativeDisableParallelForRestriction] public NativeArray<byte> Closed;
+        [NativeDisableParallelForRestriction] public NativeArray<PathJobResult> Results;
+
+        // 每个 Job 只写自己请求对应的实体，关闭并行索引限制以支持 BufferLookup。
+        [NativeDisableParallelForRestriction] public ComponentLookup<SinglePlayerAStarAgent> AgentLookup;
+        [NativeDisableParallelForRestriction] public BufferLookup<SinglePlayerAStarPathNode> PathLookup;
+
+        public void Execute(int slot)
+        {
+            var request = Requests[slot];
+            var result = new PathJobResult
+            {
+                Enemy = request.Enemy,
+                Target = request.TargetCell,
+            };
+            var path = PathLookup[request.Enemy];
+            var agent = AgentLookup[request.Enemy];
+            var costBase = slot * (Grid.Width * Grid.Height);
+            var openBase = slot * (math.max(Grid.Width * Grid.Height, MaxSearchIterations * 8));
+            var targetCell = request.TargetCell;
+
+            if (!TryFindNearestWalkable(Grid,
+                    SinglePlayerAStarGridUtility.WorldToCell(Grid, request.Position),
+                    out var startCell) ||
+                !TryFindNearestWalkable(Grid, request.TargetCell, out targetCell) ||
+                !TryBuildPath(Grid, costBase, openBase, startCell, targetCell, path))
+            {
+                path.Clear();
+                agent.PathIndex = 0;
+                // 保存请求目标，而不是最近可行走的回退格，避免目标落在障碍边缘时反复重算。
+                agent.TargetCell = request.TargetCell;
+                agent.HasPath = false;
+                AgentLookup[request.Enemy] = agent;
+                Results[slot] = result;
+                return;
+            }
+
+            agent.PathIndex = 0;
+            agent.TargetCell = request.TargetCell;
+            agent.HasPath = path.Length > 0;
+            AgentLookup[request.Enemy] = agent;
+
+            result.Start = startCell;
+            result.Target = targetCell;
+            result.Nodes = path.Length;
+            result.Success = (byte)(path.Length > 0 ? 1 : 0);
+            Results[slot] = result;
+        }
+
+        private bool TryBuildPath(in SinglePlayerAStarGridState grid,
+            int costBase, int openBase, int2 start, int2 target,
+            DynamicBuffer<SinglePlayerAStarPathNode> path)
+        {
+            path.Clear();
+            if (start.Equals(target))
+            {
+                path.Add(new SinglePlayerAStarPathNode { Cell = target });
+                return true;
+            }
+
+            var count = grid.Width * grid.Height;
+            for (var index = 0; index < count; index++)
+            {
+                Costs[costBase + index] = int.MaxValue;
+                CameFrom[costBase + index] = -1;
+                Closed[costBase + index] = 0;
+            }
+
+            var startIndex = ToIndex(grid, start);
+            var targetIndex = ToIndex(grid, target);
+            var openCount = 1;
+            Open[openBase] = startIndex;
+            Costs[costBase + startIndex] = 0;
+
+            var found = false;
+            var iterations = 0;
+            while (openCount > 0 && iterations++ < MaxSearchIterations)
+            {
+                var currentOpenIndex = FindLowestCost(grid, costBase, openBase, openCount, target);
+                var currentIndex = Open[openBase + currentOpenIndex];
+                openCount--;
+                Open[openBase + currentOpenIndex] = Open[openBase + openCount];
+
+                if (Closed[costBase + currentIndex] != 0)
+                {
+                    continue;
+                }
+
+                Closed[costBase + currentIndex] = 1;
+                if (currentIndex == targetIndex)
+                {
+                    found = true;
+                    break;
+                }
+
+                var currentCell = ToCell(grid, currentIndex);
+                for (var directionIndex = 0; directionIndex < 8; directionIndex++)
+                {
+                    var nextCell = currentCell + DirectionAt(directionIndex);
+                    if (!CanStep(grid, currentCell, nextCell))
+                    {
+                        continue;
+                    }
+
+                    var nextIndex = ToIndex(grid, nextCell);
+                    if (Closed[costBase + nextIndex] != 0)
+                    {
+                        continue;
+                    }
+
+                    var stepCost = nextCell.x == currentCell.x || nextCell.y == currentCell.y ? 10 : 14;
+                    var nextCost = Costs[costBase + currentIndex] + stepCost;
+                    if (nextCost >= Costs[costBase + nextIndex])
+                    {
+                        continue;
+                    }
+
+                    Costs[costBase + nextIndex] = nextCost;
+                    CameFrom[costBase + nextIndex] = currentIndex;
+                    if (openCount < math.max(grid.Width * grid.Height, MaxSearchIterations * 8))
+                    {
+                        Open[openBase + openCount++] = nextIndex;
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                return false;
+            }
+
+            // 先从终点反向写入，再原地翻转，避免在 Job 中创建临时 NativeList。
+            var nodeCount = 0;
+            var indexToAdd = targetIndex;
+            var reachedStart = false;
+            while (indexToAdd >= 0 && nodeCount < count)
+            {
+                path.Add(new SinglePlayerAStarPathNode { Cell = ToCell(grid, indexToAdd) });
+                nodeCount++;
+                if (indexToAdd == startIndex)
+                {
+                    reachedStart = true;
+                    break;
+                }
+
+                indexToAdd = CameFrom[costBase + indexToAdd];
+            }
+
+            if (!reachedStart)
+            {
+                path.Clear();
+                return false;
+            }
+
+            for (var index = 0; index < nodeCount / 2; index++)
+            {
+                var otherIndex = nodeCount - index - 1;
+                var temporary = path[index];
+                path[index] = path[otherIndex];
+                path[otherIndex] = temporary;
+            }
+
+            SimplifyPath(path);
+            return true;
+        }
+
+        private int FindLowestCost(in SinglePlayerAStarGridState grid,
+            int costBase, int openBase, int openCount, int2 target)
+        {
+            var bestOpenIndex = 0;
+            var bestScore = int.MaxValue;
+            for (var index = 0; index < openCount; index++)
+            {
+                var cellIndex = Open[openBase + index];
+                var score = Costs[costBase + cellIndex] + Heuristic(ToCell(grid, cellIndex), target);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    bestOpenIndex = index;
+                }
+            }
+
+            return bestOpenIndex;
+        }
+
+        private static bool TryFindNearestWalkable(in SinglePlayerAStarGridState grid,
+            int2 source, out int2 result)
+        {
+            if (SinglePlayerAStarGridUtility.IsWalkable(grid, source))
+            {
+                result = source;
+                return true;
+            }
+
+            for (var radius = 1; radius <= 3; radius++)
+            {
+                for (var y = -radius; y <= radius; y++)
+                {
+                    for (var x = -radius; x <= radius; x++)
+                    {
+                        var candidate = source + new int2(x, y);
+                        if (SinglePlayerAStarGridUtility.IsWalkable(grid, candidate))
+                        {
+                            result = candidate;
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            result = default;
+            return false;
+        }
+
+        private static bool CanStep(in SinglePlayerAStarGridState grid, int2 from, int2 to)
+        {
+            if (!SinglePlayerAStarGridUtility.IsWalkable(grid, to))
+            {
+                return false;
+            }
+
+            var delta = to - from;
+            if (math.abs(delta.x) == 1 && math.abs(delta.y) == 1)
+            {
+                return SinglePlayerAStarGridUtility.IsWalkable(grid, from + new int2(delta.x, 0)) &&
+                       SinglePlayerAStarGridUtility.IsWalkable(grid, from + new int2(0, delta.y));
+            }
+
+            return true;
+        }
+
+        private static int2 DirectionAt(int index)
+        {
+            switch (index)
+            {
+                case 0: return new int2(1, 0);
+                case 1: return new int2(-1, 0);
+                case 2: return new int2(0, 1);
+                case 3: return new int2(0, -1);
+                case 4: return new int2(1, 1);
+                case 5: return new int2(1, -1);
+                case 6: return new int2(-1, 1);
+                default: return new int2(-1, -1);
+            }
+        }
+
+        private static int Heuristic(int2 a, int2 b)
+        {
+            var delta = math.abs(a - b);
+            var diagonal = math.min(delta.x, delta.y);
+            return diagonal * 14 + (math.max(delta.x, delta.y) - diagonal) * 10;
+        }
+
+        private static void SimplifyPath(DynamicBuffer<SinglePlayerAStarPathNode> path)
+        {
+            var index = 1;
+            while (index < path.Length - 1)
+            {
+                var previous = path[index - 1].Cell;
+                var current = path[index].Cell;
+                var next = path[index + 1].Cell;
+                var firstDirection = math.sign(current - previous);
+                var secondDirection = math.sign(next - current);
+
+                if (firstDirection.Equals(secondDirection))
+                {
+                    path.RemoveAt(index);
+                    continue;
+                }
+
+                index++;
+            }
+        }
+
+        private static int ToIndex(in SinglePlayerAStarGridState grid, int2 cell)
+        {
+            return cell.y * grid.Width + cell.x;
+        }
+
+        private static int2 ToCell(in SinglePlayerAStarGridState grid, int index)
+        {
+            return new int2(index % grid.Width, index / grid.Width);
+        }
+    }
+}

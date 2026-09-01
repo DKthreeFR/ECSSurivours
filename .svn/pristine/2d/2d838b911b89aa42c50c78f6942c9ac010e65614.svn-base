@@ -1,0 +1,1020 @@
+using LightProto;
+using System;
+using MemoryPack;
+using System.Collections.Generic;
+using Fantasy;
+using Fantasy.Pool;
+using Fantasy.Network.Interface;
+using Fantasy.Serialize;
+
+#pragma warning disable CS8625 // Cannot convert null literal to non-nullable reference type.
+#pragma warning disable CS8618
+// ReSharper disable InconsistentNaming
+// ReSharper disable CollectionNeverUpdated.Global
+// ReSharper disable RedundantTypeArgumentsOfMethod
+// ReSharper disable PartialTypeWithSinglePart
+// ReSharper disable UnusedAutoPropertyAccessor.Global
+// ReSharper disable PreferConcreteValueOverDefault
+// ReSharper disable RedundantNameQualifier
+// ReSharper disable MemberCanBePrivate.Global
+// ReSharper disable CheckNamespace
+// ReSharper disable FieldCanBeMadeReadOnly.Global
+// ReSharper disable RedundantUsingDirective
+// ReSharper disable ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+namespace Fantasy
+{
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_TestMessage : AMessage, IMessage
+    {
+        public static C2G_TestMessage Create(bool autoReturn = true)
+        {
+            var c2G_TestMessage = MessageObjectPool<C2G_TestMessage>.Rent();
+            c2G_TestMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_TestMessage.SetIsPool(false);
+            }
+            
+            return c2G_TestMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            Tag = default;
+            MessageObjectPool<C2G_TestMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_TestMessage; } 
+        [ProtoMember(1)]
+        public string Tag { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_TestRequest : AMessage, IRequest
+    {
+        public static C2G_TestRequest Create(bool autoReturn = true)
+        {
+            var c2G_TestRequest = MessageObjectPool<C2G_TestRequest>.Rent();
+            c2G_TestRequest.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_TestRequest.SetIsPool(false);
+            }
+            
+            return c2G_TestRequest;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            Tag = default;
+            MessageObjectPool<C2G_TestRequest>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_TestRequest; } 
+        [ProtoIgnore]
+        public G2C_TestResponse ResponseType { get; set; }
+        [ProtoMember(1)]
+        public string Tag { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_TestResponse : AMessage, IResponse
+    {
+        public static G2C_TestResponse Create(bool autoReturn = true)
+        {
+            var g2C_TestResponse = MessageObjectPool<G2C_TestResponse>.Rent();
+            g2C_TestResponse.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_TestResponse.SetIsPool(false);
+            }
+            
+            return g2C_TestResponse;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            ErrorCode = 0;
+            Tag = default;
+            MessageObjectPool<G2C_TestResponse>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_TestResponse; } 
+        [ProtoMember(2)]
+        public uint ErrorCode { get; set; }
+        [ProtoMember(1)]
+        public string Tag { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_CreateRoomRequest : AMessage, IRequest
+    {
+        public static C2G_CreateRoomRequest Create(bool autoReturn = true)
+        {
+            var c2G_CreateRoomRequest = MessageObjectPool<C2G_CreateRoomRequest>.Rent();
+            c2G_CreateRoomRequest.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_CreateRoomRequest.SetIsPool(false);
+            }
+            
+            return c2G_CreateRoomRequest;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            RoomName = default;
+            MaxPlayerCount = default;
+            MessageObjectPool<C2G_CreateRoomRequest>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_CreateRoomRequest; } 
+        [ProtoIgnore]
+        public G2C_CreateRoomResponse ResponseType { get; set; }
+        [ProtoMember(1)]
+        public string RoomName { get; set; }
+        [ProtoMember(2)]
+        public int MaxPlayerCount { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_CreateRoomResponse : AMessage, IResponse
+    {
+        public static G2C_CreateRoomResponse Create(bool autoReturn = true)
+        {
+            var g2C_CreateRoomResponse = MessageObjectPool<G2C_CreateRoomResponse>.Rent();
+            g2C_CreateRoomResponse.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_CreateRoomResponse.SetIsPool(false);
+            }
+            
+            return g2C_CreateRoomResponse;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            ErrorCode = 0;
+            RoomId = default;
+            RoomPlayerId = default;
+            RoomName = default;
+            MaxPlayerCount = default;
+            MessageObjectPool<G2C_CreateRoomResponse>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_CreateRoomResponse; } 
+        [ProtoMember(5)]
+        public uint ErrorCode { get; set; }
+        [ProtoMember(1)]
+        public long RoomId { get; set; }
+        [ProtoMember(2)]
+        public long RoomPlayerId { get; set; }
+        [ProtoMember(3)]
+        public string RoomName { get; set; }
+        [ProtoMember(4)]
+        public int MaxPlayerCount { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_JoinRoomRequest : AMessage, IRequest
+    {
+        public static C2G_JoinRoomRequest Create(bool autoReturn = true)
+        {
+            var c2G_JoinRoomRequest = MessageObjectPool<C2G_JoinRoomRequest>.Rent();
+            c2G_JoinRoomRequest.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_JoinRoomRequest.SetIsPool(false);
+            }
+            
+            return c2G_JoinRoomRequest;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            RoomId = default;
+            MessageObjectPool<C2G_JoinRoomRequest>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_JoinRoomRequest; } 
+        [ProtoIgnore]
+        public G2C_JoinRoomResponse ResponseType { get; set; }
+        [ProtoMember(1)]
+        public long RoomId { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_JoinRoomResponse : AMessage, IResponse
+    {
+        public static G2C_JoinRoomResponse Create(bool autoReturn = true)
+        {
+            var g2C_JoinRoomResponse = MessageObjectPool<G2C_JoinRoomResponse>.Rent();
+            g2C_JoinRoomResponse.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_JoinRoomResponse.SetIsPool(false);
+            }
+            
+            return g2C_JoinRoomResponse;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            ErrorCode = 0;
+            RoomId = default;
+            RoomPlayerId = default;
+            RoomName = default;
+            MaxPlayerCount = default;
+            CurrentPlayerCount = default;
+            MessageObjectPool<G2C_JoinRoomResponse>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_JoinRoomResponse; } 
+        [ProtoMember(6)]
+        public uint ErrorCode { get; set; }
+        [ProtoMember(1)]
+        public long RoomId { get; set; }
+        [ProtoMember(2)]
+        public long RoomPlayerId { get; set; }
+        [ProtoMember(3)]
+        public string RoomName { get; set; }
+        [ProtoMember(4)]
+        public int MaxPlayerCount { get; set; }
+        [ProtoMember(5)]
+        public int CurrentPlayerCount { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_ReadyMessage : AMessage, IMessage
+    {
+        public static C2G_ReadyMessage Create(bool autoReturn = true)
+        {
+            var c2G_ReadyMessage = MessageObjectPool<C2G_ReadyMessage>.Rent();
+            c2G_ReadyMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_ReadyMessage.SetIsPool(false);
+            }
+            
+            return c2G_ReadyMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            IsReady = default;
+            MessageObjectPool<C2G_ReadyMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_ReadyMessage; } 
+        [ProtoMember(1)]
+        public bool IsReady { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_StartRoomRequest : AMessage, IRequest
+    {
+        public static C2G_StartRoomRequest Create(bool autoReturn = true)
+        {
+            var c2G_StartRoomRequest = MessageObjectPool<C2G_StartRoomRequest>.Rent();
+            c2G_StartRoomRequest.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_StartRoomRequest.SetIsPool(false);
+            }
+            
+            return c2G_StartRoomRequest;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            MessageObjectPool<C2G_StartRoomRequest>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_StartRoomRequest; } 
+        [ProtoIgnore]
+        public G2C_StartRoomResponse ResponseType { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_StartRoomResponse : AMessage, IResponse
+    {
+        public static G2C_StartRoomResponse Create(bool autoReturn = true)
+        {
+            var g2C_StartRoomResponse = MessageObjectPool<G2C_StartRoomResponse>.Rent();
+            g2C_StartRoomResponse.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_StartRoomResponse.SetIsPool(false);
+            }
+            
+            return g2C_StartRoomResponse;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            ErrorCode = 0;
+            RoomId = default;
+            RoomState = default;
+            MessageObjectPool<G2C_StartRoomResponse>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_StartRoomResponse; } 
+        [ProtoMember(3)]
+        public uint ErrorCode { get; set; }
+        [ProtoMember(1)]
+        public long RoomId { get; set; }
+        [ProtoMember(2)]
+        public int RoomState { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_SelectLoadoutRequest : AMessage, IRequest
+    {
+        public static C2G_SelectLoadoutRequest Create(bool autoReturn = true)
+        {
+            var c2G_SelectLoadoutRequest = MessageObjectPool<C2G_SelectLoadoutRequest>.Rent();
+            c2G_SelectLoadoutRequest.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_SelectLoadoutRequest.SetIsPool(false);
+            }
+            
+            return c2G_SelectLoadoutRequest;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            CharacterId = default;
+            WeaponId = default;
+            MessageObjectPool<C2G_SelectLoadoutRequest>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_SelectLoadoutRequest; } 
+        [ProtoIgnore]
+        public G2C_SelectLoadoutResponse ResponseType { get; set; }
+        [ProtoMember(1)]
+        public string CharacterId { get; set; }
+        [ProtoMember(2)]
+        public string WeaponId { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_SelectLoadoutResponse : AMessage, IResponse
+    {
+        public static G2C_SelectLoadoutResponse Create(bool autoReturn = true)
+        {
+            var g2C_SelectLoadoutResponse = MessageObjectPool<G2C_SelectLoadoutResponse>.Rent();
+            g2C_SelectLoadoutResponse.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_SelectLoadoutResponse.SetIsPool(false);
+            }
+            
+            return g2C_SelectLoadoutResponse;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            ErrorCode = 0;
+            CharacterId = default;
+            WeaponId = default;
+            MessageObjectPool<G2C_SelectLoadoutResponse>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_SelectLoadoutResponse; } 
+        [ProtoMember(3)]
+        public uint ErrorCode { get; set; }
+        [ProtoMember(1)]
+        public string CharacterId { get; set; }
+        [ProtoMember(2)]
+        public string WeaponId { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_SetLoadoutReadyMessage : AMessage, IMessage
+    {
+        public static C2G_SetLoadoutReadyMessage Create(bool autoReturn = true)
+        {
+            var c2G_SetLoadoutReadyMessage = MessageObjectPool<C2G_SetLoadoutReadyMessage>.Rent();
+            c2G_SetLoadoutReadyMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_SetLoadoutReadyMessage.SetIsPool(false);
+            }
+            
+            return c2G_SetLoadoutReadyMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            IsReady = default;
+            MessageObjectPool<C2G_SetLoadoutReadyMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_SetLoadoutReadyMessage; } 
+        [ProtoMember(1)]
+        public bool IsReady { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_RoomStateMessage : AMessage, IMessage
+    {
+        public static G2C_RoomStateMessage Create(bool autoReturn = true)
+        {
+            var g2C_RoomStateMessage = MessageObjectPool<G2C_RoomStateMessage>.Rent();
+            g2C_RoomStateMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_RoomStateMessage.SetIsPool(false);
+            }
+            
+            return g2C_RoomStateMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            RoomId = default;
+            RoomName = default;
+            MaxPlayerCount = default;
+            RoomState = default;
+            foreach (var __t in Players) __t.Dispose();
+            Players.Clear();
+            MessageObjectPool<G2C_RoomStateMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_RoomStateMessage; } 
+        [ProtoMember(1)]
+        public long RoomId { get; set; }
+        [ProtoMember(2)]
+        public string RoomName { get; set; }
+        [ProtoMember(3)]
+        public int MaxPlayerCount { get; set; }
+        [ProtoMember(4)]
+        public int RoomState { get; set; }
+        [ProtoMember(5)]
+        public List<RoomPlayerState> Players { get; set; } = new List<RoomPlayerState>();
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class RoomPlayerState : AMessage, IDisposable
+    {
+        public static RoomPlayerState Create(bool autoReturn = true)
+        {
+            var roomPlayerState = MessageObjectPool<RoomPlayerState>.Rent();
+            roomPlayerState.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                roomPlayerState.SetIsPool(false);
+            }
+            
+            return roomPlayerState;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            RoomPlayerId = default;
+            IsReady = default;
+            IsOwner = default;
+            CharacterId = default;
+            WeaponId = default;
+            IsLoadoutReady = default;
+            MessageObjectPool<RoomPlayerState>.Return(this);
+        }
+        [ProtoMember(1)]
+        public long RoomPlayerId { get; set; }
+        [ProtoMember(2)]
+        public bool IsReady { get; set; }
+        [ProtoMember(3)]
+        public bool IsOwner { get; set; }
+        [ProtoMember(4)]
+        public string CharacterId { get; set; }
+        [ProtoMember(5)]
+        public string WeaponId { get; set; }
+        [ProtoMember(6)]
+        public bool IsLoadoutReady { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_PlayerInputMessage : AMessage, IMessage
+    {
+        public static C2G_PlayerInputMessage Create(bool autoReturn = true)
+        {
+            var c2G_PlayerInputMessage = MessageObjectPool<C2G_PlayerInputMessage>.Rent();
+            c2G_PlayerInputMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_PlayerInputMessage.SetIsPool(false);
+            }
+            
+            return c2G_PlayerInputMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            MoveX = default;
+            MoveZ = default;
+            InputTick = default;
+            MessageObjectPool<C2G_PlayerInputMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_PlayerInputMessage; } 
+        [ProtoMember(1)]
+        public float MoveX { get; set; }
+        [ProtoMember(2)]
+        public float MoveZ { get; set; }
+        [ProtoMember(3)]
+        public long InputTick { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_PlayerSnapshotMessage : AMessage, IMessage
+    {
+        public static G2C_PlayerSnapshotMessage Create(bool autoReturn = true)
+        {
+            var g2C_PlayerSnapshotMessage = MessageObjectPool<G2C_PlayerSnapshotMessage>.Rent();
+            g2C_PlayerSnapshotMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_PlayerSnapshotMessage.SetIsPool(false);
+            }
+            
+            return g2C_PlayerSnapshotMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            RoomId = default;
+            ServerTick = default;
+            foreach (var __t in Players) __t.Dispose();
+            Players.Clear();
+            MessageObjectPool<G2C_PlayerSnapshotMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_PlayerSnapshotMessage; } 
+        [ProtoMember(1)]
+        public long RoomId { get; set; }
+        [ProtoMember(2)]
+        public long ServerTick { get; set; }
+        [ProtoMember(3)]
+        public List<PlayerPositionState> Players { get; set; } = new List<PlayerPositionState>();
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class PlayerPositionState : AMessage, IDisposable
+    {
+        public static PlayerPositionState Create(bool autoReturn = true)
+        {
+            var playerPositionState = MessageObjectPool<PlayerPositionState>.Rent();
+            playerPositionState.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                playerPositionState.SetIsPool(false);
+            }
+            
+            return playerPositionState;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            RoomPlayerId = default;
+            PositionX = default;
+            PositionY = default;
+            PositionZ = default;
+            LastProcessedInputTick = default;
+            MessageObjectPool<PlayerPositionState>.Return(this);
+        }
+        [ProtoMember(1)]
+        public long RoomPlayerId { get; set; }
+        [ProtoMember(2)]
+        public float PositionX { get; set; }
+        [ProtoMember(3)]
+        public float PositionY { get; set; }
+        [ProtoMember(4)]
+        public float PositionZ { get; set; }
+        [ProtoMember(5)]
+        public long LastProcessedInputTick { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_EnemySnapshotMessage : AMessage, IMessage
+    {
+        public static G2C_EnemySnapshotMessage Create(bool autoReturn = true)
+        {
+            var g2C_EnemySnapshotMessage = MessageObjectPool<G2C_EnemySnapshotMessage>.Rent();
+            g2C_EnemySnapshotMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_EnemySnapshotMessage.SetIsPool(false);
+            }
+            
+            return g2C_EnemySnapshotMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            RoomId = default;
+            ServerTick = default;
+            foreach (var __t in Enemies) __t.Dispose();
+            Enemies.Clear();
+            MessageObjectPool<G2C_EnemySnapshotMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_EnemySnapshotMessage; } 
+        [ProtoMember(1)]
+        public long RoomId { get; set; }
+        [ProtoMember(2)]
+        public long ServerTick { get; set; }
+        [ProtoMember(3)]
+        public List<EnemyState> Enemies { get; set; } = new List<EnemyState>();
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class EnemyState : AMessage, IDisposable
+    {
+        public static EnemyState Create(bool autoReturn = true)
+        {
+            var enemyState = MessageObjectPool<EnemyState>.Rent();
+            enemyState.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                enemyState.SetIsPool(false);
+            }
+            
+            return enemyState;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            EnemyId = default;
+            EnemyType = default;
+            PositionX = default;
+            PositionY = default;
+            PositionZ = default;
+            RotationY = default;
+            MaxHp = default;
+            CurrentHp = default;
+            MessageObjectPool<EnemyState>.Return(this);
+        }
+        [ProtoMember(1)]
+        public long EnemyId { get; set; }
+        [ProtoMember(2)]
+        public int EnemyType { get; set; }
+        [ProtoMember(3)]
+        public float PositionX { get; set; }
+        [ProtoMember(4)]
+        public float PositionY { get; set; }
+        [ProtoMember(5)]
+        public float PositionZ { get; set; }
+        [ProtoMember(6)]
+        public float RotationY { get; set; }
+        [ProtoMember(7)]
+        public int MaxHp { get; set; }
+        [ProtoMember(8)]
+        public int CurrentHp { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class C2G_EnemyHitMessage : AMessage, IMessage
+    {
+        public static C2G_EnemyHitMessage Create(bool autoReturn = true)
+        {
+            var c2G_EnemyHitMessage = MessageObjectPool<C2G_EnemyHitMessage>.Rent();
+            c2G_EnemyHitMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                c2G_EnemyHitMessage.SetIsPool(false);
+            }
+            
+            return c2G_EnemyHitMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            EnemyId = default;
+            MessageObjectPool<C2G_EnemyHitMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.C2G_EnemyHitMessage; } 
+        [ProtoMember(1)]
+        public long EnemyId { get; set; }
+    }
+}

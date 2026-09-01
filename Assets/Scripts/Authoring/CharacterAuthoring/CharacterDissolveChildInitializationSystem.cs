@@ -9,6 +9,13 @@ public partial struct CharacterDissolveChildInitializationSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        // 退出 GameScene 时不再为即将销毁的玩家子实体记录新的 ECB 命令。
+        // 退出开始前已经记录的命令会在等待期间正常播放，之后再安全销毁玩家。
+        if (PlayerSpawnSystem.RuntimeCleanupRequested)
+        {
+            return;
+        }
+
         var ecbSystem = SystemAPI.GetSingleton<BeginInitializationEntityCommandBufferSystem.Singleton>();
         var ecb = ecbSystem.CreateCommandBuffer(state.WorldUnmanaged);
 

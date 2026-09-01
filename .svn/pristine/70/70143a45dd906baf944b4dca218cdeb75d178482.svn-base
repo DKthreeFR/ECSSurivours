@@ -1,0 +1,33 @@
+using System;
+using Fantasy.Async;
+using Fantasy.Network;
+using Fantasy.Network.Interface;
+
+namespace Fantasy;
+
+public sealed class C2G_SendChatRequestHandler : MessageRPC<C2G_SendChatRequest, G2C_SendChatResponse>
+{
+    protected override async FTask Run(Session session, C2G_SendChatRequest request,
+        G2C_SendChatResponse response, Action reply)
+    {
+        var owner = await FriendService.Current(session.Scene, session);
+        var target = await AccountRepository.FindById(session.Scene, request.ToAccountId);
+        var content = request.Content?.Trim() ?? string.Empty;
+        if (owner == null || target == null || !FriendService.IsFriend(owner, target.Id))
+        { response.ErrorCode = FriendErrorCode.NotFriend; return; }
+        if (content.Length == 0 || content.Length > 300)
+        { response.ErrorCode = FriendErrorCode.ChatEmpty; return; }
+        if (!OnlineAccountRegistry.TryGetSession(target.Id, out var targetSession))
+        { response.ErrorCode = FriendErrorCode.TargetOffline; return; }
+
+        var message = G2C_ChatMessage.Create();
+        message.FromAccountId = owner.Id; message.FromUserName = owner.UserName;
+        message.ToAccountId = target.Id; message.Content = content;
+        message.SentAtUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        session.Send(message);
+        if (targetSession.Id != session.Id) targetSession.Send(message);
+        message.Dispose();
+        response.ToAccountId = target.Id;
+        await FTask.CompletedTask;
+    }
+}

@@ -1,0 +1,178 @@
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Scenes;
+using UnityEngine;
+using UnityEngine.AI;
+
+/// <summary>
+/// 把当前场景中已经烘焙好的 Unity NavMesh 采样成二维网格。
+///
+/// 这一步只是建立 A* 可以使用的地图数据，不会移动任何敌人。
+/// 后续服务端也可以使用同样的网格格式，而不需要读取 Unity NavMesh。
+/// </summary>
+[UpdateInGroup(typeof(SceneSystemGroup), OrderLast = true)]
+public partial struct SinglePlayerAStarGridSystem : ISystem
+{
+    private const float CellSize = 1f;
+    // 采样半径小于一个格子，避免障碍物内部因为“离边缘较近”被误判成可走。
+    private const float SampleDistance = CellSize * 0.45f;
+    // 当前地图烘焙范围约为 501 x 501，512 可以覆盖它，同时避免误把异常超大地图直接采样。
+    private const int MaxGridSide = 512;
+
+    private Entity stateEntity;
+    private BlobAssetReference<SinglePlayerAStarGridBlob> gridBlob;
+    private bool hasBuilt;
+    private bool loggedNetworkSkip;
+    private bool loggedWaitingForNavMesh;
+    private bool loggedGridTooLarge;
+
+    public void OnCreate(ref SystemState state)
+    {
+        stateEntity = Entity.Null;
+        hasBuilt = false;
+        loggedNetworkSkip = false;
+        loggedWaitingForNavMesh = false;
+        loggedGridTooLarge = false;
+        Debug.Log("[SinglePlayerAStar] 系统已创建，等待 NavMesh 数据。");
+    }
+
+    public void OnUpdate(ref SystemState state)
+    {
+        // 联机对局由服务端决定敌人位置，不运行单机导航网格构建。
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var identity) && identity.IsValid)
+        {
+            if (!loggedNetworkSkip)
+            {
+                loggedNetworkSkip = true;
+                Debug.Log("[SinglePlayerAStar] 检测到有效联机身份，跳过单机导航网格。");
+            }
+            return;
+        }
+
+        if (hasBuilt)
+        {
+            return;
+        }
+
+        var triangulation = NavMesh.CalculateTriangulation();
+        if (triangulation.vertices == null || triangulation.vertices.Length == 0)
+        {
+            // SubScene 或 NavMeshData 还没有加载完成，下一帧继续等待。
+            if (!loggedWaitingForNavMesh)
+            {
+                loggedWaitingForNavMesh = true;
+                Debug.Log("[SinglePlayerAStar] 当前没有可用 NavMesh，等待 SubScene 加载或重新 Bake。");
+            }
+            return;
+        }
+
+        if (!TryGetBounds(triangulation.vertices, out var min, out var max))
+        {
+            Debug.LogWarning("[SinglePlayerAStar] NavMesh 顶点范围无效，暂时无法创建网格。");
+            return;
+        }
+
+        var origin = new float3(
+            math.floor(min.x / CellSize) * CellSize,
+            min.y,
+            math.floor(min.z / CellSize) * CellSize);
+        var width = math.max(1, (int)math.ceil((max.x - origin.x) / CellSize) + 1);
+        var height = math.max(1, (int)math.ceil((max.z - origin.z) / CellSize) + 1);
+
+        if (width > MaxGridSide || height > MaxGridSide)
+        {
+            // 当前帧不创建网格；只打印一次，避免每帧重复刷屏。
+            if (!loggedGridTooLarge)
+            {
+                loggedGridTooLarge = true;
+                Debug.LogError($"[SinglePlayerAStar] 网格过大: {width}x{height}，" +
+                               $"请增大 CellSize 或缩小地图（当前上限 {MaxGridSide}）。");
+            }
+            return;
+        }
+
+        // NativeArray 是可变结构体，不能使用 readonly 的 using var 声明，
+        // 否则给 walkable[index] 赋值会触发 CS1654。
+        var walkable = new NativeArray<byte>(width * height, Allocator.Temp);
+        var walkableCount = 0;
+        var sampleY = (min.y + max.y) * 0.5f;
+
+        for (var z = 0; z < height; z++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var world = new Vector3(
+                    origin.x + (x + 0.5f) * CellSize,
+                    sampleY,
+                    origin.z + (z + 0.5f) * CellSize);
+                var index = z * width + x;
+                if (NavMesh.SamplePosition(world, out _, SampleDistance, NavMesh.AllAreas))
+                {
+                    walkable[index] = 1;
+                    walkableCount++;
+                }
+            }
+        }
+
+        // 把网格复制到 BlobAsset，供后续 A* 系统和调试系统只读访问。
+        using (var builder = new BlobBuilder(Allocator.Temp))
+        {
+            ref var root = ref builder.ConstructRoot<SinglePlayerAStarGridBlob>();
+            var blobWalkable = builder.Allocate(ref root.Walkable, walkable.Length);
+            for (var index = 0; index < walkable.Length; index++)
+            {
+                blobWalkable[index] = walkable[index];
+            }
+
+            gridBlob = builder.CreateBlobAssetReference<SinglePlayerAStarGridBlob>(Allocator.Persistent);
+        }
+
+        walkable.Dispose();
+
+        stateEntity = state.EntityManager.CreateEntity(
+            ComponentType.ReadWrite<SinglePlayerAStarGridState>());
+        state.EntityManager.SetComponentData(stateEntity, new SinglePlayerAStarGridState
+        {
+            CellSize = CellSize,
+            Origin = origin,
+            Width = width,
+            Height = height,
+            IsReady = true,
+            Data = gridBlob
+        });
+
+        hasBuilt = true;
+        Debug.Log($"[SinglePlayerAStar] 网格已生成: Size={width}x{height}, " +
+                  $"Walkable={walkableCount}/{width * height}, CellSize={CellSize:0.##}");
+    }
+
+    public void OnDestroy(ref SystemState state)
+    {
+        if (gridBlob.IsCreated)
+        {
+            gridBlob.Dispose();
+        }
+
+        if (stateEntity != Entity.Null && state.EntityManager.Exists(stateEntity))
+        {
+            state.EntityManager.DestroyEntity(stateEntity);
+        }
+    }
+
+    private static bool TryGetBounds(Vector3[] vertices, out float3 min, out float3 max)
+    {
+        min = new float3(float.MaxValue);
+        max = new float3(float.MinValue);
+
+        foreach (var vertex in vertices)
+        {
+            min = math.min(min, (float3)vertex);
+            max = math.max(max, (float3)vertex);
+        }
+
+        return math.all(min <= max) &&
+               math.all(math.isfinite(min)) &&
+               math.all(math.isfinite(max));
+    }
+}

@@ -17,6 +17,13 @@ public partial struct PlayerShopSystem : ISystem
 
     public void OnUpdate(ref SystemState state)
     {
+      // 商店联机协议尚未接入；联机阶段由服务端属性结算先暂停在本波，避免本地商店提前修改 ECS。
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var networkIdentity) &&
+            networkIdentity.IsValid)
+        {
+            return;
+        }
+
       //先找到玩家和波次实体
         if (!SystemAPI.TryGetSingletonEntity<PlayerTag>(out var playerEntity) ||
             !SystemAPI.TryGetSingletonEntity<EnemyWaveData>(out var waveEntity))

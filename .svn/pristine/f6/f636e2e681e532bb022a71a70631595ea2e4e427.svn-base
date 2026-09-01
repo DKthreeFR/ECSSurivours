@@ -1,0 +1,6 @@
+2026-08-31 12:00:04.6133 [WARN]  [Combat] Hit rejected: RoomId=901241901701922816, RoomPlayerId=901241970421399552, EnemyId=901242176579829760, WeaponId=StraightBulletWeapon, Range=7.0, reason=Out of range
+2026-08-31 12:00:12.2476 [WARN]  [Combat] Hit rejected: RoomId=901241901701922816, RoomPlayerId=901241970421399552, EnemyId=901242296838914050, WeaponId=StraightBulletWeapon, Range=7.0, reason=Out of range
+2026-08-31 12:03:22.9290 [WARN]  [Room] Start rejected: SessionId=901244890999160832, ErrorCode=10012
+2026-08-31 12:03:47.5982 [WARN]  [Combat] Hit ignored: RoomId=901245526654320640, EnemyId=901245887431573504, reason=Target not found
+2026-08-31 12:04:11.2979 [WARN]  [Combat] Hit rejected: RoomId=901245526654320640, RoomPlayerId=901245543834189824, EnemyId=901246437187387392, WeaponId=StraightBulletWeapon, Range=7.0, reason=Out of range
+2026-08-31 12:04:14.2265 [WARN]  [Combat] Hit rejected: RoomId=901245526654320640, RoomPlayerId=901245526654320641, EnemyId=901246540266602498, WeaponId=StraightBulletWeapon, Range=7.0, reason=Out of range

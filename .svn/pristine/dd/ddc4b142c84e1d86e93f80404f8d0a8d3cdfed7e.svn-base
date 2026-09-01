@@ -1,0 +1,85 @@
+2026-08-28 15:35:23.5284 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-28 15:35:23.5968 [INFO]  Current inner network protocol:TCP
+2026-08-28 15:35:23.5968 [INFO]  Max Message Size(byte):1048560
+2026-08-28 15:35:23.5968 [INFO]  Current session idle timeout:10000
+2026-08-28 15:35:23.5968 [INFO]  Session-check interval:5000 
+2026-08-28 15:35:23.6295 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-28 15:35:24.8139 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-28 15:35:25.1359 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-28 15:35:25.1442 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-28 15:35:33.9458 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-28 15:35:49.2830 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-28 15:42:31.3442 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-28 15:42:31.4434 [INFO]  Current inner network protocol:TCP
+2026-08-28 15:42:31.4434 [INFO]  Max Message Size(byte):1048560
+2026-08-28 15:42:31.4434 [INFO]  Current session idle timeout:10000
+2026-08-28 15:42:31.4434 [INFO]  Session-check interval:5000 
+2026-08-28 15:42:31.4741 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-28 15:42:32.3279 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-28 15:42:32.6681 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-28 15:42:32.6764 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-28 15:42:37.1138 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-28 15:43:08.2925 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-28 15:44:06.5037 [INFO]  [Room] Created: RoomId=897020172188254208, OwnerRoomPlayerId=897020172188254209, Name=我爱土豆, MaxPlayers=2
+2026-08-28 15:44:13.5171 [INFO]  [Room] Joined: RoomId=897020172188254208, RoomPlayerId=897020292447338496, CurrentPlayers=2/2
+2026-08-28 15:44:15.9031 [INFO]  [Room] Ready updated: RoomId=897020172188254208, RoomPlayerId=897020292447338496, IsReady=True, ReadyPlayers=1
+2026-08-28 15:44:21.7065 [INFO]  [Room] Entered character selection: RoomId=897020172188254208, Players=2
+2026-08-28 15:44:52.2396 [INFO]  [Room] Member disconnected: RoomId=897020172188254208, RoomPlayerId=897020292447338496, RemainingPlayers=1
+2026-08-28 15:44:53.4266 [INFO]  [Room] Removed empty room after disconnect: RoomId=897020172188254208, RoomPlayerId=897020172188254209
+2026-08-28 15:49:00.3072 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-28 15:49:00.4033 [INFO]  Current inner network protocol:TCP
+2026-08-28 15:49:00.4047 [INFO]  Max Message Size(byte):1048560
+2026-08-28 15:49:00.4047 [INFO]  Current session idle timeout:10000
+2026-08-28 15:49:00.4047 [INFO]  Session-check interval:5000 
+2026-08-28 15:49:00.4240 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-28 15:49:01.1039 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-28 15:49:01.2816 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-28 15:49:01.2816 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-28 15:49:48.2053 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-28 15:50:11.1356 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-28 15:50:37.5393 [INFO]  [Room] Created: RoomId=897026889517105152, OwnerRoomPlayerId=897026889517105153, Name=123, MaxPlayers=2
+2026-08-28 15:50:42.3020 [INFO]  [Room] Member left: RoomId=897026889517105152, RoomPlayerId=897026889517105153, RemainingPlayers=0
+2026-08-28 15:51:21.6415 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-28 15:53:13.8349 [INFO]  [Room] Created: RoomId=897029569576697856, OwnerRoomPlayerId=897029569576697857, Name=123, MaxPlayers=2
+2026-08-28 15:53:36.8380 [INFO]  [Room] Removed empty room after disconnect: RoomId=897029569576697856, RoomPlayerId=897029569576697857
+2026-08-28 15:53:39.6059 [INFO]  [Room] Created: RoomId=897030016253296640, OwnerRoomPlayerId=897030016253296641, Name=123, MaxPlayers=2
+2026-08-28 15:53:53.5605 [INFO]  [Room] Removed empty room after disconnect: RoomId=897030016253296640, RoomPlayerId=897030016253296641

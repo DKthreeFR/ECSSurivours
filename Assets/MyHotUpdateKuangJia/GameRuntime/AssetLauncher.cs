@@ -29,6 +29,9 @@ public class AssetLauncher : MonoBehaviour
   // 启动流程失败后置为 true，避免 UI 无限等待一个永远不会就绪的资源系统。
   public static bool IsFailed { get; private set; }
   private static bool launchStarted;
+  // 只有真正启动资源系统的 AssetLauncher 才拥有退出清理责任。
+  // 这样场景中误放的重复启动器被销毁时，不会提前关闭全局 YooAsset。
+  private bool ownsRuntime;
 
 
   //热更新代码相关
@@ -59,6 +62,7 @@ public class AssetLauncher : MonoBehaviour
     }
 
     launchStarted = true;
+    ownsRuntime = true;
     IsReady = false;
     IsFailed = false;
     YooAssetManager.hostServerIP = hostServerIP + ":" + hostServerPort;
@@ -66,6 +70,19 @@ public class AssetLauncher : MonoBehaviour
     YooAssetManager.appVersion = Application.version;
     Launcher(playMode).Forget();
     DontDestroyOnLoad(gameObject);
+  }
+
+  /// <summary>
+  /// PlayMode 结束或启动器被销毁时，等待 YooAsset 完成异步资源释放。
+  /// </summary>
+  private void OnDestroy()
+  {
+    if (!ownsRuntime)
+    {
+      return;
+    }
+
+    YooAssetManager.ShutdownAsync().Forget();
   }
   public async UniTaskVoid Launcher(EPlayMode playMode)
   {

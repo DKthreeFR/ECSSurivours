@@ -18,6 +18,15 @@ public partial struct EnemyWaveSystem : ISystem
 
     public void OnUpdate(ref SystemState state)
     {
+        // 联机对局中敌人由服务端生成并通过 Enemy 快照广播。
+        // NetworkPlayerIdentity 只有在服务端确认创建/加入房间后才有效；
+        // 因此没有网络身份时仍然保留原有单机波次生成逻辑。
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var networkIdentity) &&
+            networkIdentity.IsValid)
+        {
+            return;
+        }
+
         var waveEntity = SystemAPI.GetSingletonEntity<EnemyWaveData>();
         var waveData = SystemAPI.GetComponent<EnemyWaveData>(waveEntity);
         var waveState = SystemAPI.GetComponentRW<EnemyWaveState>(waveEntity);
@@ -267,6 +276,38 @@ public partial struct EnemyWaveSystem : ISystem
         var spawnAngle = random.NextFloat(0f, math.TAU);
         currentState.Random = random;
         var spawnOffset = new float3(math.cos(spawnAngle), 0f, math.sin(spawnAngle)) * currentWave.SpawnDistance;
+        var spawnPoint = playerPosition + spawnOffset;
+
+        // 随机点可能落在障碍物或地图外；网格已准备好时投影到最近可走格。
+        if (SystemAPI.TryGetSingleton<SinglePlayerAStarGridState>(out var grid) &&
+            grid.IsReady && grid.Data.IsCreated)
+        {
+            var sourceCell = SinglePlayerAStarGridUtility.WorldToCell(grid, spawnPoint);
+            if (SinglePlayerAStarGridUtility.TryFindNearestWalkable(grid, sourceCell, 8,
+                    out var spawnCell))
+            {
+                spawnPoint = SinglePlayerAStarGridUtility.CellToWorld(grid, spawnCell);
+            }
+            else
+            {
+                // 随机点附近完全不可走时，使用玩家所在的可走格作为最后兜底。
+                var playerCell = SinglePlayerAStarGridUtility.WorldToCell(grid, playerPosition);
+                if (SinglePlayerAStarGridUtility.TryFindNearestWalkable(grid, playerCell, 8,
+                        out var fallbackCell))
+                {
+                    spawnPoint = SinglePlayerAStarGridUtility.CellToWorld(grid, fallbackCell);
+                    Debug.LogWarning($"第 {currentState.CurrentWaveNumber} 波生成点已回退到玩家附近可走格。 ");
+                }
+                else
+                {
+                    Debug.LogError($"第 {currentState.CurrentWaveNumber} 波找不到任何可走生成点，跳过本次生成。 ");
+                    currentState.SpawnTimer = 0.5f;
+                    waveState.ValueRW = currentState;
+                    return;
+                }
+            }
+        }
+
         if (!state.EntityManager.HasComponent<LocalTransform>(enemyPrefab))
         {
             Debug.LogWarning($"第 {currentState.CurrentWaveNumber} 波敌人预制体缺少 LocalTransform。");
@@ -277,7 +318,7 @@ public partial struct EnemyWaveSystem : ISystem
 
         var newEnemy = ecb.Instantiate(enemyPrefab);
         var enemyTransform = SystemAPI.GetComponent<LocalTransform>(enemyPrefab);
-        enemyTransform.Position = playerPosition + spawnOffset;
+        enemyTransform.Position = spawnPoint;
         ecb.SetComponent(newEnemy, enemyTransform);
 
         if (spawningBoss)

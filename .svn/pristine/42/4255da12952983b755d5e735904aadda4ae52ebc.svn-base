@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Main</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>false</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Entity\Entity.csproj" />
+    <ProjectReference Include="..\Hotfix\Hotfix.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NLog" Version="*" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="NLog.config">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <!--
+      Fantasy 在 Main 进程的输出目录读取 Fantasy.config。
+      因此构建 Main 时，必须把 Entity 中维护的权威配置复制并命名为 Fantasy.config，
+      否则 Main/bin 下残留的旧文件会继续生效。
+    -->
+    <None Include="..\Entity\Fantasy.config" Link="Fantasy.config">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Unity 编辑器导出的权威导航网格，随 Main 一起复制到服务端运行目录。 -->
+    <None Include="..\Hotfix\Navigation\NavigationGrid.json" Link="NavigationGrid.json"
+          Condition="Exists('..\Hotfix\Navigation\NavigationGrid.json')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

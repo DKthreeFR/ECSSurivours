@@ -1,0 +1,126 @@
+#if FANTASY_UNITY
+using Unity.Entities;
+using UnityEngine;
+
+/// <summary>
+/// 将 Fantasy 网络管理器的主线程状态复制为 Unity ECS 单例数据。
+/// Session 只留在 FantasyNetworkManager 中，Burst Job 永远不接触它。
+/// </summary>
+public sealed class FantasyNetworkEcsBridge : MonoBehaviour
+{
+    [SerializeField] private FantasyNetworkManager connectionTest;
+
+    private World world;
+    private Entity connectionStateEntity;
+    private NetworkConnectionStatus lastPublishedStatus;
+    private bool hasPublishedState;
+
+    /// <summary>
+    /// 在 Unity 生命周期开始时获取同一对象上的连接脚本。
+    /// Bridge 只依赖它公开的状态属性，不取得或保存其中的 Session。
+    /// </summary>
+    private void Awake()
+    {
+        connectionTest ??= FantasyNetworkManager.Instance;
+        connectionTest ??= GetComponent<FantasyNetworkManager>();
+    }
+
+    /// <summary>
+    /// 每个渲染帧在主线程把网络层的最新状态复制到 ECS 单例。
+    /// 这里允许使用 EntityManager 做结构变化；Burst Job 不会执行此方法。
+    /// </summary>
+    private void Update()
+    {
+        if (!TryGetEntityManager(out var entityManager))
+        {
+            return;
+        }
+
+        if (connectionStateEntity == Entity.Null || !entityManager.Exists(connectionStateEntity))
+        {
+            connectionStateEntity = entityManager.CreateEntity();
+            entityManager.AddComponentData(connectionStateEntity, new NetworkConnectionState());
+        }
+
+        //获取现在的链接状态
+        var status = GetConnectionStatus();
+        //写入实体
+        entityManager.SetComponentData(
+            connectionStateEntity,
+            new NetworkConnectionState
+            {
+                Status = status,
+                RemotePort = connectionTest != null ? connectionTest.RemotePort : 0
+            });
+
+        if (!hasPublishedState || lastPublishedStatus != status)
+        {
+            hasPublishedState = true;
+            lastPublishedStatus = status;
+            Debug.Log($"[FantasyNetEcs] ECS 连接状态已更新: {status}");
+        }
+    }
+
+    /// <summary>
+    /// 将连接脚本的两个布尔状态转换为 ECS 使用的三态枚举。
+    /// 连接成功优先级最高，避免回调切换帧把已连接状态误写为 Connecting。
+    /// </summary>
+    private NetworkConnectionStatus GetConnectionStatus()
+    {
+        if (connectionTest == null || !connectionTest.enabled)
+        {
+            return NetworkConnectionStatus.Disconnected;
+        }
+
+        if (connectionTest.IsConnected)
+        {
+            return NetworkConnectionStatus.Connected;
+        }
+
+        return connectionTest.IsConnecting
+            ? NetworkConnectionStatus.Connecting
+            : NetworkConnectionStatus.Disconnected;
+    }
+
+    /// <summary>
+    /// 获取当前默认 ECS World 的 EntityManager。
+    /// Play Mode 切换时 World 可能已释放或被重建，因此先重置旧实体引用再继续写入。
+    /// </summary>
+    private bool TryGetEntityManager(out EntityManager entityManager)
+    {
+        if (world == null || !world.IsCreated)
+        {
+            world = World.DefaultGameObjectInjectionWorld;
+            connectionStateEntity = Entity.Null;
+            hasPublishedState = false;
+        }
+
+        if (world == null || !world.IsCreated)
+        {
+            entityManager = default;
+            return false;
+        }
+
+        entityManager = world.EntityManager;
+        return true;
+    }
+
+    /// <summary>
+    /// 场景对象销毁时清理本 Bridge 创建的 ECS 状态实体。
+    /// 先检查 World 是否仍有效，避免 Unity 先释放 ECS World 后的重复销毁异常。
+    /// </summary>
+    private void OnDestroy()
+    {
+        // 这个实体由本 Bridge 创建；场景退出时清理，避免测试状态泄漏到后续场景。
+        if (world != null && world.IsCreated &&
+            connectionStateEntity != Entity.Null &&
+            world.EntityManager.Exists(connectionStateEntity))
+        {
+            world.EntityManager.DestroyEntity(connectionStateEntity);
+        }
+
+        connectionStateEntity = Entity.Null;
+        hasPublishedState = false;
+    }
+}
+#endif

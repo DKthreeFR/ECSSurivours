@@ -14,8 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   CardId: "\u589E\u52A0\u6700\u5927\u751F\u547D\u503C1"
   DisplayName: "\u589E\u52A0\u6700\u5927\u751F\u547D\u503C(\u4E00\u7EA7)"
-  Description: "\u9009\u62E9\u540E\u6700\u5927\u751F\u547D\u503C\u52A010"
+  Icon: {fileID: 21300000, guid: 4be2ef702724e7a4f9e562b91196b50f, type: 3}
   EffectType: 0
+  Price: 1
+  Description: "\u9009\u62E9\u540E\u6700\u5927\u751F\u547D\u503C\u52A010"
   AttributeType: 3
   AttributeValue: 10
-  WeaponId: 
+  ItemDescription: 
+  ItemEffects: []
+  WeaponDefinition: {fileID: 0}
+  WeaponUpgradeDefinition: {fileID: 0}
+  WeaponBaseDescription: 
+  WeaponUpgradeDescription: 

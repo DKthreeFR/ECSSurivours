@@ -1,0 +1,96 @@
+2026-08-21 16:04:26.7067 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-21 16:04:26.7383 [INFO]  Current inner network protocol:TCP
+2026-08-21 16:04:26.7383 [INFO]  Max Message Size(byte):1048560
+2026-08-21 16:04:26.7383 [INFO]  Current session idle timeout:8000
+2026-08-21 16:04:26.7383 [INFO]  Session-check interval:5000 
+2026-08-21 16:04:26.7547 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-21 16:04:27.1225 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-21 16:04:27.2978 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-21 16:04:27.2978 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-21 16:05:24.9520 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-21 16:06:37.5090 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-21 16:06:37.5438 [INFO]  Current inner network protocol:TCP
+2026-08-21 16:06:37.5438 [INFO]  Max Message Size(byte):1048560
+2026-08-21 16:06:37.5438 [INFO]  Current session idle timeout:8000
+2026-08-21 16:06:37.5438 [INFO]  Session-check interval:5000 
+2026-08-21 16:06:37.5641 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-21 16:06:37.9678 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-21 16:06:38.1423 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-21 16:06:38.1423 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-21 16:10:56.8803 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-21 16:17:16.4139 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-21 16:17:16.4470 [INFO]  Current inner network protocol:TCP
+2026-08-21 16:17:16.4470 [INFO]  Max Message Size(byte):1048560
+2026-08-21 16:17:16.4470 [INFO]  Current session idle timeout:8000
+2026-08-21 16:17:16.4470 [INFO]  Session-check interval:5000 
+2026-08-21 16:17:16.4727 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-21 16:17:16.8623 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-21 16:17:17.0348 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-21 16:17:17.0348 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-21 16:18:52.5519 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-21 16:19:37.6089 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-21 16:29:00.2375 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-21 16:29:00.2749 [INFO]  Current inner network protocol:TCP
+2026-08-21 16:29:00.2749 [INFO]  Max Message Size(byte):1048560
+2026-08-21 16:29:00.2749 [INFO]  Current session idle timeout:8000
+2026-08-21 16:29:00.2749 [INFO]  Session-check interval:5000 
+2026-08-21 16:29:00.2997 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-21 16:29:00.6818 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-21 16:29:00.8481 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-21 16:29:00.8481 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-21 16:29:23.7497 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-21 16:30:28.6996 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-21 16:33:14.5679 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-21 16:39:59.3144 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test

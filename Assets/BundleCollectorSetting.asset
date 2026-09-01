@@ -54,6 +54,30 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: 
         UserData: 
+      - CollectPath: Assets/Prefabs/LobbySingleRoom
+        CollectorGUID: fe1353390b7ccd74e8b68dd00088be02
+        CollectorType: 0
+        AddressRuleName: AddressByFileName
+        PackRuleName: PackDirectory
+        FilterRuleName: CollectAll
+        AssetTags: 
+        UserData: 
+      - CollectPath: Assets/Prefabs/FriendsPrefab
+        CollectorGUID: c8b51b9ebc2e10a4999ae40efa96902b
+        CollectorType: 0
+        AddressRuleName: AddressByFileName
+        PackRuleName: PackDirectory
+        FilterRuleName: CollectAll
+        AssetTags: 
+        UserData: 
+      - CollectPath: Assets/Prefabs/ChatLine
+        CollectorGUID: 6d7c1b5a8e3f4d2c9b0a1e6f5c4d3b2a
+        CollectorType: 0
+        AddressRuleName: AddressByFileName
+        PackRuleName: PackDirectory
+        FilterRuleName: CollectAll
+        AssetTags: 
+        UserData: 
   - PackageName: DefaultPackage
     PackageDesc: 
     EnableAddressable: 1
@@ -90,8 +114,30 @@ MonoBehaviour:
       AssetTags: 
       ActiveRuleName: EnableGroup
       Collectors:
-      - CollectPath: Assets/Scenes/GameScene.unity
-        CollectorGUID: 2edbc931b9a1abe4ab5c0ec346f33c3b
+      - CollectPath: Assets/Scenes
+        CollectorGUID: 9c53962885c2c4f449125a979d6ad240
+        CollectorType: 0
+        AddressRuleName: AddressByFileName
+        PackRuleName: PackDirectory
+        FilterRuleName: CollectAll
+        AssetTags: 
+        UserData: 
+  - PackageName: Character
+    PackageDesc: "\u53EF\u70ED\u66F4\u65B0\u7684\u73A9\u5BB6\u89D2\u8272\u5916\u89C2"
+    EnableAddressable: 1
+    SupportExtensionless: 1
+    LocationToLower: 0
+    IncludeAssetGUID: 0
+    AutoCollectShaders: 1
+    IgnoreRuleName: NormalIgnoreRule
+    Groups:
+    - GroupName: CharacterVisual
+      GroupDesc: 
+      AssetTags: 
+      ActiveRuleName: EnableGroup
+      Collectors:
+      - CollectPath: Assets/Prefabs/CharacterVisual
+        CollectorGUID: 7a1e5b2c9f064d9b8e3a1f6c5d4b2a70
         CollectorType: 0
         AddressRuleName: AddressByFileName
         PackRuleName: PackDirectory

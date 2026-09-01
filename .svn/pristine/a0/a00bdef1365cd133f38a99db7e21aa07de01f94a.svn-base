@@ -1,0 +1,22 @@
+using Fantasy.Entitas;
+using Fantasy.Network;
+
+namespace Fantasy;
+
+/// <summary>
+/// 服务器对一个房间成员的权威记录。
+/// 本实体的 Id 由 Fantasy 生成，作为本次服务端运行期间的临时 PlayerId 使用。
+/// </summary>
+public sealed class RoomPlayer : Entity
+{
+    /// <summary>
+    /// 当前成员所绑定的网络连接。
+    /// 后续输入、准备和离开操作都必须从收到消息的 Session 反查成员，不能让客户端自行指定要操作哪位玩家。
+    /// </summary>
+    public EntityReference<Session> Session;
+
+    /// <summary>
+    /// 成员是否已准备。创建房间时默认未准备，准备协议在下一阶段写入此字段。
+    /// </summary>
+    public bool IsReady;
+}

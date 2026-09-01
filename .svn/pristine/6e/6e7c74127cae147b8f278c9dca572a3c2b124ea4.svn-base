@@ -1,0 +1,4 @@
+2026-08-26 11:56:10.2530 [WARN]  [Combat] Hit rejected: RoomId=893815490930278400, RoomPlayerId=893815490930278401, EnemyId=893815920427008000, WeaponId=AreaBulletWeapon, Range=3.0, reason=Out of range
+2026-08-26 11:56:11.2453 [WARN]  [Combat] Hit rejected: RoomId=893815490930278400, RoomPlayerId=893815490930278401, EnemyId=893815920427008000, WeaponId=AreaBulletWeapon, Range=3.0, reason=Out of range
+2026-08-26 11:56:17.2696 [WARN]  [Combat] Hit rejected: RoomId=893815490930278400, RoomPlayerId=893815490930278401, EnemyId=893815920427008000, WeaponId=AreaBulletWeapon, Range=3.0, reason=Out of range
+2026-08-26 11:56:18.2685 [WARN]  [Combat] Hit rejected: RoomId=893815490930278400, RoomPlayerId=893815490930278401, EnemyId=893815920427008000, WeaponId=AreaBulletWeapon, Range=3.0, reason=Out of range

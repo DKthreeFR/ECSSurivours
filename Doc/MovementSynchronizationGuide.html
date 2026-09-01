@@ -1,0 +1,3161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECS Survivors V1 移动同步全流程学习手册</title>
+<style>
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-alt: #eef3f5;
+  --ink: #1e2933;
+  --muted: #5d6b75;
+  --line: #d4dde2;
+  --cyan: #087f8c;
+  --cyan-soft: #dff3f5;
+  --orange: #b85c00;
+  --orange-soft: #fff0dc;
+  --green: #227447;
+  --green-soft: #e3f5e9;
+  --red: #a63d40;
+  --red-soft: #fbe7e7;
+  --purple: #6941a5;
+  --purple-soft: #eee8fa;
+  --code: #17212b;
+  --code-ink: #e6edf3;
+  --shadow: 0 8px 26px rgba(30, 48, 60, .08);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  line-height: 1.7;
+}
+.page { max-width: 1180px; margin: 0 auto; padding: 28px 22px 70px; }
+.hero {
+  background: linear-gradient(120deg, #123d4a, #176b72 58%, #b85c00);
+  color: #fff;
+  border-radius: 12px;
+  padding: 34px 36px;
+  box-shadow: var(--shadow);
+}
+.hero h1 { margin: 0 0 12px; font-size: clamp(26px, 4vw, 44px); line-height: 1.2; }
+.hero p { max-width: 850px; margin: 8px 0; color: #eaf8f8; }
+.hero .meta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+.meta span { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); padding: 4px 10px; border-radius: 999px; }
+h2 { margin: 42px 0 14px; font-size: 26px; }
+h3 { margin: 26px 0 10px; font-size: 20px; }
+h4 { margin: 18px 0 6px; }
+p { margin: 8px 0 13px; }
+.muted { color: var(--muted); }
+.note, .warning, .good {
+  border-left: 4px solid var(--cyan);
+  background: var(--cyan-soft);
+  padding: 14px 17px;
+  margin: 14px 0;
+  border-radius: 0 8px 8px 0;
+}
+.warning { border-color: var(--orange); background: var(--orange-soft); }
+.good { border-color: var(--green); background: var(--green-soft); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 4px 16px rgba(30,48,60,.04);
+}
+.flow { display: grid; gap: 8px; margin: 18px 0; }
+.flow-row { display: grid; grid-template-columns: 126px 1fr 126px; gap: 10px; align-items: center; }
+.flow-lane { font-weight: 600; font-size: 14px; text-align: center; padding: 10px 7px; border-radius: 7px; }
+.lane-client { background: var(--cyan-soft); color: var(--cyan); }
+.lane-network { background: var(--purple-soft); color: var(--purple); }
+.lane-server { background: var(--orange-soft); color: var(--orange); }
+.lane-ecs { background: var(--green-soft); color: var(--green); }
+.flow-box { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 7px; padding: 10px 13px; }
+.arrow { text-align: center; color: var(--muted); font-size: 20px; }
+.timeline { display: grid; gap: 12px; margin-top: 16px; }
+.step {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.step.active { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(8,127,140,.12); }
+.step-number {
+  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--cyan); color: #fff; font-weight: 700;
+}
+.step h3 { margin-top: 0; }
+.step-path { color: var(--muted); font-size: 13px; margin-bottom: 7px; }
+.step-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
+button {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 8px 13px; border-radius: 6px; cursor: pointer; font: inherit;
+}
+button:hover, button:focus-visible { border-color: var(--cyan); outline: 2px solid rgba(8,127,140,.2); }
+button.primary { background: var(--cyan); border-color: var(--cyan); color: #fff; }
+.sim {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start;
+}
+.sim-track { position: relative; height: 116px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.sim-track .axis { position: absolute; left: 8%; right: 8%; top: 58px; border-top: 2px solid var(--line); }
+.token { position: absolute; top: 43px; width: 30px; height: 30px; border-radius: 50%; transform: translateX(-50%); transition: left .35s ease; }
+.token.client { background: var(--cyan); }
+.token.server { background: var(--orange); }
+.sim-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.sim-status { margin-top: 12px; padding: 11px 13px; background: var(--surface-alt); border-radius: 7px; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--line); }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-alt); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.code-wrap { background: var(--code); border-radius: 9px; overflow: hidden; margin: 12px 0 18px; }
+.code-title { color: #a9c6d2; padding: 9px 13px; border-bottom: 1px solid #314451; font-size: 13px; }
+pre { margin: 0; padding: 15px; overflow: auto; color: var(--code-ink); font: 13px/1.55 Consolas, "Cascadia Code", monospace; tab-size: 4; }
+code { font-family: Consolas, "Cascadia Code", monospace; }
+:not(pre) > code { background: #e9eef1; padding: 1px 5px; border-radius: 4px; color: #27333b; }
+.source { margin: 10px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.source summary { cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: 42px minmax(0, 1fr) minmax(230px, 38%); gap: 8px; align-items: center; }
+.source summary:hover { background: var(--surface-alt); }
+.source summary code { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.source-index { color: var(--cyan); font-weight: 700; }
+.source pre { border-top: 1px solid var(--line); background: var(--code); min-height: 110px; }
+ol, ul { padding-left: 24px; }
+li { margin: 5px 0; }
+.callout-title { font-weight: 700; margin-bottom: 4px; }
+.small { font-size: 13px; }
+.footer { margin-top: 46px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; }
+@media (max-width: 760px) {
+  .page { padding: 16px 12px 44px; }
+  .hero { padding: 25px 21px; }
+  .grid, .sim { grid-template-columns: 1fr; }
+  .flow-row { grid-template-columns: 88px 1fr; }
+  .flow-row .arrow { display: none; }
+  .source summary { grid-template-columns: 36px 1fr; }
+  .source summary code { grid-column: 2; }
+  th, td { padding: 8px; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+<section class="hero">
+  <h1>移动同步：从输入到预测回滚</h1>
+  <p>这是 ECS Survivors V1 当前真实网络移动实现的逐步学习手册。你可以把它当成一次“从按键到两个客户端看到一致位置”的代码跟踪。</p>
+  <p>重点不是背 API，而是理解每一层为什么存在：客户端负责即时手感，服务端负责最终裁决，快照负责传递裁决结果，ECS 桥接负责把网络数据交给游戏世界。</p>
+  <div class="meta"><span>FantasyNet</span><span>Unity ECS</span><span>服务端权威</span><span>30Hz 固定 Tick</span><span>本地预测 + 回滚重放</span><span>远端插值</span></div>
+</section>
+
+<h2>先看完整链路</h2>
+<div class="panel">
+  <div class="flow">
+    <div class="flow-row"><div class="flow-lane lane-client">Unity 本地 ECS</div><div class="flow-box"><strong>键盘 / 手柄</strong> 写入 <code>CharacterMoveDirection</code>，本地玩家立即移动。</div><div class="arrow">→</div></div>
+    <div class="flow-row"><div class="flow-lane lane-network">客户端网络层</div><div class="flow-box"><strong>FantasyNetworkPlayerInputSender</strong> 每约 33ms 读取方向，分配 <code>InputTick</code>，记录输入并发送 RPC/Message。</div><div class="arrow">→</div></div>
+    <div class="flow-row"><div class="flow-lane lane-server">服务端 PlayerInput</div><div class="flow-box"><strong>C2G_PlayerInputMessageHandler</strong> 从 <code>Session</code> 反查玩家，只保存最新输入意图，不直接改位置。</div><div class="arrow">→</div></div>
+    <div class="flow-row"><div class="flow-lane lane-server">服务端 Movement</div><div class="flow-box"><strong>30Hz Fixed Tick</strong> 读取 <code>InputMoveX/Z</code>，执行 <code>方向 × 速度 × TickDeltaTime</code>，更新权威位置。</div><div class="arrow">→</div></div>
+    <div class="flow-row"><div class="flow-lane lane-network">服务端网络层</div><div class="flow-box"><strong>PlayerSnapshotBroadcastHelper</strong> 将同一个 <code>ServerTick</code> 的整个房间位置组装成快照，广播给每个成员。</div><div class="arrow">→</div></div>
+    <div class="flow-row"><div class="flow-lane lane-client">客户端网络层</div><div class="flow-box"><strong>G2C_PlayerSnapshotMessageHandler</strong> 校验 <code>RoomId</code>，<code>FantasyNetworkManager.SetPositions</code> 保存普通 C# 快照，并确认本地输入。</div><div class="arrow">→</div></div>
+    <div class="flow-row"><div class="flow-lane lane-ecs">Unity ECS</div><div class="flow-box"><strong>FantasyNetworkEcsBridge</strong> 将快照复制到纯 ECS Buffer；远端系统插值，本地系统回滚并重放未确认输入。</div><div class="arrow">✓</div></div>
+  </div>
+  <div class="note"><strong>一句话：</strong>网络上传的是“我想往哪里走”和“服务端算出来我在哪里”，不是客户端直接发送“我现在在哪里”。</div>
+</div>
+
+<h2>你必须先分清的三个时间</h2>
+<div class="panel">
+<table>
+<thead><tr><th>时间 / 序号</th><th>谁产生</th><th>含义</th><th>能否与其他序号直接比较</th></tr></thead>
+<tbody>
+<tr><td><code>Unity Frame</code></td><td>Unity 渲染循环</td><td>每帧读取输入、运行 ECS 系统、绘制画面。帧率可能是 60、120，也可能因卡顿变化。</td><td>不能拿来当网络同步时间。</td></tr>
+<tr><td><code>InputTick</code></td><td>客户端输入发送器</td><td>每次发送的输入样本序号。它只在“当前客户端 + 当前 RoomPlayer”这条输入序列中有意义。</td><td>服务端可以用它判断新旧，但它不等于服务端 Tick。</td></tr>
+<tr><td><code>ServerTick</code></td><td>服务端固定 Tick</td><td>服务端权威世界推进的序号，当前 30Hz，每秒理想推进 30 次。</td><td>客户端用它丢弃旧快照、避免重复应用。</td></tr>
+</tbody>
+</table>
+<div class="warning"><strong>关键纠正：</strong>客户端产生 <code>InputTick=22</code> 时，服务端可能只处理到 <code>ServerTick=20</code>，也可能已经执行到其他 Tick。两个数字来自不同的时钟，不能因为都叫“Tick”就认为它们同步。</div>
+</div>
+
+<h2>可交互的单个输入示例</h2>
+<div class="panel">
+<p>下面把一次连续向右移动压缩成几个事件。点击“下一步”，观察客户端预测位置、服务端权威位置和未确认输入如何变化。</p>
+<div class="step-controls">
+  <button type="button" class="primary" id="prevStep">上一步</button>
+  <button type="button" class="primary" id="nextStep">下一步</button>
+  <button type="button" id="resetSim">重置</button>
+</div>
+<div class="sim">
+  <div><h3>本地预测位置</h3><div class="sim-track"><div class="axis"></div><div class="token client" id="clientToken" style="left: 15%"></div></div><div class="sim-label"><span>起点</span><span id="clientValue">0.00</span><span>向右</span></div></div>
+  <div><h3>服务端权威位置</h3><div class="sim-track"><div class="axis"></div><div class="token server" id="serverToken" style="left: 15%"></div></div><div class="sim-label"><span>起点</span><span id="serverValue">0.00</span><span>向右</span></div></div>
+</div>
+<div class="sim-status" id="simStatus" aria-live="polite">第 0 步：还没有输入。</div>
+<ol class="small">
+  <li>客户端先移动，所以本地位置通常领先服务端快照。</li>
+  <li>服务端收到输入后，等自己的固定 Tick 计算。</li>
+  <li>快照回来后，客户端用“权威位置 + 未确认输入重放”计算理论目标。</li>
+  <li>只有误差超过阈值 <code>0.1</code> 才校正，并用平滑因子减少抽动。</li>
+</ol>
+</div>
+
+<h2>按真实执行顺序跟代码</h2>
+<div class="timeline">
+  <article class="step" data-step="1"><div class="step-number">1</div><div><h3>本地 ECS 先产生移动方向</h3><div class="step-path">现有本地玩法输入系统 → <code>CharacterMoveDirection</code></div><p>本地玩家的移动手感不等待网络。键盘输入先被项目原有 ECS 移动系统消费，写入本地玩家实体的移动方向并推动本地 Transform。网络发送器不重新读取键盘，而是读取这个已经被玩法系统确认的方向，保证“画面怎么动”和“网络报告什么”是同一个方向。</p><div class="good"><div class="callout-title">为什么要先本地移动？</div>如果每次按键都等待服务器往返，玩家会感觉按键没有反应。预测的代价是：客户端可能和服务器短暂不同，所以后面必须有确认、回滚和重放。</div></div></article>
+  <article class="step" data-step="2"><div class="step-number">2</div><div><h3>客户端每约 33ms 发送一次输入意图</h3><div class="step-path"><code>FantasyNetworkPlayerInputSender.Update</code></div><p>发送器以 <code>1/30</code> 秒为目标间隔。它把方向映射为协议的 <code>MoveX/MoveZ</code>，分配递增的 <code>InputTick</code>，先写入输入历史，再调用 Fantasy 生成的消息助手。</p><div class="code-wrap"><div class="code-title">真实执行顺序（对应源码方法）</div><pre><code>sendAccumulator += Time.unscaledDeltaTime;
+if (sendAccumulator &lt; 1f / 30f)
+{
+    return;
+}
+sendAccumulator %= 1f / 30f;
+
+var inputTick = nextInputTick++;
+networkManager.RecordInput(inputTick, moveDirection.x, moveDirection.y);
+session.C2G_PlayerInputMessage(
+    moveDirection.x,
+    moveDirection.y,
+    inputTick);</code></pre></div><p><code>RecordInput</code> 很重要：它不是再次发送网络包，而是把“已经发出去的输入”留在本地，后面服务端确认到某个序号后，客户端才知道哪些输入可以从预测缓存删除。</p></div></article>
+  <article class="step" data-step="3"><div class="step-number">3</div><div><h3>协议只描述输入意图，不描述最终位置</h3><div class="step-path"><code>OuterMessage.proto → 导出器 → C2G_PlayerInputMessage</code></div><p>协议字段由客户端和服务端共同遵守。客户端可以说“我想向 X/Z 方向移动”，但不能说“请把我的位置改成 (999, 0, 999)”。最终位置必须由服务端根据权威规则计算。</p><div class="code-wrap"><div class="code-title">协议源（完整定义）</div><pre><code>message C2G_PlayerInputMessage // IMessage
+{
+    float MoveX = 1;
+    float MoveZ = 2;
+    int64 InputTick = 3;
+}
+
+message G2C_PlayerSnapshotMessage // IMessage
+{
+    int64 RoomId = 1;
+    int64 ServerTick = 2;
+    repeated PlayerPositionState Players = 3;
+}
+
+message PlayerPositionState
+{
+    int64 RoomPlayerId = 1;
+    float PositionX = 2;
+    float PositionY = 3;
+    float PositionZ = 4;
+    int64 LastProcessedInputTick = 5;
+}</code></pre></div><div class="warning"><strong>生成代码边界：</strong><code>OuterMessage.cs</code>、<code>OuterOpcode.cs</code> 和客户端扩展助手由导出器生成，不能手工改。业务代码只调用生成的方法。</div></div></article>
+  <article class="step" data-step="4"><div class="step-number">4</div><div><h3>服务端从 Session 识别玩家，而不是相信客户端 ID</h3><div class="step-path"><code>C2G_PlayerInputMessageHandler.Run</code>（Server/Hotfix/PlayerInput）</div><p>网络消息到达服务端后，Fantasy 根据 Opcode 找到 Handler。Handler 通过当前连接的 <code>Session</code> 反查 <code>RoomPlayer</code>，所以客户端无法把输入伪装成另一个成员。</p><div class="code-wrap"><div class="code-title">服务端处理顺序</div><pre><code>var roomManager = session.Scene.GetComponent&lt;RoomManagerComponent&gt;();
+if (roomManager == null ||
+    !roomManager.TryGetRoomPlayer(session, out var room, out var player))
+{
+    return;
+}
+
+if (room.State != Room.PlayingState)
+{
+    return;
+}
+
+if (!TryNormalizeInput(message.MoveX, message.MoveZ,
+    out var moveX, out var moveZ))
+{
+    return;
+}
+
+if (message.InputTick &lt;= player.LastReceivedInputTick)
+{
+    return;
+}
+
+player.InputMoveX = moveX;
+player.InputMoveZ = moveZ;
+player.LastReceivedInputTick = message.InputTick;</code></pre></div><p>这里没有修改 <code>PositionX/PositionZ</code>。Handler 的职责是验证、保存“最新意图”；位置计算属于 Movement 模块。</p></div></article>
+  <article class="step" data-step="5"><div class="step-number">5</div><div><h3>服务端固定 Tick 才真正推进位置</h3><div class="step-path"><code>PlayerMovementSimulationRunner.StartFixedTick → RunFixedTick → SimulatePlayingRooms</code></div><p>房间进入 <code>PlayingState</code> 时注册一个 Scene 级 <code>RepeatedTimer</code>。当前频率是 30Hz。它和网络包到达速度无关，避免玩家网速快慢改变移动速度。</p><div class="code-wrap"><div class="code-title">权威位移公式</div><pre><code>PositionX += InputMoveX * PlayerMoveSpeed * TickDeltaTime;
+PositionZ += InputMoveZ * PlayerMoveSpeed * TickDeltaTime;
+LastProcessedInputTick = LastReceivedInputTick;</code></pre></div><p>当前服务端保存的是最新输入状态。例如玩家连续向右时，输入 20、21、22 到达后，固定 Tick 读取的是“当前最新方向”。这里的 <code>LastProcessedInputTick</code> 表示“本 Tick 已把当前最新输入状态纳入模拟”，不是保证逐条执行过 20、21、22 三个独立命令。</p><div class="warning"><strong>当前设计的边界：</strong>连续移动适合“最新状态覆盖旧状态”；攻击、跳跃、拾取等一次性动作不能简单覆盖，后续要使用可靠事件队列或按序号逐条处理。</div></div></article>
+  <article class="step" data-step="6"><div class="step-number">6</div><div><h3>服务端生成同一个 ServerTick 的完整快照</h3><div class="step-path"><code>PlayerSnapshotBroadcastHelper.BroadcastPlayingRooms</code></div><p>服务端先把房间内所有玩家的位置计算完，再创建一份包含整个房间成员的快照，并给每个有效 Session 发送独立消息对象。这样同一个快照内的玩家位置属于同一个服务端时刻。</p><div class="code-wrap"><div class="code-title">快照的核心组成</div><pre><code>message.RoomId = room.Id;
+message.ServerTick = serverTick;
+
+foreach (var roomPlayer in room.Members.Values)
+{
+    var state = PlayerPositionState.Create();
+    state.RoomPlayerId = roomPlayer.Id;
+    state.PositionX = roomPlayer.PositionX;
+    state.PositionY = roomPlayer.PositionY;
+    state.PositionZ = roomPlayer.PositionZ;
+    state.LastProcessedInputTick =
+        roomPlayer.LastProcessedInputTick;
+    message.Players.Add(state);
+}
+
+memberSession.Send(message);</code></pre></div><p>快照没有暴露服务端 Entity 或 Session，只公开客户端需要的 <code>RoomPlayerId</code>、位置和确认序号。</p></div></article>
+  <article class="step" data-step="7"><div class="step-number">7</div><div><h3>客户端接收并复制快照</h3><div class="step-path"><code>G2C_PlayerSnapshotMessageHandler → FantasyNetworkManager.SetPositions</code></div><p>Handler 先检查消息的 <code>RoomId</code> 是否仍是当前房间。通过后，管理器把对象池消息复制成普通 C# 数据。这样消息被 Fantasy 回收后，ECS 仍然可以安全读取。</p><div class="code-wrap"><div class="code-title">Handler 到管理器</div><pre><code>if (networkManager.RoomId == 0 ||
+    networkManager.RoomId != message.RoomId)
+{
+    return;
+}
+
+networkManager.SetPositions(
+    message.Players,
+    message.ServerTick);</code></pre></div><p><code>SetPositions</code> 还会找到本地 <code>RoomPlayerId</code> 对应的那一项，读取 <code>LastProcessedInputTick</code>，调用 <code>inputHistory.ConfirmThrough</code> 删除已确认输入。</p></div></article>
+  <article class="step" data-step="8"><div class="step-number">8</div><div><h3>网络层和 ECS 世界之间用 Bridge 隔开</h3><div class="step-path"><code>FantasyNetworkEcsBridge.Update</code></div><p>Fantasy 的 <code>Session</code>、对象池消息和普通 C# 队列不直接放入 ECS。Bridge 在主线程把它们复制成 ECS 的组件和 DynamicBuffer：</p><ul><li><code>NetworkPlayerPositionState</code>：房间、ServerTick、快照是否有效。</li><li><code>NetworkPlayerPosition</code> Buffer：每个成员的纯值位置和确认序号。</li><li><code>NetworkLocalInput</code> Buffer：尚未确认的输入副本。</li><li><code>NetworkLocalPlayerPredictionState</code>：预测系统的游标。</li></ul><p>这一步的意义是让 ECS 系统只处理可复制值，不接触网络对象。</p></div></article>
+  <article class="step" data-step="9"><div class="step-number">9</div><div><h3>客户端按 RoomPlayerId 区分本地玩家和远端玩家</h3><div class="step-path"><code>NetworkPlayerIdentityBindingSystem + NetworkRemotePlayerSpawnSystem</code></div><p>服务端快照里的每个玩家都只有一个 <code>RoomPlayerId</code>。客户端把自己的身份绑定到带 <code>LocalPlayerTag</code> 的实体；成员列表中不是本地 ID 的成员生成远端实体并加 <code>RemotePlayerTag</code>。这就是“同一份快照，两个客户端各自以自己的视角判断谁是 Local”。</p><div class="note">远端实体不是网络实体本身，而是 Unity ECS 中用于显示远端玩家的本地表现实体；服务端 <code>RoomPlayer</code> 和客户端 ECS 实体不是同一个对象。</div></div></article>
+  <article class="step" data-step="10"><div class="step-number">10</div><div><h3>远端玩家使用插值，不使用本地预测</h3><div class="step-path"><code>NetworkRemotePlayerPositionSyncSystem</code></div><p>远端玩家没有当前客户端的输入意图，客户端不能预测它下一步会怎么走。系统保存“上一目标”和“新目标”，在两个快照之间平滑插值：</p><div class="code-wrap"><div class="code-title">远端位置与朝向</div><pre><code>FromPosition = oldTarget;
+TargetPosition = newSnapshotPosition;
+ElapsedSeconds = 0f;
+
+var t = ElapsedSeconds / DurationSeconds;
+transform.Position = math.lerp(
+    FromPosition, TargetPosition, t);
+transform.Rotation = math.slerp(
+    FromRotation, TargetRotation, t);</code></pre></div><p>它故意让画面落后约一个快照间隔，换取连续画面。第一份快照直接落点，后续快照才有足够信息推导朝向。</p></div></article>
+  <article class="step" data-step="11"><div class="step-number">11</div><div><h3>本地玩家收到快照后做预测校正</h3><div class="step-path"><code>NetworkLocalPlayerPredictionSystem</code></div><p>本地玩家不能直接把 Transform 设置为服务端原始位置，因为这个位置通常落后于客户端已经做出的输入。正确目标是：</p><div class="code-wrap"><div class="code-title">回滚 / 重放的数学含义</div><pre><code>reconciledPosition = authoritativePosition;
+
+foreach (pendingInput in unconfirmedInputs)
+{
+    reconciledPosition +=
+        Normalize(pendingInput.Direction)
+        * PlayerMoveSpeed
+        * TickDeltaTime;
+}
+
+error = localPredictedPosition - reconciledPosition;</code></pre></div><ol><li><strong>回滚：</strong>从服务端确认的位置开始，而不是从当前本地位置开始。</li><li><strong>重放：</strong>把服务端尚未确认的本地输入重新模拟一遍。</li><li><strong>比较：</strong>比较“本地预测位置”和“权威位置 + 未确认输入”之间的误差。</li><li><strong>校正：</strong>误差小于 <code>0.1</code> 不动；误差较大时用平滑因子靠拢，并清零旧物理速度。</li></ol></div></article>
+  <article class="step" data-step="12"><div class="step-number">12</div><div><h3>为什么现在的位置基本一致但偶尔会回拉</h3><div class="step-path">网络延迟 + 浮点误差 + 不同 Tick 到达时机</div><p>客户端本地已经走了，而服务器快照代表的是更早的服务器时刻。因此直接比较“当前本地位置”和“服务器原始位置”会把正常延迟误判为错误。当前实现先重放未确认输入，再比较目标；并用 <code>CorrectionThreshold</code> 和 <code>CorrectionSmoothingSharpness</code> 减少小幅抽动。</p><div class="good"><strong>理想状态：</strong>误差小于阈值时不做视觉回拉；真正发生丢包、卡顿或参数不一致导致的大偏差时，才慢慢收敛到权威结果。</div></div></article>
+</div>
+
+<h2>完整源码（当前工作区真实文件）</h2>
+<div class="panel">
+<p>下面不是伪代码，而是当前项目中移动同步链路涉及的手写源码全文。建议先看上面的步骤，再按同样顺序展开文件；生成协议文件不在这里手工复制，因为它们必须由 <code>.proto</code> 导出器生成。</p>
+<details class="source" id="source-1">
+  <summary><span class="source-index">01</span><span>协议源 OuterMessage.proto</span><code>ECSSurvioursServer/Tools/NetworkProtocol/Outer/OuterMessage.proto</code></summary>
+  <pre><code>syntax = "proto3";
+package Fantasy.Network.Message;
+
+// 协议分为:
+// ProtoBuf:可以在Outer和Inner文件里使用。
+// MemoryPack:可以在Outer和Inner文件里使用。
+
+// 目前工具支持以下几种特殊用法:
+// 在message协议上方添加// Protocol+空格+协议名字
+// 例如: // Protocol ProtoBuf 或 // Protocol MemoryPack
+
+// 分别代表使用Protobuf序列化或使用MemoryPack序列化
+// 通过添加 // using 导出时添加自定义命名空间
+// 例如: // using System.Runtime // using System.Reflection
+
+
+message C2G_TestMessage // IMessage
+{
+	string Tag = 1;
+}
+message C2G_TestRequest // IRequest,G2C_TestResponse
+{
+	string Tag = 1;
+}
+message G2C_TestResponse // IResponse
+{
+	string Tag = 1;
+}
+
+// 创建房间使用一次请求/响应：客户端提出意图，服务器验证后返回权威房间信息。
+message C2G_CreateRoomRequest // IRequest,G2C_CreateRoomResponse
+{
+	// 房间在大厅中显示的名称；服务器后续会负责长度、空值和重复名称等校验。
+	string RoomName = 1;
+	// V1 服务端会将此值限制为 2；字段保留以支持后续可配置人数的房间。
+	int32 MaxPlayerCount = 2;
+}
+
+// 创建成功后由服务器返回的房间与临时房间成员身份。
+message G2C_CreateRoomResponse // IResponse
+{
+	// 服务器生成的房间唯一标识，之后加入、准备和开始游戏都以它为依据。
+	int64 RoomId = 1;
+	// 服务器为当前 Session 分配的临时房间成员标识；账号系统接入前仅在本次连接有效。
+	int64 RoomPlayerId = 2;
+	// 服务器最终确认的房间名称，不能假定它一定与请求原文相同。
+	string RoomName = 3;
+	// 服务器最终接受的房间人数上限。
+	int32 MaxPlayerCount = 4;
+}
+
+// 加入房间使用一次请求/响应：客户端只指出目标房间，成员身份必须由服务端从当前 Session 建立。
+message C2G_JoinRoomRequest // IRequest,G2C_JoinRoomResponse
+{
+	// 希望加入的服务器房间唯一标识，来自此前创建结果或后续大厅列表。
+	int64 RoomId = 1;
+}
+
+// 加入成功后由服务器返回的成员身份和确认后的房间快照。
+message G2C_JoinRoomResponse // IResponse
+{
+	// 服务端确认的目标房间 ID。
+	int64 RoomId = 1;
+	// 服务端为当前 Session 新分配的临时房间成员 ID。
+	int64 RoomPlayerId = 2;
+	// 服务端确认的房间显示名称。
+	string RoomName = 3;
+	// 服务端确认的最大成员数。
+	int32 MaxPlayerCount = 4;
+	// 加入完成后的当前成员数；V1 成功加入第二人后应为 2。
+	int32 CurrentPlayerCount = 5;
+}
+
+// 更新当前连接对应玩家的准备状态。服务器通过 Session 确定操作者，不接受客户端指定 RoomPlayerId。
+message C2G_ReadyMessage // IMessage
+{
+	// true 表示准备，false 表示取消准备；服务端会把它写入当前 Session 对应的 RoomPlayer。
+	bool IsReady = 1;
+}
+
+// 请求开始当前 Session 所在的房间。服务端会从 Session 反查房间和玩家身份。
+message C2G_StartRoomRequest // IRequest,G2C_StartRoomResponse
+{
+}
+
+// 服务端确认或拒绝开始房间请求。
+message G2C_StartRoomResponse // IResponse
+{
+	// 服务端确认的房间 ID；失败时通常为默认值。
+	int64 RoomId = 1;
+	// 服务端确认的房间阶段：成功开始后为 2（游戏中）。
+	int32 RoomState = 2;
+}
+
+// 服务端向房间内所有客户端广播的权威房间状态。
+message G2C_RoomStateMessage // IMessage
+{
+	// 当前房间的唯一标识。
+	int64 RoomId = 1;
+	// 服务端确认的房间名称。
+	string RoomName = 2;
+	// 服务端确认的最大成员数。
+	int32 MaxPlayerCount = 3;
+	// 房间阶段：0=等待玩家，1=准备完成，2=游戏中，3=已结束。
+	int32 RoomState = 4;
+	// 当前房间所有成员的公开状态；不包含 Session 等网络对象。
+	repeated RoomPlayerState Players = 5;
+}
+
+// 房间状态广播中的单个房间成员公开信息。
+message RoomPlayerState
+{
+	// 服务端分配的临时房间成员 ID。
+	int64 RoomPlayerId = 1;
+	// 当前玩家是否已准备。
+	bool IsReady = 2;
+	// 当前玩家是否为房主。
+	bool IsOwner = 3;
+}
+
+// 客户端发送的移动意图。
+// 服务端通过当前 Session 反查 RoomPlayer，因此这里不能由客户端提交 RoomPlayerId。
+// MoveX/MoveZ 是输入方向，不是最终世界坐标；服务端会根据自己的规则计算位置。
+message C2G_PlayerInputMessage // IMessage
+{
+	// 水平移动输入，通常范围为 -1 到 1。
+	float MoveX = 1;
+	// 深度移动输入，通常范围为 -1 到 1。
+	float MoveZ = 2;
+	// 客户端递增的输入序号，用于服务端确认和客户端后续预测校正。
+	int64 InputTick = 3;
+}
+
+// 服务端向当前房间广播的玩家位置快照。
+// 客户端收到后通过 RoomPlayerId 找到对应 ECS 玩家实体。
+message G2C_PlayerSnapshotMessage // IMessage
+{
+	// 快照所属的房间，客户端收到后应忽略其他房间的快照。
+	int64 RoomId = 1;
+	// 服务端位置模拟的递增 Tick。
+	int64 ServerTick = 2;
+	// 当前快照中所有可见房间成员的位置。
+	repeated PlayerPositionState Players = 3;
+}
+
+// 位置快照中的单个玩家状态。
+message PlayerPositionState
+{
+	// 服务端分配的房间内临时成员身份，用于映射客户端 ECS 实体。
+	int64 RoomPlayerId = 1;
+	// 服务端计算的世界坐标，不接受客户端直接提交的最终位置。
+	float PositionX = 2;
+	float PositionY = 3;
+	float PositionZ = 4;
+	// 服务端已经处理到的该玩家输入序号，用于客户端预测确认。
+	int64 LastProcessedInputTick = 5;
+}
+
+</code></pre>
+</details>
+<details class="source" id="source-2">
+  <summary><span class="source-index">02</span><span>客户端输入发送 FantasyNetworkPlayerInputSender.cs</span><code>Assets/Scripts/FantasyNetScripts/Movement/FantasyNetworkPlayerInputSender.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using Fantasy;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+
+/// &lt;summary&gt;
+/// 将本地 ECS 玩家已经使用的移动方向定时发送给 Fantasy 服务端。
+/// 这是网络输入适配层：它运行在 Unity 主线程，可以安全访问 Fantasy Session，
+/// 但不把 Session 或网络消息放入 ECS 组件和 Burst Job。
+/// &lt;/summary&gt;
+[DisallowMultipleComponent]
+public sealed class FantasyNetworkPlayerInputSender : MonoBehaviour
+{
+    // 服务端移动模拟为 30Hz，客户端也以同一频率报告“当前仍想往哪里移动”。
+    // 这不是要求两边的 Tick 编号相等，而是让服务端稳定且及时获得最新意图。
+    private const float InputSendIntervalSeconds = 1f / 30f;
+    private const int PlayingRoomState = 2;
+
+    private World world;
+    private EntityQuery localPlayerQuery;
+    private bool hasLocalPlayerQuery;
+    private float sendAccumulator;
+    private long nextInputTick;
+    private long activeRoomId;
+    private long activeRoomPlayerId;
+    private float nextDiagnosticTime;
+
+    /// &lt;summary&gt;
+    /// 每帧累积真实时间，并在到达网络发送间隔后读取一次本地 ECS 移动方向。
+    /// 本地角色仍会按原有 ECS 逻辑立即移动；此脚本只把相同方向报告给服务端。
+    /// &lt;/summary&gt;
+    private void Update()
+    {
+        var networkManager = FantasyNetworkManager.Instance;
+        if (!CanSendInput(networkManager))
+        {
+            ResetForInactiveRoom();
+            return;
+        }
+
+        ResetForNewRoom(networkManager);
+
+        sendAccumulator += Time.unscaledDeltaTime;
+        if (sendAccumulator &lt; InputSendIntervalSeconds)
+        {
+            return;
+        }
+
+        // Unity 某一帧卡顿时只补发一次“最新方向”，而不发送过期的历史输入。
+        // 服务端当前同样只使用最新输入，所以这样能避免网络包突发堆积。
+        sendAccumulator %= InputSendIntervalSeconds;
+
+        if (!TryGetLocalMoveDirection(out var moveDirection))
+        {
+            return;
+        }
+
+        var session = networkManager.Session;
+        if (session == null || session.IsDisposed)
+        {
+            return;
+        }
+
+        // CharacterMoveDirection 的 X/Y 分别映射到游戏世界的 X/Z。
+        // 因此不能读取 float3.Z；它在当前本地输入系统中始终为 0。
+        var inputTick = nextInputTick++;
+        networkManager.RecordInput(inputTick, moveDirection.x, moveDirection.y);
+        session.C2G_PlayerInputMessage(
+            moveDirection.x,
+            moveDirection.y,
+            inputTick);
+
+        LogInputDiagnostic(moveDirection);
+    }
+
+    /// &lt;summary&gt;
+    /// 判断当前是否存在一个可以发送给服务端的本地玩家。
+    /// 大厅阶段不发送移动输入，避免服务端为尚未开局的房间反复输出拒绝日志。
+    /// &lt;/summary&gt;
+    /// &lt;param name="networkManager"&gt;持有当前 Fantasy Session 和房间状态的网络管理器。&lt;/param&gt;
+    /// &lt;returns&gt;连接、房间身份和游戏阶段都有效时返回 true。&lt;/returns&gt;
+    private static bool CanSendInput(FantasyNetworkManager networkManager)
+    {
+        return networkManager != null &amp;&amp;
+               networkManager.IsConnected &amp;&amp;
+               networkManager.Session != null &amp;&amp;
+               !networkManager.Session.IsDisposed &amp;&amp;
+               networkManager.RoomId != 0 &amp;&amp;
+               networkManager.RoomPlayerId != 0 &amp;&amp;
+               networkManager.RoomState == PlayingRoomState;
+    }
+
+    /// &lt;summary&gt;
+    /// 房间未开始、断线或场景切换时丢弃本地的临时输入时钟。
+    /// 下一次加入新房间后，新的 RoomPlayer 从 InputTick=0 开始是安全的，
+    /// 因为服务端为新 RoomPlayer 初始化 LastReceivedInputTick=-1。
+    /// &lt;/summary&gt;
+    private void ResetForInactiveRoom()
+    {
+        sendAccumulator = 0f;
+        nextInputTick = 0;
+        activeRoomId = 0;
+        activeRoomPlayerId = 0;
+        nextDiagnosticTime = 0f;
+    }
+
+    /// &lt;summary&gt;
+    /// 在房间成员身份变更后重新开始客户端输入序号。
+    /// InputTick 只在“当前客户端和当前 RoomPlayer”的输入序列中有意义，
+    /// 它不是全局时间，也不能跨房间复用。
+    /// &lt;/summary&gt;
+    /// &lt;param name="networkManager"&gt;当前网络管理器。&lt;/param&gt;
+    private void ResetForNewRoom(FantasyNetworkManager networkManager)
+    {
+        if (activeRoomId == networkManager.RoomId &amp;&amp;
+            activeRoomPlayerId == networkManager.RoomPlayerId)
+        {
+            return;
+        }
+
+        activeRoomId = networkManager.RoomId;
+        activeRoomPlayerId = networkManager.RoomPlayerId;
+        sendAccumulator = 0f;
+        nextInputTick = 0;
+        nextDiagnosticTime = 0f;
+    }
+
+    /// &lt;summary&gt;
+    /// 从 ECS World 读取唯一 LocalPlayerTag 实体当前的移动方向。
+    /// PlayerInputSystem 已经把键盘/手柄输入写入 CharacterMoveDirection，
+    /// 所以网络层读取它即可，避免再创建一套独立输入处理导致本地和网络方向不一致。
+    /// &lt;/summary&gt;
+    /// &lt;param name="moveDirection"&gt;读取成功时返回角色移动系统正在使用的 X/Y 平面方向。&lt;/param&gt;
+    /// &lt;returns&gt;当前 ECS World 中恰好存在一个本地玩家时返回 true。&lt;/returns&gt;
+    private bool TryGetLocalMoveDirection(out float3 moveDirection)
+    {
+        moveDirection = float3.zero;
+
+        var currentWorld = World.DefaultGameObjectInjectionWorld;
+        if (currentWorld == null || !currentWorld.IsCreated)
+        {
+            return false;
+        }
+
+        if (world != currentWorld)
+        {
+            world = currentWorld;
+            localPlayerQuery = world.EntityManager.CreateEntityQuery(
+                ComponentType.ReadOnly&lt;LocalPlayerTag&gt;(),
+                ComponentType.ReadOnly&lt;CharacterMoveDirection&gt;());
+            hasLocalPlayerQuery = true;
+        }
+
+        if (!hasLocalPlayerQuery || localPlayerQuery.CalculateEntityCount() != 1)
+        {
+            return false;
+        }
+
+        var localPlayer = localPlayerQuery.GetSingletonEntity();
+        moveDirection = world.EntityManager
+            .GetComponentData&lt;CharacterMoveDirection&gt;(localPlayer).Value;
+        return true;
+    }
+
+    /// &lt;summary&gt;
+    /// 每秒输出一次输入发送诊断，便于确认客户端没有只做本地移动。
+    /// 日志频率受限，正常移动时不会以 30Hz 刷满 Unity Console。
+    /// &lt;/summary&gt;
+    /// &lt;param name="moveDirection"&gt;刚刚发送给服务端的移动方向。&lt;/param&gt;
+    private void LogInputDiagnostic(float3 moveDirection)
+    {
+        if (Time.unscaledTime &lt; nextDiagnosticTime)
+        {
+            return;
+        }
+
+        nextDiagnosticTime = Time.unscaledTime + 1f;
+        Debug.Log(
+            $"[FantasyNetMovement] 已发送本地输入: InputTick={nextInputTick - 1}, " +
+            $"Move=({moveDirection.x:F2},{moveDirection.y:F2})");
+    }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-3">
+  <summary><span class="source-index">03</span><span>客户端输入历史 NetworkLocalInputHistory.cs</span><code>Assets/Scripts/FantasyNetScripts/Movement/NetworkLocalInputHistory.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using System.Collections.Generic;
+
+/// &lt;summary&gt;
+/// 一条已经由客户端发送过的本地移动输入。
+/// 目前它只用于记录和确认，不直接改变 ECS 玩家位置；后续回滚阶段会用同一份数据重放输入。
+/// &lt;/summary&gt;
+public readonly struct NetworkLocalInputSample
+{
+    /// &lt;summary&gt;
+    /// 创建一条本地输入记录。
+    /// &lt;/summary&gt;
+    /// &lt;param name="inputTick"&gt;客户端为这次输入分配的递增序号。&lt;/param&gt;
+    /// &lt;param name="moveX"&gt;游戏世界 X 方向的移动意图。&lt;/param&gt;
+    /// &lt;param name="moveZ"&gt;游戏世界 Z 方向的移动意图；协议字段名为 MoveZ。&lt;/param&gt;
+    public NetworkLocalInputSample(long inputTick, float moveX, float moveZ)
+    {
+        InputTick = inputTick;
+        MoveX = moveX;
+        MoveZ = moveZ;
+    }
+
+    /// &lt;summary&gt;客户端为这条输入分配的序号。&lt;/summary&gt;
+    public long InputTick { get; }
+
+    /// &lt;summary&gt;输入的世界 X 方向分量。&lt;/summary&gt;
+    public float MoveX { get; }
+
+    /// &lt;summary&gt;输入的世界 Z 方向分量。&lt;/summary&gt;
+    public float MoveZ { get; }
+}
+
+/// &lt;summary&gt;
+/// 保存本地玩家最近发送、但服务端尚未确认的输入。
+/// 这是网络层的普通 C# 状态，不放进 ECS，因为它需要和 Fantasy Session 的发送/接收生命周期绑定。
+/// &lt;/summary&gt;
+public sealed class NetworkLocalInputHistory
+{
+    /// &lt;summary&gt;
+    /// 暂存输入的最大数量。正常 30Hz 发送时约可覆盖 4 秒以上的网络延迟。
+    /// 当前阶段溢出时只丢弃最旧的诊断记录，不会修改本地玩家位置。
+    /// &lt;/summary&gt;
+    private const int MaximumPendingInputCount = 128;
+
+    private readonly Queue&lt;NetworkLocalInputSample&gt; pendingInputs = new();
+    private long lastRecordedInputTick = -1;
+    private long lastConfirmedInputTick = -1;
+
+    /// &lt;summary&gt;当前缓存中还没有被服务端确认的输入数量。&lt;/summary&gt;
+    public int PendingCount =&gt; pendingInputs.Count;
+
+    /// &lt;summary&gt;服务端快照确认到的最后输入序号；尚未收到确认时为 -1。&lt;/summary&gt;
+    public long LastConfirmedInputTick =&gt; lastConfirmedInputTick;
+
+    /// &lt;summary&gt;
+    /// 清空当前房间的输入历史。
+    /// RoomPlayerId 变化后，旧房间的输入不能拿到新房间重放。
+    /// &lt;/summary&gt;
+    public void Reset()
+    {
+        pendingInputs.Clear();
+        lastRecordedInputTick = -1;
+        lastConfirmedInputTick = -1;
+    }
+
+    /// &lt;summary&gt;
+    /// 保存一条刚发送的本地输入。
+    /// 输入序号必须严格递增；重复或倒退的序号不会再次进入缓存。
+    /// &lt;/summary&gt;
+    /// &lt;param name="inputTick"&gt;本次发送的输入序号。&lt;/param&gt;
+    /// &lt;param name="moveX"&gt;移动 X 分量。&lt;/param&gt;
+    /// &lt;param name="moveZ"&gt;移动 Z 分量。&lt;/param&gt;
+    /// &lt;returns&gt;输入确实加入缓存时返回 true。&lt;/returns&gt;
+    public bool TryRecord(long inputTick, float moveX, float moveZ)
+    {
+        if (inputTick &lt;= lastRecordedInputTick)
+        {
+            return false;
+        }
+
+        pendingInputs.Enqueue(new NetworkLocalInputSample(inputTick, moveX, moveZ));
+        lastRecordedInputTick = inputTick;
+
+        while (pendingInputs.Count &gt; MaximumPendingInputCount)
+        {
+            pendingInputs.Dequeue();
+        }
+
+        return true;
+    }
+
+    /// &lt;summary&gt;
+    /// 根据服务端确认号删除已经确认的输入。
+    /// 当前服务端只保存最新输入，因此这里仅完成“确认观察”，不把每个输入都假设成已逐条执行。
+    /// &lt;/summary&gt;
+    /// &lt;param name="confirmedInputTick"&gt;服务端快照中的 LastProcessedInputTick。&lt;/param&gt;
+    /// &lt;returns&gt;本次从缓存中移除的输入数量。&lt;/returns&gt;
+    public int ConfirmThrough(long confirmedInputTick)
+    {
+        if (confirmedInputTick &lt; 0 || confirmedInputTick &lt;= lastConfirmedInputTick)
+        {
+            return 0;
+        }
+
+        lastConfirmedInputTick = confirmedInputTick;
+        var removedCount = 0;
+
+        while (pendingInputs.Count &gt; 0 &amp;&amp;
+               pendingInputs.Peek().InputTick &lt;= confirmedInputTick)
+        {
+            pendingInputs.Dequeue();
+            removedCount++;
+        }
+
+        return removedCount;
+    }
+
+    /// &lt;summary&gt;
+    /// 将当前尚未确认的输入按发送顺序复制给 ECS Bridge。
+    /// Bridge 复制的是纯值结构，ECS 系统不会直接接触 Queue 或 Fantasy Session。
+    /// &lt;/summary&gt;
+    /// &lt;param name="target"&gt;用于接收输入副本的普通 C# 列表。&lt;/param&gt;
+    public void CopyPendingInputs(List&lt;NetworkLocalInputSample&gt; target)
+    {
+        target.Clear();
+        foreach (var input in pendingInputs)
+        {
+            target.Add(input);
+        }
+    }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-4">
+  <summary><span class="source-index">04</span><span>客户端位置快照类型 NetworkPlayerPositionSnapshot.cs</span><code>Assets/Scripts/FantasyNetScripts/Movement/NetworkPlayerPositionSnapshot.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+/// &lt;summary&gt;
+/// Unity 客户端保存的一名玩家位置快照。
+/// 这是从 Fantasy 对象池消息复制出来的普通 C# 数据，不持有 Session 或 Entity 引用。
+/// &lt;/summary&gt;
+public sealed class NetworkPlayerPositionSnapshot
+{
+    /// &lt;summary&gt;构造一份可跨帧保存的玩家位置数据。&lt;/summary&gt;
+    public NetworkPlayerPositionSnapshot(long roomPlayerId, float positionX, float positionY,
+        float positionZ, long lastProcessedInputTick)
+    {
+        RoomPlayerId = roomPlayerId;
+        PositionX = positionX;
+        PositionY = positionY;
+        PositionZ = positionZ;
+        LastProcessedInputTick = lastProcessedInputTick;
+    }
+
+    /// &lt;summary&gt;房间内临时成员 ID。&lt;/summary&gt;
+    public long RoomPlayerId { get; }
+
+    /// &lt;summary&gt;服务端权威位置 X。&lt;/summary&gt;
+    public float PositionX { get; }
+
+    /// &lt;summary&gt;服务端权威位置 Y。&lt;/summary&gt;
+    public float PositionY { get; }
+
+    /// &lt;summary&gt;服务端权威位置 Z。&lt;/summary&gt;
+    public float PositionZ { get; }
+
+    /// &lt;summary&gt;服务端已经处理到的客户端输入序号。&lt;/summary&gt;
+    public long LastProcessedInputTick { get; }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-5">
+  <summary><span class="source-index">05</span><span>ECS 位置快照类型 NetworkPlayerPositionState.cs</span><code>Assets/Scripts/FantasyNetScripts/Movement/NetworkPlayerPositionState.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using Unity.Entities;
+using Unity.Mathematics;
+
+/// &lt;summary&gt;
+/// ECS 中一名房间成员的服务端权威位置快照。
+/// 这是 FantasyNetworkManager 收到网络消息后复制出的纯值数据；它不保存 Session、
+/// 对象池消息或服务端 Entity，因此 ECS 系统可以安全读取。
+/// &lt;/summary&gt;
+public struct NetworkPlayerPosition : IBufferElementData
+{
+    /// &lt;summary&gt;这条位置所属的临时房间成员 ID。&lt;/summary&gt;
+    public long RoomPlayerId;
+
+    /// &lt;summary&gt;服务端在对应 ServerTick 确认的位置。&lt;/summary&gt;
+    public float3 Position;
+
+    /// &lt;summary&gt;
+    /// 服务端已经处理到的该玩家客户端输入序号。
+    /// 本阶段远端同步不使用它；后续本地预测校正会用本地玩家对应的值确认输入。
+    /// &lt;/summary&gt;
+    public long LastProcessedInputTick;
+}
+
+/// &lt;summary&gt;
+/// 保存位置 DynamicBuffer 的快照元数据。
+/// 它与 NetworkPlayerPosition Buffer 挂在同一个 ECS 数据实体上。
+/// &lt;/summary&gt;
+public struct NetworkPlayerPositionState : IComponentData
+{
+    /// &lt;summary&gt;当前快照所属的服务端房间。&lt;/summary&gt;
+    public long RoomId;
+
+    /// &lt;summary&gt;生成该快照的服务端固定 Tick。&lt;/summary&gt;
+    public long ServerTick;
+
+    /// &lt;summary&gt;当前 Buffer 中存在可应用的位置快照时为 true。&lt;/summary&gt;
+    public bool IsValid;
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-6">
+  <summary><span class="source-index">06</span><span>ECS 预测状态 NetworkLocalPlayerPredictionState.cs</span><code>Assets/Scripts/FantasyNetScripts/Movement/NetworkLocalPlayerPredictionState.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using Unity.Entities;
+using Unity.Mathematics;
+
+/// &lt;summary&gt;
+/// Bridge 从 FantasyNetworkManager 复制到 ECS 的本地预测输入元素。
+/// 每个元素代表一条尚未被服务端确认的输入样本，供本地回滚后重放。
+/// &lt;/summary&gt;
+public struct NetworkLocalInput : IBufferElementData
+{
+    /// &lt;summary&gt;客户端分配的输入序号。&lt;/summary&gt;
+    public long InputTick;
+
+    /// &lt;summary&gt;输入的 X/Z 世界方向。&lt;/summary&gt;
+    public float2 MoveDirection;
+}
+
+/// &lt;summary&gt;
+/// 本地预测系统使用的纯 ECS 状态。
+/// Bridge 负责写入最新网络数据，PredictionSystem 负责写入最后应用的服务器 Tick，
+/// 两者共享同一个数据实体但各自只修改自己的字段。
+/// &lt;/summary&gt;
+public struct NetworkLocalPlayerPredictionState : IComponentData
+{
+    /// &lt;summary&gt;当前数据属于哪个房间。&lt;/summary&gt;
+    public long RoomId;
+
+    /// &lt;summary&gt;当前服务端位置快照的 Tick。&lt;/summary&gt;
+    public long ServerTick;
+
+    /// &lt;summary&gt;服务端确认到的本地输入序号。&lt;/summary&gt;
+    public long LastConfirmedInputTick;
+
+    /// &lt;summary&gt;预测数据有效时为 true。&lt;/summary&gt;
+    public bool IsValid;
+
+    /// &lt;summary&gt;本地预测系统已经应用过的服务端 Tick，避免同一快照每帧重复回滚。&lt;/summary&gt;
+    public long LastAppliedServerTick;
+
+    /// &lt;summary&gt;下一次允许输出校正诊断日志的 ECS 时间。&lt;/summary&gt;
+    public double NextDiagnosticTime;
+}
+
+/// &lt;summary&gt;
+/// 客户端预测重放必须与服务端当前移动模型使用相同的基础参数。
+/// 这些值只用于本地表现重放，不是客户端可以用来改变服务端规则的配置入口。
+/// &lt;/summary&gt;
+public static class NetworkLocalPlayerPredictionConstants
+{
+    /// &lt;summary&gt;必须与服务端 MovementConstants.PlayerMoveSpeed 一致。&lt;/summary&gt;
+    public const float PlayerMoveSpeed = 5f;
+
+    /// &lt;summary&gt;必须与服务端固定 Tick 的时间步长一致。&lt;/summary&gt;
+    public const float TickDeltaTime = 1f / 30f;
+
+    /// &lt;summary&gt;
+    /// 小于该 X/Z 误差时不回滚，避免浮点误差和网络延迟造成抖动。
+    /// 误差比较的是“服务端位置重放未确认输入后的目标位置”，不是服务端原始位置。
+    /// &lt;/summary&gt;
+    public const float CorrectionThreshold = 0.1f;
+
+    /// &lt;summary&gt;
+    /// 位置确实偏差较大时，每秒向校正目标靠拢的平滑强度。
+    /// 数值越大，纠正越快；它只影响本地画面，不改变服务端权威移动。
+    /// &lt;/summary&gt;
+    public const float CorrectionSmoothingSharpness = 12f;
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-7">
+  <summary><span class="source-index">07</span><span>客户端位置快照 Handler G2C_PlayerSnapshotMessageHandler.cs</span><code>Assets/Scripts/FantasyNetScripts/Movement/G2C_PlayerSnapshotMessageHandler.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using Fantasy;
+using Fantasy.Async;
+using Fantasy.Network;
+using Fantasy.Network.Interface;
+using UnityEngine;
+
+/// &lt;summary&gt;
+/// 接收服务端发送的玩家位置快照，并交给客户端网络管理器保存。
+/// &lt;/summary&gt;
+public sealed class G2C_PlayerSnapshotMessageHandler : Message&lt;G2C_PlayerSnapshotMessage&gt;
+{
+    /// &lt;summary&gt;
+    /// 校验快照属于当前房间后，复制其中的纯值数据。
+    /// 本处理器不直接修改 ECS；FantasyNetworkEcsBridge 会在主线程把该纯值快照复制到 ECS Buffer。
+    /// &lt;/summary&gt;
+    /// &lt;param name="session"&gt;收到该推送的当前 Fantasy Session。&lt;/param&gt;
+    /// &lt;param name="message"&gt;服务端在一个固定 Tick 后生成的位置快照。&lt;/param&gt;
+    /// &lt;returns&gt;表示快照处理完成的 Fantasy 异步任务。&lt;/returns&gt;
+    protected override async FTask Run(Session session, G2C_PlayerSnapshotMessage message)
+    {
+        var networkManager = FantasyNetworkManager.Instance;
+
+        if (networkManager == null)
+        {
+            Debug.LogWarning("[FantasyNetMovement] 收到位置快照，但当前没有 FantasyNetworkManager。");
+            await FTask.CompletedTask;
+            return;
+        }
+
+        // 旧房间的延迟消息不能覆盖当前房间的位置数据。
+        if (networkManager.RoomId == 0 || networkManager.RoomId != message.RoomId)
+        {
+            Debug.LogWarning(
+                $"[FantasyNetMovement] 忽略旧房间位置快照: MessageRoomId={message.RoomId}, " +
+                $"RoomId={networkManager.RoomId}");
+            await FTask.CompletedTask;
+            return;
+        }
+
+        networkManager.SetPositions(message.Players, message.ServerTick);
+        await FTask.CompletedTask;
+    }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-8">
+  <summary><span class="source-index">08</span><span>客户端网络管理器 FantasyNetworkManager.cs</span><code>Assets/Scripts/FantasyNetScripts/FantasyNetworkManager.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using System;
+using System.Collections.Generic;
+using Fantasy;
+using Fantasy.Async;
+using Fantasy.Network;
+using UnityEngine;
+
+/// &lt;summary&gt;
+/// Fantasy 客户端网络管理器。
+/// 当前仍保留最小 RPC 测试，但管理器本身负责跨场景持有 KCP Session 和房间身份。
+/// &lt;/summary&gt;
+public sealed class FantasyNetworkManager : MonoBehaviour
+{
+    /// &lt;summary&gt;
+    /// 当前客户端唯一的 Fantasy 网络管理器。
+    /// 其他模块通过它读取 Session 和房间身份，不需要在场景之间传递网络对象引用。
+    /// &lt;/summary&gt;
+    public static FantasyNetworkManager Instance { get; private set; }
+
+    // 关闭 Domain Reload 时，场景对象可能保留，但静态引用会在新一轮 Play Mode 中重新初始化。
+    private static bool resetPending;
+
+    /// &lt;summary&gt;
+    /// 注册唯一网络管理器并让它跨场景存在。
+    /// 重复对象只销毁自身，不能关闭仍由单例使用的 Fantasy Runtime。
+    /// &lt;/summary&gt;
+    private void Awake()
+    {
+        if (!Register())
+        {
+            return;
+        }
+
+        DontDestroyOnLoad(gameObject);
+        EnsureInput();
+    }
+
+    /// &lt;summary&gt;
+    /// 确保持久化网络对象拥有独立的本地输入发送器。
+    /// 输入发送器必须和网络管理器一起跨场景存在，否则进入 GameScene 后客户端只会本地移动，
+    /// 服务端永远收不到 C2G_PlayerInputMessage。
+    /// &lt;/summary&gt;
+    private void EnsureInput()
+    {
+        if (GetComponent&lt;FantasyNetworkPlayerInputSender&gt;() == null)
+        {
+            gameObject.AddComponent&lt;FantasyNetworkPlayerInputSender&gt;();
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 将当前对象登记为单例；该方法也会被 AfterSceneLoad 调用，以兼容关闭 Scene Reload 的情况。
+    /// &lt;/summary&gt;
+    private bool Register()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+            return true;
+        }
+
+        if (Instance == this)
+        {
+            return true;
+        }
+
+        Destroy(gameObject);
+        return false;
+    }
+
+    [Header("服务器地址")]
+    [SerializeField] private string remoteIP = "127.0.0.1";
+    [SerializeField] private int remotePort = 20000;
+    [SerializeField] private FantasyRuntime.NetworkProtocolType protocol = FantasyRuntime.NetworkProtocolType.KCP;
+
+    [Header("连接设置")]
+    [SerializeField] private bool connectOnStart = true;
+    [SerializeField] private int connectTimeout = 5000;
+    [SerializeField] private bool enableReceiveMessageJsonLog;
+
+    [Header("心跳设置")]
+    [SerializeField] private bool enableHeartbeat = true;
+    [SerializeField] private int heartbeatInterval = 2000;
+    [SerializeField] private int heartbeatTimeOut = 30000;
+    [SerializeField] private int heartbeatTimeOutInterval = 5000;
+    [SerializeField] private int maxPingSamples = 4;
+
+    [Header("RPC 测试")]
+    [SerializeField] private string testTag = "Unity RPC test";
+
+    private Session session;
+    private bool isConnecting;
+    private bool testSent;
+    private readonly List&lt;NetworkRoomMemberSnapshot&gt; members = new();
+    private readonly List&lt;NetworkPlayerPositionSnapshot&gt; positions = new();
+    private readonly NetworkLocalInputHistory inputHistory = new();
+    private float nextPositionLogTime;
+    private float nextPredictionLogTime;
+
+    /// &lt;summary&gt;
+    /// 只有收到连接成功回调后才会返回 true。
+    /// 这和“已经创建了 Session 对象”是两个不同阶段。
+    /// &lt;/summary&gt;
+    public bool IsConnected { get; private set; }
+
+    /// &lt;summary&gt;
+    /// 连接请求已发起但尚未收到成功回调时为 true。
+    /// ECS Bridge 只读取此值，不保存或操作 Session。
+    /// &lt;/summary&gt;
+    public bool IsConnecting =&gt; isConnecting;
+
+    public int RemotePort =&gt; remotePort;
+
+    public Session Session =&gt; session;
+
+    /// &lt;summary&gt;
+    /// 判断消息携带的 Session 是否仍是当前 Play Mode 使用的连接。
+    /// 关闭并重新进入 Play Mode 时，旧连接的回调或排队消息可能比新连接晚到；
+    /// 这些消息不能再修改新连接的房间状态。
+    /// &lt;/summary&gt;
+    /// &lt;param name="candidate"&gt;消息处理器收到消息时携带的 Session。&lt;/param&gt;
+    /// &lt;returns&gt;Session 仍属于当前连接时返回 true。&lt;/returns&gt;
+    public bool IsCurrentSession(Session candidate)
+    {
+        return candidate != null &amp;&amp; !candidate.IsDisposed &amp;&amp;
+               session != null &amp;&amp; !session.IsDisposed &amp;&amp;
+               candidate.Id == session.Id;
+    }
+
+    /// &lt;summary&gt;
+    /// 判断房间广播是否属于当前连接已经确认加入的房间。
+    /// RoomId 和 RoomPlayerId 都必须匹配，避免旧房间状态在重连时污染客户端。
+    /// &lt;/summary&gt;
+    /// &lt;param name="roomId"&gt;广播中的服务端 RoomId。&lt;/param&gt;
+    /// &lt;param name="players"&gt;广播中的房间成员快照。&lt;/param&gt;
+    /// &lt;returns&gt;广播确认属于当前房间和当前成员时返回 true。&lt;/returns&gt;
+    public bool IsCurrentRoom(long roomId, IReadOnlyList&lt;RoomPlayerState&gt; players)
+    {
+        if (RoomId == 0 || RoomPlayerId == 0 || RoomId != roomId || players == null)
+        {
+            return false;
+        }
+
+        foreach (var player in players)
+        {
+            if (player != null &amp;&amp; player.RoomPlayerId == RoomPlayerId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// &lt;summary&gt;
+    /// 服务端确认的当前房间 ID，在场景切换时由持久化网络管理器保留。
+    /// &lt;/summary&gt;
+    public long RoomId { get; private set; }
+
+    /// &lt;summary&gt;
+    /// 服务端为当前连接分配的临时房间成员 ID，在场景切换时由持久化网络管理器保留。
+    /// &lt;/summary&gt;
+    public long RoomPlayerId { get; private set; }
+
+    /// &lt;summary&gt;
+    /// 最近一次收到的服务端房间阶段。
+    /// &lt;/summary&gt;
+    public int RoomState { get; private set; }
+
+    /// &lt;summary&gt;
+    /// 当前房间成员的客户端纯数据快照，供场景切换后生成本地/远端 ECS 玩家使用。
+    /// 集合中的数据来自服务端广播，不保存对象池消息本身。
+    /// &lt;/summary&gt;
+    public IReadOnlyList&lt;NetworkRoomMemberSnapshot&gt; RoomMembers =&gt; members;
+
+    /// &lt;summary&gt;
+    /// 最近一次收到的服务端玩家位置快照，供 Movement 模块和 ECS Bridge 读取。
+    /// 集合中的数据是客户端复制的纯值，不是 Fantasy 对象池消息。
+    /// &lt;/summary&gt;
+    public IReadOnlyList&lt;NetworkPlayerPositionSnapshot&gt; PlayerPositions =&gt; positions;
+
+    /// &lt;summary&gt;
+    /// 最近一份位置快照对应的服务端模拟 Tick。
+    /// &lt;/summary&gt;
+    public long ServerTick { get; private set; }
+
+    /// &lt;summary&gt;服务端最近确认到的本地输入序号；尚未确认时为 -1。&lt;/summary&gt;
+    public long ConfirmedInputTick =&gt; inputHistory.LastConfirmedInputTick;
+
+    /// &lt;summary&gt;
+    /// 将尚未被服务端确认的输入复制给 ECS Bridge，供本地回滚系统重放。
+    /// 网络管理器仍然是输入历史的所有者，ECS 只读取这一帧的纯值副本。
+    /// &lt;/summary&gt;
+    /// &lt;param name="target"&gt;接收输入副本的列表。&lt;/param&gt;
+    public void CopyPendingInputs(List&lt;NetworkLocalInputSample&gt; target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        inputHistory.CopyPendingInputs(target);
+    }
+
+    /// &lt;summary&gt;
+    /// 保存服务端在创建或加入房间时确认的身份快照。
+    /// &lt;/summary&gt;
+    /// &lt;param name="roomId"&gt;服务端确认的房间 ID。&lt;/param&gt;
+    /// &lt;param name="roomPlayerId"&gt;服务端分配给当前连接的临时房间成员 ID。&lt;/param&gt;
+    public void SetIdentity(long roomId, long roomPlayerId)
+    {
+        if (RoomId != roomId || RoomPlayerId != roomPlayerId)
+        {
+            ResetRoom();
+        }
+
+        RoomId = roomId;
+        RoomPlayerId = roomPlayerId;
+    }
+
+    /// &lt;summary&gt;
+    /// 记录刚刚发送给服务端的本地输入。
+    /// 发送器和预测系统共享这个入口，保证未来重放的数据与实际发出的协议字段一致。
+    /// &lt;/summary&gt;
+    /// &lt;param name="inputTick"&gt;客户端输入序号。&lt;/param&gt;
+    /// &lt;param name="moveX"&gt;移动 X 分量。&lt;/param&gt;
+    /// &lt;param name="moveZ"&gt;移动 Z 分量。&lt;/param&gt;
+    public void RecordInput(long inputTick, float moveX, float moveZ)
+    {
+        inputHistory.TryRecord(inputTick, moveX, moveZ);
+    }
+
+    /// &lt;summary&gt;
+    /// 复制服务端广播的成员列表，避免跨场景保存 Fantasy 对象池消息或网络对象引用。
+    /// &lt;/summary&gt;
+    /// &lt;param name="players"&gt;当前房间成员的服务端公开状态。&lt;/param&gt;
+    public void SetMembers(IReadOnlyList&lt;RoomPlayerState&gt; players)
+    {
+        members.Clear();
+
+        if (players == null)
+        {
+            return;
+        }
+
+        foreach (var player in players)
+        {
+            if (player == null)
+            {
+                continue;
+            }
+
+            members.Add(new NetworkRoomMemberSnapshot(
+                player.RoomPlayerId,
+                player.IsReady,
+                player.IsOwner));
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 保存最近一次收到的服务端房间阶段，供场景和 ECS 桥接读取。
+    /// &lt;/summary&gt;
+    /// &lt;param name="roomState"&gt;协议中的房间阶段值。&lt;/param&gt;
+    public void SetState(int roomState)
+    {
+        RoomState = roomState;
+    }
+
+    /// &lt;summary&gt;
+    /// 清空只属于当前房间的网络快照和预测缓存。
+    /// 创建/加入新房间、断线或连接失败时都必须执行，避免上一局的位置和输入进入下一局。
+    /// &lt;/summary&gt;
+    private void ResetRoom()
+    {
+        RoomId = 0;
+        RoomPlayerId = 0;
+        RoomState = 0;
+        ServerTick = 0;
+        members.Clear();
+        positions.Clear();
+        inputHistory.Reset();
+        nextPositionLogTime = 0f;
+        nextPredictionLogTime = 0f;
+    }
+
+    /// &lt;summary&gt;
+    /// 复制服务端位置快照，加入到NetWoorkManager中的currentPlayerPositions，相当于更新所有玩家位置，并丢弃可能晚到的旧服务端 Tick。
+    /// &lt;/summary&gt;
+    /// &lt;param name="players"&gt;消息中的服务端玩家位置。&lt;/param&gt;
+    /// &lt;param name="serverTick"&gt;生成消息时的服务端模拟 Tick。&lt;/param&gt;
+    public void SetPositions(IReadOnlyList&lt;PlayerPositionState&gt; players, long serverTick)
+    {
+        if (serverTick &lt; ServerTick)
+        {
+            return;
+        }
+
+        positions.Clear();
+        ServerTick = serverTick;
+
+        if (players != null)
+        {
+            foreach (var player in players)
+            {
+                if (player == null || player.RoomPlayerId == 0)
+                {
+                    continue;
+                }
+
+                positions.Add(new NetworkPlayerPositionSnapshot(
+                    player.RoomPlayerId,
+                    player.PositionX,
+                    player.PositionY,
+                    player.PositionZ,
+                    player.LastProcessedInputTick));
+            }
+        }
+
+        ObserveLocalInputConfirmation(serverTick);
+
+        // 服务端默认 30 Hz；日志只每秒输出一次，避免控制台被每个 Tick 刷满。
+        if (Time.unscaledTime &lt; nextPositionLogTime)
+        {
+            return;
+        }
+
+        nextPositionLogTime = Time.unscaledTime + 1f;
+        var summary = string.Empty;
+        foreach (var player in positions)
+        {
+            summary +=
+                $"[RoomPlayerId={player.RoomPlayerId}, " +
+                $"Position=({player.PositionX:F2},{player.PositionY:F2},{player.PositionZ:F2}), " +
+                $"ProcessedInputTick={player.LastProcessedInputTick}] ";
+        }
+
+        Debug.Log(
+            $"[FantasyNetMovement] 收到服务端位置快照: ServerTick={ServerTick}, " +
+            $"Players={positions.Count}, {summary}");
+    }
+
+    /// &lt;summary&gt;
+    /// 从完整位置快照中找到本地成员，并消费服务端返回的输入确认号。
+    /// 当前只删除已确认记录和打印诊断，不修改本地 ECS Transform；这样可以先验证确认链路，
+    /// 再在下一步加入有明确边界的状态校正与输入重放。
+    /// &lt;/summary&gt;
+    /// &lt;param name="serverTick"&gt;产生这份位置快照的服务端 Tick。&lt;/param&gt;
+    private void ObserveLocalInputConfirmation(long serverTick)
+    {
+        if (RoomPlayerId == 0)
+        {
+            return;
+        }
+
+        NetworkPlayerPositionSnapshot localSnapshot = null;
+        foreach (var player in positions)
+        {
+            if (player.RoomPlayerId == RoomPlayerId)
+            {
+                localSnapshot = player;
+                break;
+            }
+        }
+
+        if (localSnapshot == null)
+        {
+            return;
+        }
+
+        var removedCount = inputHistory.ConfirmThrough(
+            localSnapshot.LastProcessedInputTick);
+
+        if (Time.unscaledTime &lt; nextPredictionLogTime)
+        {
+            return;
+        }
+
+        nextPredictionLogTime = Time.unscaledTime + 1f;
+        Debug.Log(
+            $"[FantasyNetPrediction] 输入确认观察: ServerTick={serverTick}, " +
+            $"ConfirmedInputTick={inputHistory.LastConfirmedInputTick}, " +
+            $"Removed={removedCount}, PendingInputs={inputHistory.PendingCount}, " +
+            $"ServerPosition=({localSnapshot.PositionX:F2},{localSnapshot.PositionZ:F2})");
+    }
+
+    /// &lt;summary&gt;
+    /// 在每次进入 Play Mode 的最早阶段清理 Fantasy 的静态 Runtime。
+    /// 开启 Domain Reload 时静态字段本来会重置；关闭它时不会，因此这里显式释放上一轮的 Scene、Session 和回调，并确保失焦时仍保持网络循环。
+    /// &lt;/summary&gt;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRuntime()
+    {
+        Application.runInBackground = true;
+        Instance = null;
+        resetPending = true;
+        Runtime.OnDestroy();
+    }
+
+    /// &lt;summary&gt;
+    /// 场景准备完成后重新初始化所有连接测试对象。
+    /// 即使项目关闭了 Scene Reload，Unity 仍会执行这个运行时初始化入口，从而补上不会再次触发的 MonoBehaviour.Start 生命周期。
+    /// &lt;/summary&gt;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void StartManagers()
+    {
+        foreach (var manager in UnityEngine.Object.FindObjectsByType&lt;FantasyNetworkManager&gt;(
+                     FindObjectsInactive.Exclude,
+                     FindObjectsSortMode.None))
+        {
+            if (!manager.Register())
+            {
+                continue;
+            }
+
+            if (resetPending || (!manager.IsConnected &amp;&amp; !manager.IsConnecting))
+            {
+                manager.ResetAndStart();
+            }
+        }
+
+        resetPending = false;
+    }
+
+    /// &lt;summary&gt;
+    /// 兼容普通 Play Mode 生命周期的启动入口。
+    /// 当 Scene Reload 开启时 Start 会正常执行；关闭时静态启动入口已先完成同一工作，isConnecting 会阻止重复连接。
+    /// &lt;/summary&gt;
+    private void Start()
+    {
+        // AfterSceneLoad 会在新一轮 Play Mode 中完成旧实例重置；在此之前不要启动旧连接。
+        if (resetPending)
+        {
+            return;
+        }
+
+        if (connectOnStart)
+        {
+            ConnectAsync().Coroutine();
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 由 Inspector 按钮或其他测试代码手动启动一次全新连接。
+    /// 断线后的旧静态 Scene 不能复用，因此在尚未连接时先清理它，再创建新的 Fantasy Session。
+    /// &lt;/summary&gt;
+    public void Connect()
+    {
+        if (isConnecting || IsConnected)
+        {
+            return;
+        }
+
+        Runtime.OnDestroy();
+        ResetConnection();
+        ConnectAsync().Coroutine();
+    }
+
+    /// &lt;summary&gt;
+    /// 为当前 Play Mode 重置残留的实例字段，并按 Inspector 配置决定是否自动连接。
+    /// 这个方法由静态启动入口调用，解决关闭 Domain Reload 与 Scene Reload 后脚本对象和字段跨 Play Mode 保留的问题。
+    /// &lt;/summary&gt;
+    private void ResetAndStart()
+    {
+        ResetConnection();
+
+        if (connectOnStart &amp;&amp; isActiveAndEnabled)
+        {
+            ConnectAsync().Coroutine();
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 清空只属于当前 MonoBehaviour 实例的连接快照。
+    /// 这是关闭 Scene Reload 时重新进入 Play Mode 所需的最小状态重置；Fantasy 的静态资源已由启动入口释放。
+    /// &lt;/summary&gt;
+    private void ResetConnection()
+    {
+        session = null;
+        isConnecting = false;
+        IsConnected = false;
+        testSent = false;
+        ResetRoom();
+    }
+
+    /// &lt;summary&gt;
+    /// 启动一次异步连接。
+    /// Fantasy 负责底层 KCP 握手、心跳和 Session 创建；本脚本只维护 Unity 侧可读的状态。
+    /// &lt;/summary&gt;
+    private async FTask ConnectAsync()
+    {
+        if (isConnecting || IsConnected)
+        {
+            return;
+        }
+
+        isConnecting = true;
+        IsConnected = false;
+
+        try
+        {
+            session = await Runtime.Connect(
+                remoteIP,
+                remotePort,
+                protocol,
+                false,
+                connectTimeout,
+                enableHeartbeat,
+                heartbeatInterval,
+                heartbeatTimeOut,
+                heartbeatTimeOutInterval,
+                maxPingSamples,
+                OnConnectComplete,
+                OnConnectFail,
+                OnConnectDisconnect,
+                enableReceiveMessageJsonLog);
+
+            Debug.Log($"[FantasyNetTest] 连接请求已创建: {remoteIP}:{remotePort}, 协议={protocol}");
+        }
+        catch (Exception exception)
+        {
+            isConnecting = false;
+            Debug.LogError($"[FantasyNetTest] 创建连接失败: {exception}");
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// Fantasy 在 KCP 握手完成后调用此回调。
+    /// 心跳组件已经在框架内部先创建完成，因此此时才把状态标为 Connected 并发送测试 RPC。
+    /// &lt;/summary&gt;
+    private void OnConnectComplete()
+    {
+        isConnecting = false;
+        IsConnected = true;
+        Debug.Log($"[FantasyNetTest] 连接成功: {remoteIP}:{remotePort}, 协议={protocol}");
+        SendTest().Coroutine();
+    }
+
+    /// &lt;summary&gt;
+    /// 连接完成后只发送一次 RPC，用来验证客户端请求、服务端 Handler 和服务端响应三段链路。
+    /// &lt;/summary&gt;
+    private async FTask SendTest()
+    {
+        if (testSent || session == null || session.IsDisposed)
+        {
+            return;
+        }
+
+        testSent = true;
+        var currentSession = session;
+
+        try
+        {
+            using var response = await currentSession.C2G_TestRequest(testTag);
+            Debug.Log($"[FantasyNetTest] 收到测试响应: Tag={response.Tag}, ErrorCode={response.ErrorCode}");
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError($"[FantasyNetTest] 测试请求失败: {exception}");
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// Fantasy 在握手失败或连接超时时调用此回调。
+    /// 失败不等同于断开：它表示这次连接从未进入 Connected 状态，因此只重置连接中的标记。
+    /// &lt;/summary&gt;
+    private void OnConnectFail()
+    {
+        isConnecting = false;
+        IsConnected = false;
+        ResetRoom();
+        Debug.LogError($"[FantasyNetTest] 连接失败: {remoteIP}:{remotePort}");
+    }
+
+    /// &lt;summary&gt;
+    /// Fantasy 在服务器主动断开或客户端心跳超时时调用此回调。
+    /// 本阶段不自动重连，先把断开事实清晰暴露给 ECS 和 Console，避免隐藏网络故障。
+    /// &lt;/summary&gt;
+    private void OnConnectDisconnect()
+    {
+        isConnecting = false;
+        IsConnected = false;
+        testSent = false;
+        ResetRoom();
+        Debug.Log("[FantasyNetTest] 连接已断开");
+    }
+
+    /// &lt;summary&gt;
+    /// 场景对象销毁时停止诊断日志并释放 Fantasy 的静态资源。
+    /// 开启 Scene Reload 时 Unity 会调用这里；关闭时则由 SubsystemRegistration 完成同等的静态清理。
+    /// &lt;/summary&gt;
+    private void OnDestroy()
+    {
+        // 重复对象被销毁时不能影响真正的单例和它持有的网络连接。
+        if (Instance != this)
+        {
+            return;
+        }
+
+        Instance = null;
+        isConnecting = false;
+        IsConnected = false;
+        session = null;
+        ResetRoom();
+        Runtime.OnDestroy();
+    }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-9">
+  <summary><span class="source-index">09</span><span>服务端玩家实体 RoomPlayer.cs</span><code>ECSSurvioursServer/Server/Entity/Room/RoomPlayer.cs</code></summary>
+  <pre><code>using Fantasy.Entitas;
+using Fantasy.Network;
+
+namespace Fantasy;
+
+/// &lt;summary&gt;
+/// 服务器对一个房间成员的权威记录。
+/// 本实体的 Id 由 Fantasy 生成，作为本次服务端运行期间的临时 RoomPlayerId 使用。
+/// &lt;/summary&gt;
+public sealed class RoomPlayer : Entity
+{
+    /// &lt;summary&gt;
+    /// 创建该房间成员时绑定的网络 SessionId。
+    /// Session 实体开始销毁后，其 EntityReference 会立刻失效；断线生命周期仍需能定位
+    /// 这个 RoomPlayer，因此保存一个纯 long 值作为稳定索引，而不在断线时读取 Session 引用。
+    /// &lt;/summary&gt;
+    public long SessionId;
+
+    /// &lt;summary&gt;
+    /// 当前成员所绑定的网络连接。
+    /// 后续输入、准备和离开操作都必须从收到消息的 Session 反查成员，不能让客户端自行指定要操作哪位玩家。
+    /// &lt;/summary&gt;
+    public EntityReference&lt;Session&gt; Session;
+
+    /// &lt;summary&gt;
+    /// 成员是否已准备。创建房间时默认未准备，准备协议在下一阶段写入此字段。
+    /// &lt;/summary&gt;
+    public bool IsReady;
+
+    /// &lt;summary&gt;
+    /// 服务端保存的玩家权威位置。
+    /// 初始值为世界原点；真正进入游戏后由服务端出生点初始化，之后由服务端移动模拟更新。
+    /// &lt;/summary&gt;
+    public float PositionX;
+
+    /// &lt;summary&gt;服务端保存的玩家权威位置 Y 分量。&lt;/summary&gt;
+    public float PositionY;
+
+    /// &lt;summary&gt;服务端保存的玩家权威位置 Z 分量。&lt;/summary&gt;
+    public float PositionZ;
+
+    /// &lt;summary&gt;
+    /// 服务端已经处理的最后一个客户端输入序号。
+    /// 客户端后续收到位置快照后，可以据此删除已经得到服务端确认的本地预测输入。
+    /// &lt;/summary&gt;
+    public long LastProcessedInputTick;
+
+    /// &lt;summary&gt;
+    /// 客户端最近一次提交的输入方向 X 分量。
+    /// Handler 只保存输入意图，后续固定 Tick 系统才会使用它计算权威位置。
+    /// &lt;/summary&gt;
+    public float InputMoveX;
+
+    /// &lt;summary&gt;客户端最近一次提交的输入方向 Z 分量。&lt;/summary&gt;
+    public float InputMoveZ;
+
+    /// &lt;summary&gt;
+    /// 服务端最近一次接收的客户端输入序号。
+    /// 它和 LastProcessedInputTick 分开，前者表示已收到，后者表示已进入服务端模拟。
+    /// &lt;/summary&gt;
+    public long LastReceivedInputTick = -1;
+}
+
+</code></pre>
+</details>
+<details class="source" id="source-10">
+  <summary><span class="source-index">10</span><span>服务端输入 Handler C2G_PlayerInputMessageHandler.cs</span><code>ECSSurvioursServer/Server/Hotfix/PlayerInput/C2G_PlayerInputMessageHandler.cs</code></summary>
+  <pre><code>using System;
+using Fantasy.Async;
+using Fantasy.Network;
+using Fantasy.Network.Interface;
+
+namespace Fantasy;
+
+/// &lt;summary&gt;
+/// 接收客户端移动意图的玩家输入模块消息处理器。
+/// 当前阶段只验证并保存输入，位置计算由后续固定 Tick 系统负责。
+/// &lt;/summary&gt;
+public sealed class C2G_PlayerInputMessageHandler : Message&lt;C2G_PlayerInputMessage&gt;
+{
+    /// &lt;summary&gt;
+    /// 从当前 Session 反查房间成员，校验输入并保存最新方向。
+    /// 处理器不接受客户端提交的 RoomPlayerId，也不直接采用客户端坐标。
+    /// &lt;/summary&gt;
+    /// &lt;param name="session"&gt;Fantasy 为当前网络连接维护的服务端 Session。&lt;/param&gt;
+    /// &lt;param name="message"&gt;客户端发送的移动方向和输入序号。&lt;/param&gt;
+    /// &lt;returns&gt;表示输入处理完成的 Fantasy 异步任务。&lt;/returns&gt;
+    protected override async FTask Run(Session session, C2G_PlayerInputMessage message)
+    {
+        // Session 是服务端识别网络操作者的依据。
+        // 客户端没有提交 RoomPlayerId 的权限，服务端必须从连接本身反查身份。
+        var roomManager = session.Scene.GetComponent&lt;RoomManagerComponent&gt;();
+        if (roomManager == null ||
+            !roomManager.TryGetRoomPlayer(session, out var room, out var player))
+        {
+            Log.Warning($"[PlayerInput] Input ignored: SessionId={session.Id}, reason=Session is not in a valid room");
+            await FTask.CompletedTask;
+            return;
+        }
+
+        if (room.State != Room.PlayingState)
+        {
+            // 大厅阶段可以准备和开始，但不能把移动输入写入正在等待的房间。
+            Log.Warning($"[PlayerInput] Input ignored: RoomId={room.Id}, RoomState={room.State}, reason=Room is not playing");
+            await FTask.CompletedTask;
+            return;
+        }
+
+        if (!TryNormalizeInput(message.MoveX, message.MoveZ, out var moveX, out var moveZ))
+        {
+            // NaN、Infinity 等异常浮点值不能进入服务端模拟，否则会污染整个玩家位置状态。
+            Log.Warning($"[PlayerInput] Input ignored: RoomId={room.Id}, RoomPlayerId={player.Id}, reason=Invalid direction");
+            await FTask.CompletedTask;
+            return;
+        }
+
+        // 网络包可能乱序到达。例如 Tick=10 先到，Tick=9 后到。
+        // 旧输入不能覆盖新输入，否则玩家会突然按旧方向移动。
+        if (message.InputTick &lt;= player.LastReceivedInputTick)
+        {
+            await FTask.CompletedTask;
+            return;
+        }
+
+        // LastReceivedInputTick 初始为 -1，因此第一次有效输入可以被记录到日志。
+        var isFirstInput = player.LastReceivedInputTick &lt; 0;
+
+        // 这里只保存意图，不更新 PositionX/PositionZ。
+        // 真正的位移必须等待 Movement 模块的固定 Tick，避免网络包节奏影响速度。
+        player.InputMoveX = moveX;
+        player.InputMoveZ = moveZ;
+        player.LastReceivedInputTick = message.InputTick;
+
+        if (isFirstInput)
+        {
+            Log.Info($"[PlayerInput] First input received: RoomId={room.Id}, RoomPlayerId={player.Id}, InputTick={message.InputTick}");
+        }
+
+        await FTask.CompletedTask;
+    }
+
+    /// &lt;summary&gt;
+    /// 将客户端输入限制在单位圆内，避免同时按两个方向时产生超出单轴速度的对角线加速。
+    /// &lt;/summary&gt;
+    /// &lt;param name="moveX"&gt;客户端提交的水平输入。&lt;/param&gt;
+    /// &lt;param name="moveZ"&gt;客户端提交的深度输入。&lt;/param&gt;
+    /// &lt;param name="normalizedX"&gt;归一化后的水平输入。&lt;/param&gt;
+    /// &lt;param name="normalizedZ"&gt;归一化后的深度输入。&lt;/param&gt;
+    /// &lt;returns&gt;输入是有限数值时返回 true。&lt;/returns&gt;
+    private static bool TryNormalizeInput(float moveX, float moveZ,
+        out float normalizedX, out float normalizedZ)
+    {
+        normalizedX = 0f;
+        normalizedZ = 0f;
+
+        if (!float.IsFinite(moveX) || !float.IsFinite(moveZ))
+        {
+            // float 可以表示 NaN 和 Infinity；这两类值虽然是合法底层类型，
+            // 但不是可用于游戏移动的有效输入。
+            return false;
+        }
+
+        // 使用平方长度避免先开平方。
+        // 例如 (1,1) 的长度平方是 2，说明对角线输入超过单位长度。
+        var lengthSquared = moveX * moveX + moveZ * moveZ;
+        if (!float.IsFinite(lengthSquared))
+        {
+            return false;
+        }
+
+        if (lengthSquared &gt; 1f)
+        {
+            // 将超过单位圆的输入缩放回单位圆边界。
+            // 这样横向速度为 1、纵向速度为 1 时不会比单轴速度快 sqrt(2) 倍。
+            var scale = 1f / MathF.Sqrt(lengthSquared);
+            moveX *= scale;
+            moveZ *= scale;
+        }
+
+        normalizedX = moveX;
+        normalizedZ = moveZ;
+        return true;
+    }
+}
+
+</code></pre>
+</details>
+<details class="source" id="source-11">
+  <summary><span class="source-index">11</span><span>服务端移动常量 MovementConstants.cs</span><code>ECSSurvioursServer/Server/Hotfix/Movement/MovementConstants.cs</code></summary>
+  <pre><code>namespace Fantasy;
+
+/// &lt;summary&gt;
+/// V1 服务端移动模拟使用的固定参数。
+/// 这些参数集中放在 Movement 模块，避免散落在 Handler 和模拟系统中。
+/// &lt;/summary&gt;
+public static class MovementConstants
+{
+    /// &lt;summary&gt;
+    /// 服务端模拟频率。
+    /// 30 Hz 的意思是：理想情况下每秒推进 30 个移动 Tick，而不是每秒接收 30 个网络包。
+    /// &lt;/summary&gt;
+    public const int TickRate = 30;
+
+    /// &lt;summary&gt;
+    /// 一个固定 Tick 对应的时间间隔，单位为毫秒。
+    /// 1000 毫秒 / 30 次约等于 33 毫秒；服务端用它判断累计时间是否足够执行下一 Tick。
+    /// &lt;/summary&gt;
+    public const long TickIntervalMilliseconds = 1000 / TickRate;
+
+    /// &lt;summary&gt;
+    /// 一个固定 Tick 对应的秒数，用于计算位移。
+    /// 速度的单位是“单位/秒”，所以计算位移时必须乘以这个时间长度。
+    /// &lt;/summary&gt;
+    public const float TickDeltaTime = 1f / TickRate;
+
+    /// &lt;summary&gt;
+    /// V1 玩家移动速度，单位为世界单位/秒。
+    /// 这只是服务端当前的测试参数，正式项目中可以改成角色配置或服务端权威属性。
+    /// &lt;/summary&gt;
+    public const float PlayerMoveSpeed = 5f;
+
+}
+
+</code></pre>
+</details>
+<details class="source" id="source-12">
+  <summary><span class="source-index">12</span><span>服务端固定 Tick PlayerMovementSimulationRunner.cs</span><code>ECSSurvioursServer/Server/Hotfix/Movement/PlayerMovementSimulationRunner.cs</code></summary>
+  <pre><code>using Fantasy.Entitas;
+
+namespace Fantasy;
+
+/// &lt;summary&gt;
+/// Movement 模块的服务端固定 Tick 运行器。
+///
+/// 当前 V1 不使用 UpdateSystem 驱动移动，而是在房间开始后注册 Fantasy
+/// Scene 的 RepeatedTimer。这样“什么时候启动”和“每次 Tick 做什么”都集中在
+/// Movement 模块中，Room 模块只负责在房间状态切换后调用 Start。
+/// &lt;/summary&gt;
+public static class PlayerMovementSimulationRunner
+{
+    /// &lt;summary&gt;
+    /// 为当前 Gate Scene 启动唯一的 30Hz 移动定时器。
+    /// &lt;/summary&gt;
+    /// &lt;param name="roomManager"&gt;当前 Scene 的房间注册表。&lt;/param&gt;
+    public static void StartFixedTick(RoomManagerComponent roomManager)
+    {
+        // MovementSimulationState 必须作为 Scene 组件添加，而不是仅用 Entity.Create 创建根实体。
+        // 后面的 StopIfNoPlayingRooms 通过 Scene.GetComponent 查找它；两边共享同一个组件，
+        // 才能在最后一个房间结束时取回并注销正确的 TimerId。
+        var simulationState = roomManager.Scene.GetOrAddComponent&lt;MovementSimulationState&gt;();
+
+        if (simulationState.TimerId != 0)
+        {
+            return;
+        }
+
+        simulationState.TimerId = roomManager.Scene.TimerComponent.Net.RepeatedTimer(
+            MovementConstants.TickIntervalMilliseconds,
+            () =&gt; RunFixedTick(roomManager, simulationState));
+
+        Log.Info(
+            $"[Movement] Fixed Tick timer started: IntervalMs={MovementConstants.TickIntervalMilliseconds}");
+    }
+
+    /// &lt;summary&gt;
+    /// 当当前 Scene 已不存在任何 Playing 房间时停止 Movement 的重复定时器。
+    /// 定时器是 Scene 级资源而不是玩家资源，所以必须在最后一个进行中房间结束后主动注销；
+    /// 否则即使所有客户端已断线，服务端仍会继续执行空的固定 Tick 和诊断日志。
+    /// &lt;/summary&gt;
+    /// &lt;param name="roomManager"&gt;当前 Scene 的房间注册表。&lt;/param&gt;
+    public static void StopIfNoPlayingRooms(RoomManagerComponent roomManager)
+    {
+        foreach (var room in roomManager.Rooms.Values)
+        {
+            if (room.State == Room.PlayingState)
+            {
+                return;
+            }
+        }
+
+        var simulationState = roomManager.Scene.GetComponent&lt;MovementSimulationState&gt;();
+        if (simulationState == null || simulationState.TimerId == 0)
+        {
+            return;
+        }
+
+        roomManager.Scene.TimerComponent.Net.Remove(ref simulationState.TimerId);
+        simulationState.Dispose();
+        Log.Info("[Movement] Fixed Tick timer stopped: no playing rooms remain.");
+    }
+
+    /// &lt;summary&gt;
+    /// 定时器每次触发时执行一个完整的服务端固定 Tick。
+    /// &lt;/summary&gt;
+    /// &lt;param name="roomManager"&gt;当前 Scene 的房间注册表。&lt;/param&gt;
+    /// &lt;param name="simulationState"&gt;Movement 模块自己的时钟状态。&lt;/param&gt;
+    private static void RunFixedTick(RoomManagerComponent roomManager,
+        MovementSimulationState simulationState)
+    {
+        simulationState.ServerTick++;
+
+        // 先计算整个房间的权威位置，再生成同一个 ServerTick 的完整快照。
+        SimulatePlayingRooms(roomManager);
+        //广播给客户端
+        PlayerSnapshotBroadcastHelper.BroadcastPlayingRooms(
+            roomManager, simulationState.ServerTick);
+
+        // 每秒输出一次，确认定时器即使在玩家没有移动输入时也仍在工作。
+        if (simulationState.ServerTick - simulationState.LastDiagnosticServerTick &gt;= MovementConstants.TickRate)
+        {
+            simulationState.LastDiagnosticServerTick = simulationState.ServerTick;
+            Log.Info(
+                $"[Movement] System active: ServerTick={simulationState.ServerTick}, " +
+                $"Rooms={roomManager.Rooms.Count}");
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 执行一个固定 Tick，读取 PlayerInput 模块保存的最新输入意图，
+    /// 更新所有正在游戏房间的服务端权威位置。
+    /// &lt;/summary&gt;
+    /// &lt;param name="roomManager"&gt;当前 Scene 的房间注册表。&lt;/param&gt;
+    /// 把所有在运行中的房间里的玩家位置变化进行模拟写入
+    private static void SimulatePlayingRooms(RoomManagerComponent roomManager)
+    {
+        foreach (var room in roomManager.Rooms.Values)
+        {
+            if (room.State != Room.PlayingState)
+            {
+                continue;
+            }
+
+            foreach (var player in room.Members.Values)
+            {
+                // 输入是方向意图；真正的位置变化只在服务端固定 Tick 中发生。
+                // 位移公式：方向 * 速度 * 固定时间步长。
+                player.PositionX += player.InputMoveX * MovementConstants.PlayerMoveSpeed * MovementConstants.TickDeltaTime;
+                player.PositionZ += player.InputMoveZ * MovementConstants.PlayerMoveSpeed * MovementConstants.TickDeltaTime;
+
+                // 告诉客户端：服务端已经处理到该玩家最近收到的输入序号。
+                player.LastProcessedInputTick = player.LastReceivedInputTick;
+            }
+        }
+    }
+}
+
+</code></pre>
+</details>
+<details class="source" id="source-13">
+  <summary><span class="source-index">13</span><span>服务端快照广播 PlayerSnapshotBroadcastHelper.cs</span><code>ECSSurvioursServer/Server/Hotfix/Movement/PlayerSnapshotBroadcastHelper.cs</code></summary>
+  <pre><code>using Fantasy.Network;
+
+namespace Fantasy;
+
+/// &lt;summary&gt;
+/// 将 Movement 模块计算出的服务端权威位置广播给房间成员。
+/// &lt;/summary&gt;
+public static class PlayerSnapshotBroadcastHelper
+{
+    /// &lt;summary&gt;
+    /// 为每个正在游戏的房间发送一次完整位置快照。
+    /// &lt;/summary&gt;
+    /// &lt;param name="roomManager"&gt;当前 Gate Scene 的房间注册表。&lt;/param&gt;
+    /// &lt;param name="serverTick"&gt;刚刚完成的服务端移动 Tick。&lt;/param&gt;
+    public static void BroadcastPlayingRooms(RoomManagerComponent roomManager, long serverTick)
+    {
+        var playingRoomCount = 0;
+
+        foreach (var room in roomManager.Rooms.Values)
+        {
+            // 大厅中的房间没有需要同步的游戏位置。
+            if (room.State != Room.PlayingState)
+            {
+                continue;
+            }
+
+            playingRoomCount++;
+            BroadcastRoom(room, serverTick);
+        }
+
+        // 一秒输出一次广播入口诊断，确认服务端已经找到 Playing 房间。
+        if (serverTick % MovementConstants.TickRate == 0)
+        {
+            Log.Info($"[Movement] Snapshot broadcast: ServerTick={serverTick}, PlayingRooms={playingRoomCount}");
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 把一个房间当前所有成员的位置放入快照，并发送给该房间的每个有效连接。
+    /// &lt;/summary&gt;
+    /// &lt;param name="room"&gt;要广播的服务端权威房间。&lt;/param&gt;
+    /// &lt;param name="serverTick"&gt;生成这份快照时的服务端 Tick。&lt;/param&gt;
+    private static void BroadcastRoom(Room room, long serverTick)
+    {
+        foreach (var member in room.Members.Values)
+        {
+            var memberSession = member.Session.Value;
+
+            if (memberSession == null || memberSession.IsDisposed)
+            {
+                continue;
+            }
+
+            // 每个 Session 使用独立消息对象，不能把同一个对象发送给多个客户端。
+            // Fantasy 消息使用对象池；一个消息被发送并回收后，其他客户端不能继续使用它。
+            var message = G2C_PlayerSnapshotMessage.Create();
+            message.RoomId = room.Id;
+            message.ServerTick = serverTick;
+
+            foreach (var roomPlayer in room.Members.Values)
+            {
+                var positionState = PlayerPositionState.Create();
+                positionState.RoomPlayerId = roomPlayer.Id;
+                positionState.PositionX = roomPlayer.PositionX;
+                positionState.PositionY = roomPlayer.PositionY;
+                positionState.PositionZ = roomPlayer.PositionZ;
+                positionState.LastProcessedInputTick = roomPlayer.LastProcessedInputTick;
+                message.Players.Add(positionState);
+            }
+
+            try
+            {
+                memberSession.Send(message);
+            }
+            finally
+            {
+                // 与房间状态广播保持同一生命周期处理方式：发送完成后释放根消息，
+                // 根消息会继续释放 Players 中的子消息并归还对象池。
+                message.Dispose();
+            }
+        }
+    }
+}
+
+</code></pre>
+</details>
+<details class="source" id="source-14">
+  <summary><span class="source-index">14</span><span>ECS 桥接 FantasyNetworkEcsBridge.cs</span><code>Assets/Scripts/FantasyNetScripts/FantasyNetworkEcsBridge.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using System.Collections.Generic;
+using Unity.Entities;
+using UnityEngine;
+using UnityEngine.Serialization;
+
+/// &lt;summary&gt;
+/// 将 Fantasy 网络管理器的主线程状态复制为 Unity ECS 单例数据。
+/// Session 只留在 FantasyNetworkManager 中，Burst Job 永远不接触它。
+/// &lt;/summary&gt;
+public sealed class FantasyNetworkEcsBridge : MonoBehaviour
+{
+    [FormerlySerializedAs("connectionTest")]
+    [SerializeField] private FantasyNetworkManager network;
+
+    private World world;
+    // 所有网络快照组件和 Buffer 共用一个 ECS 数据实体。
+    // 它不是服务端 Entity，也不代表玩家本体，只是网络层到 ECS 的数据容器。
+    private Entity networkStateEntity;
+    private readonly List&lt;NetworkLocalInputSample&gt; pendingLocalInputs = new();
+    // 以下签名只用于节流日志或避免重复复制同一份位置快照，不参与游戏规则。
+    // 使用 long.MinValue 表示“本轮 Play Mode 尚未发布过”。
+    private NetworkConnectionStatus? lastLoggedConnectionStatus;
+    private long lastLoggedIdentitySignature = long.MinValue;
+    private long lastLoggedMembersSignature = long.MinValue;
+    // 位置复制会影响实际同步，因此这里不用哈希，避免碰撞导致跳过一份快照。
+    private long lastCopiedPositionRoomId = long.MinValue;
+    private long lastCopiedPositionServerTick = long.MinValue;
+    private bool lastCopiedPositionValid;
+
+    /// &lt;summary&gt;
+    /// 在 Unity 生命周期开始时获取同一对象上的连接脚本。
+    /// Bridge 只依赖它公开的状态属性，不取得或保存其中的 Session。
+    /// &lt;/summary&gt;
+    private void Awake()
+    {
+        network ??= FantasyNetworkManager.Instance;
+        network ??= GetComponent&lt;FantasyNetworkManager&gt;();
+    }
+
+    /// &lt;summary&gt;
+    /// 每个渲染帧在主线程把网络层的最新状态复制到 ECS 单例。
+    /// 这里允许使用 EntityManager 做结构变化；Burst Job 不会执行此方法。
+    /// &lt;/summary&gt;
+    private void Update()
+    {
+        if (!TryGetEntityManager(out var entityManager))
+        {
+            return;
+        }
+
+        if (networkStateEntity == Entity.Null || !entityManager.Exists(networkStateEntity))
+        {
+            networkStateEntity = entityManager.CreateEntity(
+                typeof(NetworkConnectionState),
+                typeof(NetworkPlayerIdentity),
+                typeof(NetworkRoomMembersState),
+                typeof(NetworkPlayerPositionState),
+                typeof(NetworkLocalPlayerPredictionState));
+            entityManager.AddBuffer&lt;NetworkRoomMember&gt;(networkStateEntity);
+            entityManager.AddBuffer&lt;NetworkPlayerPosition&gt;(networkStateEntity);
+            entityManager.AddBuffer&lt;NetworkLocalInput&gt;(networkStateEntity);
+        }
+
+        //获取现在的链接状态
+        var status = GetConnectionStatus();
+        //写入实体
+        entityManager.SetComponentData(
+            networkStateEntity,
+            new NetworkConnectionState
+            {
+                Status = status,
+                RemotePort = network != null ? network.RemotePort : 0
+            });
+
+        var roomId = network != null ? network.RoomId : 0;
+        var roomPlayerId = network != null ? network.RoomPlayerId : 0;
+        var isIdentityValid = roomId != 0 &amp;&amp; roomPlayerId != 0;
+        entityManager.SetComponentData(
+            networkStateEntity,
+            new NetworkPlayerIdentity
+            {
+                RoomId = roomId,
+                RoomPlayerId = roomPlayerId,
+                IsValid = isIdentityValid
+            });
+
+        // RoomMembers 是网络管理器保存的 C# 快照；这里把它复制成 ECS 可读取的纯数据。
+        var roomMembers = network?.RoomMembers;
+        var memberCount = roomMembers?.Count ?? 0;
+        var isRoomMembersValid = roomId != 0 &amp;&amp; memberCount &gt; 0;
+        entityManager.SetComponentData(
+            networkStateEntity,
+            new NetworkRoomMembersState
+            {
+                RoomId = roomId,
+                MemberCount = memberCount,
+                IsValid = isRoomMembersValid
+            });
+
+        // 每次同步先清空旧名单，再写入服务端最新名单，避免成员离开后残留旧元素。
+        var memberBuffer = entityManager.GetBuffer&lt;NetworkRoomMember&gt;(networkStateEntity);
+        memberBuffer.Clear();
+        var membersHash = roomId;
+        if (roomMembers != null)
+        {
+            foreach (var member in roomMembers)
+            {
+                // IsLocal 是客户端自己的视角：只有 ID 等于当前客户端身份的成员才是 Local。
+                var isLocal = member.RoomPlayerId != 0 &amp;&amp; member.RoomPlayerId == roomPlayerId;
+                memberBuffer.Add(new NetworkRoomMember
+                {
+                    RoomPlayerId = member.RoomPlayerId,
+                    IsReady = member.IsReady,
+                    IsOwner = member.IsOwner,
+                    IsLocal = isLocal
+                });
+
+                // 用简单哈希判断快照是否变化，只用于减少日志，不参与身份安全或业务判断。
+                membersHash = unchecked(membersHash * 31 + member.RoomPlayerId);
+                membersHash = unchecked(membersHash * 31 + (member.IsReady ? 1 : 0));
+                membersHash = unchecked(membersHash * 31 + (member.IsOwner ? 1 : 0));
+            }
+        }
+
+        if (lastLoggedMembersSignature != membersHash)
+        {
+            lastLoggedMembersSignature = membersHash;
+            var memberSummary = string.Empty;
+            if (roomMembers != null)
+            {
+                foreach (var member in roomMembers)
+                {
+                    var role = member.RoomPlayerId == roomPlayerId ? "Local" : "Remote";
+                    memberSummary += $"[{role} RoomPlayerId={member.RoomPlayerId}] ";
+                }
+            }
+
+            Debug.Log(
+                $"[FantasyNetEcs] ECS 房间成员已更新: Valid={isRoomMembersValid}, " +
+                $"RoomId={roomId}, Members={memberCount}, {memberSummary}");
+        }
+
+        // PlayerPositions 是网络管理器保存的 C# 快照；复制后 ECS 系统只处理
+        // NetworkPlayerPosition 纯值，而不会接触 Fantasy 的 Session 或对象池消息。
+        var playerPositions = network?.PlayerPositions;
+        var serverTick = network?.ServerTick ?? 0;
+        var playerPositionCount = playerPositions?.Count ?? 0;
+        var isPlayerPositionValid = roomId != 0 &amp;&amp; serverTick &gt; 0 &amp;&amp; playerPositionCount &gt; 0;
+        entityManager.SetComponentData(
+            networkStateEntity,
+            new NetworkPlayerPositionState
+            {
+                RoomId = roomId,
+                ServerTick = serverTick,
+                IsValid = isPlayerPositionValid
+            });
+
+        // 只有服务端 Tick、房间或有效性变化时才重建 Buffer。
+        // 同一个快照在多个渲染帧之间被 ECS 重复读取是预期行为，不需要每帧重复复制。
+        if (lastCopiedPositionRoomId != roomId ||
+            lastCopiedPositionServerTick != serverTick ||
+            lastCopiedPositionValid != isPlayerPositionValid)
+        {
+            var positionBuffer = entityManager.GetBuffer&lt;NetworkPlayerPosition&gt;(networkStateEntity);
+            positionBuffer.Clear();
+
+            if (playerPositions != null)
+            {
+                foreach (var playerPosition in playerPositions)
+                {
+                    if (playerPosition == null || playerPosition.RoomPlayerId == 0)
+                    {
+                        continue;
+                    }
+
+                    positionBuffer.Add(new NetworkPlayerPosition
+                    {
+                        RoomPlayerId = playerPosition.RoomPlayerId,
+                        Position = new Unity.Mathematics.float3(
+                            playerPosition.PositionX,
+                            playerPosition.PositionY,
+                            playerPosition.PositionZ),
+                        LastProcessedInputTick = playerPosition.LastProcessedInputTick
+                    });
+                }
+            }
+
+            lastCopiedPositionRoomId = roomId;
+            lastCopiedPositionServerTick = serverTick;
+            lastCopiedPositionValid = isPlayerPositionValid;
+        }
+
+        // 将网络管理器里的未确认输入复制到 ECS。这里复制的是数值，不把 Queue 或 Session 放入 ECS。
+        var predictionState = entityManager.GetComponentData&lt;NetworkLocalPlayerPredictionState&gt;(networkStateEntity);
+        // ServerTick 只在当前房间内有意义。换房、断线后重新入房或重新开始对局时，
+        // 新房间的 Tick 通常会从较小的数字重新开始；必须清掉旧房间的游标，
+        // 否则预测系统会误以为新快照已经处理过。
+        if (predictionState.RoomId != roomId)
+        {
+            predictionState.LastAppliedServerTick = -1;
+            predictionState.NextDiagnosticTime = 0d;
+        }
+
+        predictionState.RoomId = roomId;
+        predictionState.ServerTick = serverTick;
+        predictionState.LastConfirmedInputTick = network?.ConfirmedInputTick ?? -1;
+        predictionState.IsValid = isIdentityValid &amp;&amp; isPlayerPositionValid;
+        entityManager.SetComponentData(networkStateEntity, predictionState);
+
+        var localInputBuffer = entityManager.GetBuffer&lt;NetworkLocalInput&gt;(networkStateEntity);
+        localInputBuffer.Clear();
+        pendingLocalInputs.Clear();
+        network?.CopyPendingInputs(pendingLocalInputs);
+        foreach (var input in pendingLocalInputs)
+        {
+            localInputBuffer.Add(new NetworkLocalInput
+            {
+                InputTick = input.InputTick,
+                MoveDirection = new Unity.Mathematics.float2(input.MoveX, input.MoveZ)
+            });
+        }
+
+        if (lastLoggedConnectionStatus != status)
+        {
+            lastLoggedConnectionStatus = status;
+            Debug.Log($"[FantasyNetEcs] ECS 连接状态已更新: {status}");
+        }
+
+        var identitySignature = unchecked(roomId * 31 + roomPlayerId);
+        identitySignature = unchecked(identitySignature * 31 + (isIdentityValid ? 1 : 0));
+        if (lastLoggedIdentitySignature != identitySignature)
+        {
+            lastLoggedIdentitySignature = identitySignature;
+            Debug.Log(
+                $"[FantasyNetEcs] ECS 网络身份已更新: Valid={isIdentityValid}, " +
+                $"RoomId={roomId}, RoomPlayerId={roomPlayerId}");
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 将连接脚本的两个布尔状态转换为 ECS 使用的三态枚举。
+    /// 连接成功优先级最高，避免回调切换帧把已连接状态误写为 Connecting。
+    /// &lt;/summary&gt;
+    private NetworkConnectionStatus GetConnectionStatus()
+    {
+        if (network == null || !network.enabled)
+        {
+            return NetworkConnectionStatus.Disconnected;
+        }
+
+        if (network.IsConnected)
+        {
+            return NetworkConnectionStatus.Connected;
+        }
+
+        return network.IsConnecting
+            ? NetworkConnectionStatus.Connecting
+            : NetworkConnectionStatus.Disconnected;
+    }
+
+    /// &lt;summary&gt;
+    /// 获取当前默认 ECS World 的 EntityManager。
+    /// Play Mode 切换时 World 可能已释放或被重建，因此先重置旧实体引用再继续写入。
+    /// &lt;/summary&gt;
+    private bool TryGetEntityManager(out EntityManager entityManager)
+    {
+        if (world == null || !world.IsCreated)
+        {
+            world = World.DefaultGameObjectInjectionWorld;
+            networkStateEntity = Entity.Null;
+            ResetPublishSignatures();
+        }
+
+        if (world == null || !world.IsCreated)
+        {
+            entityManager = default;
+            return false;
+        }
+
+        entityManager = world.EntityManager;
+        return true;
+    }
+
+    /// &lt;summary&gt;
+    /// 场景对象销毁时清理本 Bridge 创建的 ECS 状态实体。
+    /// 先检查 World 是否仍有效，避免 Unity 先释放 ECS World 后的重复销毁异常。
+    /// &lt;/summary&gt;
+    private void OnDestroy()
+    {
+        // 这个实体由本 Bridge 创建；场景退出时清理，避免测试状态泄漏到后续场景。
+        if (world != null &amp;&amp; world.IsCreated &amp;&amp;
+            networkStateEntity != Entity.Null &amp;&amp;
+            world.EntityManager.Exists(networkStateEntity))
+        {
+            world.EntityManager.DestroyEntity(networkStateEntity);
+        }
+
+        networkStateEntity = Entity.Null;
+        ResetPublishSignatures();
+    }
+
+    /// &lt;summary&gt;
+    /// 清空 Bridge 自己的日志和快照复制游标。
+    /// ECS World 被重建后，旧 World 的 Entity 不能与新 World 的状态签名混用。
+    /// &lt;/summary&gt;
+    private void ResetPublishSignatures()
+    {
+        lastLoggedConnectionStatus = null;
+        lastLoggedIdentitySignature = long.MinValue;
+        lastLoggedMembersSignature = long.MinValue;
+        lastCopiedPositionRoomId = long.MinValue;
+        lastCopiedPositionServerTick = long.MinValue;
+        lastCopiedPositionValid = false;
+    }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-15">
+  <summary><span class="source-index">15</span><span>远端玩家生成 NetworkRemotePlayerSpawnSystem.cs</span><code>Assets/Scripts/FantasyNetScripts/Player/NetworkRemotePlayerSpawnSystem.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Entities.Serialization;
+using Unity.Mathematics;
+using Unity.Scenes;
+using Unity.Transforms;
+using UnityEngine;
+
+/// &lt;summary&gt;
+/// 根据 ECS 房间成员快照创建和清理远端玩家实体。
+/// 这个系统只负责“实体存在和身份”，暂时不负责远端移动、动画或战斗同步。
+/// &lt;/summary&gt;
+[UpdateInGroup(typeof(SceneSystemGroup), OrderLast = true)]
+[UpdateAfter(typeof(PlayerSpawnSystem))]
+public partial struct NetworkRemotePlayerSpawnSystem : ISystem
+{
+    /// &lt;summary&gt;
+    /// 声明系统依赖玩家预制体的生成配置实体。
+    /// 配置实体来自 GameScene SubScene，预制体加载完成前不会生成玩家。
+    /// &lt;/summary&gt;
+    public void OnCreate(ref SystemState state)
+    {
+        state.RequireForUpdate&lt;PlayerSpawnRequest&gt;();
+    }
+
+    /// &lt;summary&gt;
+    /// 将当前房间 DynamicBuffer 中的每个远端成员映射为一个 ECS 玩家实体。
+    /// 成员离开房间或网络身份失效时，对应的远端实体会被销毁。
+    /// &lt;/summary&gt;
+    public void OnUpdate(ref SystemState state)
+    {
+        var entityManager = state.EntityManager;
+        var hasRoomMembers = SystemAPI.TryGetSingletonEntity&lt;NetworkRoomMembersState&gt;(out var membersEntity);
+        var hasValidRoom = hasRoomMembers &amp;&amp;
+                           entityManager.GetComponentData&lt;NetworkRoomMembersState&gt;(membersEntity).IsValid &amp;&amp;
+                           entityManager.HasBuffer&lt;NetworkRoomMember&gt;(membersEntity);
+        var roomState = hasValidRoom
+            ? entityManager.GetComponentData&lt;NetworkRoomMembersState&gt;(membersEntity)
+            : default;
+
+        using var currentMemberIds = new NativeHashSet&lt;long&gt;(
+            hasValidRoom
+                ? math.max(1, entityManager.GetBuffer&lt;NetworkRoomMember&gt;(membersEntity).Length)
+                : 1,
+            Allocator.Temp);
+
+        if (hasValidRoom)
+        {
+            var members = entityManager.GetBuffer&lt;NetworkRoomMember&gt;(membersEntity);
+            for (var index = 0; index &lt; members.Length; index++)
+            {
+                var member = members[index];
+                if (member.RoomPlayerId != 0)
+                {
+                    currentMemberIds.Add(member.RoomPlayerId);
+                }
+            }
+        }
+
+        var ecb = new EntityCommandBuffer(state.WorldUpdateAllocator);
+        using var existingRemoteIds = new NativeHashSet&lt;long&gt;(1, Allocator.Temp);
+        var removedCount = 0;
+
+        // 先清理已经不在最新成员快照中的远端实体，避免断线或换房间后旧模型残留。
+        foreach (var (networkPlayer, remoteEntity) in
+                 SystemAPI.Query&lt;RefRO&lt;NetworkRoomPlayer&gt;&gt;()
+                     .WithAll&lt;RemotePlayerTag&gt;()
+                     .WithEntityAccess())
+        {
+            var roomPlayerId = networkPlayer.ValueRO.RoomPlayerId;
+            var shouldKeep = hasValidRoom &amp;&amp;
+                             networkPlayer.ValueRO.IsValid &amp;&amp;
+                             networkPlayer.ValueRO.RoomId == roomState.RoomId &amp;&amp;
+                             currentMemberIds.Contains(roomPlayerId);
+
+            // 同一个有效 RoomPlayerId 如果意外出现多个实体，只保留第一个，避免重复模型。
+            var isDuplicate = shouldKeep &amp;&amp;
+                              roomPlayerId != 0 &amp;&amp;
+                              !existingRemoteIds.Add(roomPlayerId);
+            if (!shouldKeep || isDuplicate)
+            {
+                DestroyLinkedEntityGroup(entityManager, ecb, remoteEntity);
+                removedCount++;
+            }
+        }
+
+        var spawnedCount = 0;
+
+        // 本地系统和远端系统共享同一份 PlayerSpawnRequest/PrefabLoadResult。
+        // 这样 Player.prefab 只需烘焙一次，远端实例不会走普通 GameObject Instantiate。
+        foreach (var (request, loadResult) in
+                 SystemAPI.Query&lt;RefRO&lt;PlayerSpawnRequest&gt;, RefRO&lt;PrefabLoadResult&gt;&gt;())
+        {
+            var prefabRoot = loadResult.ValueRO.PrefabRoot;
+            if (prefabRoot == Entity.Null || !entityManager.Exists(prefabRoot))
+            {
+                break;
+            }
+
+            var localSpawnPosition = request.ValueRO.SpawnPosition;
+            foreach (var transform in SystemAPI.Query&lt;LocalTransform&gt;().WithAll&lt;LocalPlayerTag&gt;())
+            {
+                localSpawnPosition = transform.Position;
+                break;
+            }
+
+            var remoteIndex = 0;
+            if (hasValidRoom)
+            {
+                var members = entityManager.GetBuffer&lt;NetworkRoomMember&gt;(membersEntity);
+                for (var memberIndex = 0; memberIndex &lt; members.Length; memberIndex++)
+                {
+                    var member = members[memberIndex];
+                    if (member.IsLocal || member.RoomPlayerId == 0 ||
+                        existingRemoteIds.Contains(member.RoomPlayerId))
+                    {
+                        continue;
+                    }
+
+                    var remotePlayer = ecb.Instantiate(prefabRoot);
+
+                    // PlayerTag 是现有输入、敌人波次和 UI 单例查询的本地玩家边界。
+                    // 远端实例必须移除它，改用 RemotePlayerTag，避免出现多个 PlayerTag 单例。
+                    ecb.RemoveComponent&lt;PlayerTag&gt;(remotePlayer);
+                    ecb.AddComponent&lt;RemotePlayerTag&gt;(remotePlayer);
+                    // 每名远端玩家各自保存两份服务端位置，位置同步系统据此进行显示插值。
+                    ecb.AddComponent&lt;NetworkRemotePlayerInterpolationState&gt;(remotePlayer);
+                    ecb.AddComponent(remotePlayer, new NetworkRoomPlayer
+                    {
+                        RoomId = roomState.RoomId,
+                        RoomPlayerId = member.RoomPlayerId,
+                        IsValid = true
+                    });
+                    ecb.SetName(remotePlayer, $"Player_Remote_{member.RoomPlayerId}");
+
+                    if (entityManager.HasComponent&lt;LocalTransform&gt;(prefabRoot))
+                    {
+                        var transform = entityManager.GetComponentData&lt;LocalTransform&gt;(prefabRoot);
+                        var remoteSpawnPosition = localSpawnPosition +
+                                                  new float3((remoteIndex + 1) * 2f, 0f, 0f);
+
+                        // 服务端位置快照使用地面坐标 Y=0，而 Player.prefab 的 Transform 原点在模型中心。
+                        // 远端实体等待第一份快照时也要保持脚底落地，不能先以中心埋入地面生成。
+                        remoteSpawnPosition.y = math.max(
+                            remoteSpawnPosition.y,
+                            NetworkPlayerPresentationConstants.PlayerCenterHeightAboveGround);
+                        transform.Position = remoteSpawnPosition;
+                        ecb.SetComponent(remotePlayer, transform);
+                    }
+
+                    existingRemoteIds.Add(member.RoomPlayerId);
+                    remoteIndex++;
+                    spawnedCount++;
+                }
+            }
+
+            break;
+        }
+
+        ecb.Playback(entityManager);
+
+        if (removedCount &gt; 0)
+        {
+            Debug.Log($"[FantasyNetEcs] 远端玩家实体已清理: Count={removedCount}");
+        }
+
+        if (spawnedCount &gt; 0)
+        {
+            Debug.Log($"[FantasyNetEcs] 远端玩家实体已生成: Count={spawnedCount}, RoomId={roomState.RoomId}");
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 销毁远端玩家根实体及其 LinkedEntityGroup 子实体。
+    /// ECS 玩家预制体可能包含渲染、碰撞和武器子实体，必须整体清理。
+    /// &lt;/summary&gt;
+    private static void DestroyLinkedEntityGroup(
+        EntityManager entityManager,
+        EntityCommandBuffer ecb,
+        Entity rootEntity)
+    {
+        if (!entityManager.Exists(rootEntity))
+        {
+            return;
+        }
+
+        if (!entityManager.HasBuffer&lt;LinkedEntityGroup&gt;(rootEntity))
+        {
+            ecb.DestroyEntity(rootEntity);
+            return;
+        }
+
+        var linkedEntities = entityManager.GetBuffer&lt;LinkedEntityGroup&gt;(rootEntity);
+        for (var index = 0; index &lt; linkedEntities.Length; index++)
+        {
+            var linkedEntity = linkedEntities[index].Value;
+            if (entityManager.Exists(linkedEntity))
+            {
+                ecb.DestroyEntity(linkedEntity);
+            }
+        }
+    }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-16">
+  <summary><span class="source-index">16</span><span>远端玩家插值 NetworkRemotePlayerPositionSyncSystem.cs</span><code>Assets/Scripts/FantasyNetScripts/Movement/NetworkRemotePlayerPositionSyncSystem.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Physics.Systems;
+using Unity.Transforms;
+
+/// &lt;summary&gt;
+/// 将服务端位置快照插值应用到远端玩家 ECS 实体。
+/// 这个系统只同步带 RemotePlayerTag 的实体，绝不覆盖本地玩家的位置，
+/// 因为本地玩家接下来需要保留自己的预测、确认与回滚流程。
+/// &lt;/summary&gt;
+[UpdateInGroup(typeof(SimulationSystemGroup))]
+[UpdateAfter(typeof(PhysicsSystemGroup))]
+public partial struct NetworkRemotePlayerPositionSyncSystem : ISystem
+{
+    /// &lt;summary&gt;
+    /// 声明系统依赖由 FantasyNetworkEcsBridge 创建的位置快照元数据实体。
+    /// 网络尚未连接或尚未收到第一份快照时，系统不会进行任何位置写入。
+    /// &lt;/summary&gt;
+    public void OnCreate(ref SystemState state)
+    {
+        state.RequireForUpdate&lt;NetworkPlayerPositionState&gt;();
+    }
+
+    /// &lt;summary&gt;
+    /// 每帧把服务端位置快照平滑显示到匹配的远端玩家实体。
+    /// 新快照到达时，系统将“上一目标位置 -&gt; 新目标位置”作为一段插值；
+    /// 同一份快照在多个渲染帧中被读取时，只推进显示时间，不会反复重置插值起点。
+    /// &lt;/summary&gt;
+    public void OnUpdate(ref SystemState state)
+    {
+        if (!SystemAPI.TryGetSingletonEntity&lt;NetworkPlayerPositionState&gt;(out var snapshotEntity))
+        {
+            return;
+        }
+
+        var snapshotState = state.EntityManager.GetComponentData&lt;NetworkPlayerPositionState&gt;(snapshotEntity);
+        if (!snapshotState.IsValid ||
+            !state.EntityManager.HasBuffer&lt;NetworkPlayerPosition&gt;(snapshotEntity))
+        {
+            return;
+        }
+
+        var snapshots = state.EntityManager.GetBuffer&lt;NetworkPlayerPosition&gt;(snapshotEntity);
+
+        foreach (var (transform, networkPlayer, interpolation) in
+                 SystemAPI.Query&lt;RefRW&lt;LocalTransform&gt;, RefRO&lt;NetworkRoomPlayer&gt;,
+                         RefRW&lt;NetworkRemotePlayerInterpolationState&gt;&gt;()
+                     .WithAll&lt;RemotePlayerTag&gt;())
+        {
+            var identity = networkPlayer.ValueRO;
+            if (!identity.IsValid || identity.RoomId != snapshotState.RoomId)
+            {
+                continue;
+            }
+
+            if (!TryGetPositionSnapshot(snapshots, identity.RoomPlayerId, out var positionSnapshot))
+            {
+                continue;
+            }
+
+            // 服务端当前只权威模拟地面平面：PositionY=0 表示脚底所在的地面，
+            // 但 Unity Player.prefab 的 Transform 原点在模型中心（离地 1.02）。
+            // 因此显示远端模型前补回中心高度，避免模型下半部分被地面裁掉。
+            // 后续接入服务器权威 Y 轴运动（跳跃、坡面、击退）时，应改为直接使用服务端 PositionY。
+            var presentationPosition = positionSnapshot.Position;
+            presentationPosition.y += NetworkPlayerPresentationConstants.PlayerCenterHeightAboveGround;
+
+            ref var interpolationState = ref interpolation.ValueRW;
+            if (!interpolationState.IsInitialized)
+            {
+                // 第一份快照没有前一份服务端位置可供插值，直接落到它的位置，
+                // 避免远端刚出现时从临时出生点缓慢飘向真实位置。
+                interpolationState.FromPosition = presentationPosition;
+                interpolationState.TargetPosition = presentationPosition;
+                interpolationState.FromRotation = transform.ValueRO.Rotation;
+                interpolationState.TargetRotation = transform.ValueRO.Rotation;
+                interpolationState.HasRotationTarget = true;
+                interpolationState.TargetServerTick = snapshotState.ServerTick;
+                interpolationState.ElapsedSeconds = 0f;
+                interpolationState.DurationSeconds = NetworkRemotePlayerInterpolationConstants.ServerTickIntervalSeconds;
+                interpolationState.IsInitialized = true;
+                transform.ValueRW.Position = presentationPosition;
+                continue;
+            }
+
+            if (snapshotState.ServerTick &gt; interpolationState.TargetServerTick)
+            {
+                // 新快照到达：上一目标是连续轨迹的起点，新快照是新的终点。
+                // 这样远端显示会稳定落后约一个快照间隔，以连续画面换取小的显示延迟。
+                // 旋转也从相邻两份权威位置的 X/Z 位移推导，并使用同一段插值时间。
+                // 远端没有本地键盘输入，读取本地输入会让每个客户端看到不同的朝向，
+                // 因此这里必须只使用服务端快照数据。
+                var movementDirection = presentationPosition - interpolationState.TargetPosition;
+                movementDirection.y = 0f;
+                if (math.lengthsq(movementDirection) &gt; 0.0001f)
+                {
+                    interpolationState.FromRotation = interpolationState.HasRotationTarget
+                        ? interpolationState.TargetRotation
+                        : transform.ValueRO.Rotation;
+                    interpolationState.TargetRotation = quaternion.LookRotationSafe(
+                        math.normalizesafe(movementDirection),
+                        math.up());
+                    interpolationState.HasRotationTarget = true;
+                }
+
+                var tickGap = snapshotState.ServerTick - interpolationState.TargetServerTick;
+                if (tickGap &lt; 1)
+                {
+                    tickGap = 1;
+                }
+                interpolationState.FromPosition = interpolationState.TargetPosition;
+                interpolationState.TargetPosition = presentationPosition;
+                interpolationState.TargetServerTick = snapshotState.ServerTick;
+                interpolationState.ElapsedSeconds = 0f;
+                interpolationState.DurationSeconds = math.min(
+                    (float)tickGap * NetworkRemotePlayerInterpolationConstants.ServerTickIntervalSeconds,
+                    NetworkRemotePlayerInterpolationConstants.MaximumInterpolationDurationSeconds);
+            }
+
+            interpolationState.ElapsedSeconds += SystemAPI.Time.DeltaTime;
+            var interpolationFactor = interpolationState.DurationSeconds &lt;= 0f
+                ? 1f
+                : math.saturate(interpolationState.ElapsedSeconds / interpolationState.DurationSeconds);
+            transform.ValueRW.Position = math.lerp(
+                interpolationState.FromPosition,
+                interpolationState.TargetPosition,
+                interpolationFactor);
+
+            // 与位置使用相同的插值因子。slerp 适合四元数旋转，
+            // 比直接线性混合欧拉角更稳定，也不会在 0/360 度边界突然反向旋转。
+            // 静止快照不会改写 TargetRotation，因此角色会自然保持最后一次移动朝向。
+            if (interpolationState.HasRotationTarget)
+            {
+                transform.ValueRW.Rotation = math.slerp(
+                    interpolationState.FromRotation,
+                    interpolationState.TargetRotation,
+                    interpolationFactor);
+            }
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 在当前完整房间快照中查找指定远端成员的位置。
+    /// V1 房间人数很少，线性查找比维护额外映射表更直观；人数扩大后可替换为按 ID 建立的查找表。
+    /// &lt;/summary&gt;
+    /// &lt;param name="snapshots"&gt;同一 ServerTick 的完整房间位置列表。&lt;/param&gt;
+    /// &lt;param name="roomPlayerId"&gt;要查找的远端玩家房间成员 ID。&lt;/param&gt;
+    /// &lt;param name="positionSnapshot"&gt;找到时返回该成员的权威位置。&lt;/param&gt;
+    /// &lt;returns&gt;当前快照中存在目标成员位置时返回 true。&lt;/returns&gt;
+    private static bool TryGetPositionSnapshot(
+        DynamicBuffer&lt;NetworkPlayerPosition&gt; snapshots,
+        long roomPlayerId,
+        out NetworkPlayerPosition positionSnapshot)
+    {
+        foreach (var snapshot in snapshots)
+        {
+            if (snapshot.RoomPlayerId == roomPlayerId)
+            {
+                positionSnapshot = snapshot;
+                return true;
+            }
+        }
+
+        positionSnapshot = default;
+        return false;
+    }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-17">
+  <summary><span class="source-index">17</span><span>本地预测回滚 NetworkLocalPlayerPredictionSystem.cs</span><code>Assets/Scripts/FantasyNetScripts/Movement/NetworkLocalPlayerPredictionSystem.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Physics;
+using Unity.Physics.Systems;
+using Unity.Transforms;
+
+/// &lt;summary&gt;
+/// 将服务端本地玩家快照与客户端预测位置进行协调。
+/// 这个系统只处理 LocalPlayerTag，远端玩家仍由远端插值系统负责。
+/// &lt;/summary&gt;
+[UpdateInGroup(typeof(SimulationSystemGroup))]
+[UpdateAfter(typeof(PhysicsSystemGroup))]
+public partial struct NetworkLocalPlayerPredictionSystem : ISystem
+{
+    /// &lt;summary&gt;
+    /// 只有 Bridge 已经创建预测数据实体后，系统才开始运行。
+    /// &lt;/summary&gt;
+    public void OnCreate(ref SystemState state)
+    {
+        state.RequireForUpdate&lt;NetworkPlayerPositionState&gt;();
+        state.RequireForUpdate&lt;NetworkLocalPlayerPredictionState&gt;();
+    }
+
+    /// &lt;summary&gt;
+    /// 在每份新服务端快照到达后，执行一次“回滚到权威位置，再重放未确认输入”。
+    /// 同一份快照在多个 Unity 帧中存在时，不会重复重放，避免玩家被重复加速。
+    /// &lt;/summary&gt;
+    public void OnUpdate(ref SystemState state)
+    {
+        if (!SystemAPI.TryGetSingletonEntity&lt;NetworkPlayerPositionState&gt;(out var positionEntity) ||
+            !SystemAPI.TryGetSingletonEntity&lt;NetworkLocalPlayerPredictionState&gt;(out var predictionEntity))
+        {
+            return;
+        }
+
+        var positionState = state.EntityManager.GetComponentData&lt;NetworkPlayerPositionState&gt;(positionEntity);
+        var predictionState = state.EntityManager.GetComponentData&lt;NetworkLocalPlayerPredictionState&gt;(predictionEntity);
+        if (!positionState.IsValid || !predictionState.IsValid ||
+            predictionState.ServerTick &lt;= predictionState.LastAppliedServerTick ||
+            !state.EntityManager.HasBuffer&lt;NetworkPlayerPosition&gt;(positionEntity) ||
+            !state.EntityManager.HasBuffer&lt;NetworkLocalInput&gt;(predictionEntity))
+        {
+            return;
+        }
+
+        var positions = state.EntityManager.GetBuffer&lt;NetworkPlayerPosition&gt;(positionEntity);
+        var pendingInputs = state.EntityManager.GetBuffer&lt;NetworkLocalInput&gt;(predictionEntity);
+        var applied = false;
+
+        foreach (var (transform, velocity, networkPlayer) in
+                 SystemAPI.Query&lt;RefRW&lt;LocalTransform&gt;, RefRW&lt;PhysicsVelocity&gt;, RefRO&lt;NetworkRoomPlayer&gt;&gt;()
+                     .WithAll&lt;LocalPlayerTag&gt;())
+        {
+            var identity = networkPlayer.ValueRO;
+            if (!identity.IsValid || identity.RoomId != positionState.RoomId ||
+                !TryGetPositionSnapshot(positions, identity.RoomPlayerId, out var serverPosition))
+            {
+                continue;
+            }
+
+            var currentPosition = transform.ValueRO.Position;
+            var authoritativePosition = serverPosition.Position;
+            // 服务端当前只模拟水平面，保留本地实体的 Y，避免把表现层高度误当成服务端地面坐标。
+            authoritativePosition.y = currentPosition.y;
+
+            // 先在临时变量中重放尚未确认的输入。
+            // 这个结果才是“客户端收到该快照后理论上应该处于的位置”。
+            // 不能直接拿当前服务端原始位置和本地位置比较，否则网络延迟本身会被误判为预测错误。
+            var reconciledPosition = authoritativePosition;
+            var replayedInputCount = 0;
+            var lastMoveDirection = float2.zero;
+            foreach (var input in pendingInputs)
+            {
+                var direction = input.MoveDirection;
+                if (math.lengthsq(direction) &lt;= 0.0001f)
+                {
+                    lastMoveDirection = float2.zero;
+                    replayedInputCount++;
+                    continue;
+                }
+
+                // 服务端只会在输入长度超过 1 时缩放到单位圆边界，
+                // 不会把 (0.5, 0) 这样的摇杆半速输入强行变成全速。
+                // 重放必须复用同一规则，否则客户端会比服务端多移动。
+                var directionLengthSquared = math.lengthsq(direction);
+                if (directionLengthSquared &gt; 1f)
+                {
+                    direction *= math.rsqrt(directionLengthSquared);
+                }
+                reconciledPosition += new float3(
+                    direction.x,
+                    0f,
+                    direction.y) *
+                    NetworkLocalPlayerPredictionConstants.PlayerMoveSpeed *
+                    NetworkLocalPlayerPredictionConstants.TickDeltaTime;
+                lastMoveDirection = direction;
+                replayedInputCount++;
+            }
+
+            var reconciliationError = new float2(
+                currentPosition.x - reconciledPosition.x,
+                currentPosition.z - reconciledPosition.z);
+            var reconciliationErrorDistance = math.length(reconciliationError);
+
+            // 记录 Tick 即使误差很小，也能保证同一快照不会在下一帧重复处理。
+            predictionState.LastAppliedServerTick = positionState.ServerTick;
+            predictionState.LastConfirmedInputTick = serverPosition.LastProcessedInputTick;
+            applied = true;
+
+            if (reconciliationErrorDistance &lt;= NetworkLocalPlayerPredictionConstants.CorrectionThreshold)
+            {
+                continue;
+            }
+
+            // 误差确实超过阈值时才纠正，并在几个渲染帧内平滑靠近目标。
+            // 这样服务端仍然是权威来源，但不会因为每次快照只有几厘米差异而产生硬回拉。
+            var correctionFactor = math.saturate(
+                1f - math.exp(-NetworkLocalPlayerPredictionConstants.CorrectionSmoothingSharpness *
+                              math.max(0f, SystemAPI.Time.DeltaTime)));
+            transform.ValueRW.Position = math.lerp(
+                currentPosition,
+                reconciledPosition,
+                correctionFactor);
+
+            // 物理系统下一帧会根据 CharacterMoveDirection 重新设置速度；
+            // 这里先清零，避免校正后继续沿着旧的 PhysicsVelocity 多移动一次。
+            velocity.ValueRW.Linear = float3.zero;
+
+            if (math.lengthsq(lastMoveDirection) &gt; 0.0001f)
+            {
+                var movementDirection = new float3(lastMoveDirection.x, 0f, lastMoveDirection.y);
+                transform.ValueRW.Rotation = quaternion.LookRotationSafe(
+                    movementDirection,
+                    math.up());
+            }
+
+            if (SystemAPI.Time.ElapsedTime &gt;= predictionState.NextDiagnosticTime)
+            {
+                predictionState.NextDiagnosticTime = SystemAPI.Time.ElapsedTime + 1d;
+                UnityEngine.Debug.Log(
+                    $"[FantasyNetPrediction] 本地位置已校正并重放: " +
+                    $"ServerTick={positionState.ServerTick}, " +
+                    $"Error={reconciliationErrorDistance:F3}, ReplayedInputs={replayedInputCount}, " +
+                    $"Authoritative=({authoritativePosition.x:F2},{authoritativePosition.z:F2}), " +
+                    $"Predicted=({transform.ValueRO.Position.x:F2},{transform.ValueRO.Position.z:F2})");
+            }
+        }
+
+        if (applied)
+        {
+            state.EntityManager.SetComponentData(predictionEntity, predictionState);
+        }
+    }
+
+    /// &lt;summary&gt;
+    /// 在当前完整位置快照中查找本地玩家对应的服务端位置。
+    /// &lt;/summary&gt;
+    private static bool TryGetPositionSnapshot(
+        DynamicBuffer&lt;NetworkPlayerPosition&gt; positions,
+        long roomPlayerId,
+        out NetworkPlayerPosition position)
+    {
+        foreach (var candidate in positions)
+        {
+            if (candidate.RoomPlayerId == roomPlayerId)
+            {
+                position = candidate;
+                return true;
+            }
+        }
+
+        position = default;
+        return false;
+    }
+}
+#endif
+
+</code></pre>
+</details>
+<details class="source" id="source-18">
+  <summary><span class="source-index">18</span><span>身份绑定 NetworkPlayerIdentityBindingSystem.cs</span><code>Assets/Scripts/FantasyNetScripts/NetworkPlayerIdentityBindingSystem.cs</code></summary>
+  <pre><code>#if FANTASY_UNITY
+using Unity.Entities;
+using UnityEngine;
+
+/// &lt;summary&gt;
+/// 将网络身份单例复制到当前本地玩家实体。
+/// 网络桥接负责读取 Fantasy 状态，本系统负责把纯数据绑定到 ECS 玩家，避免两个模块互相持有对象引用。
+/// &lt;/summary&gt;
+[UpdateInGroup(typeof(SimulationSystemGroup))]
+public partial struct NetworkPlayerIdentityBindingSystem : ISystem
+{
+    // 只用于避免相同身份每帧重复打印；不参与 ECS 身份绑定。
+    private long lastLoggedIdentitySignature;
+
+    /// &lt;summary&gt;
+    /// 系统创建时声明它需要网络身份单例；尚未进入房间时仍允许系统运行，以便清理旧身份。
+    /// &lt;/summary&gt;
+    public void OnCreate(ref SystemState state)
+    {
+        lastLoggedIdentitySignature = long.MinValue;
+    }
+
+    /// &lt;summary&gt;
+    /// 每帧将当前网络身份写入本地玩家实体，并在断线时标记身份无效。
+    /// &lt;/summary&gt;
+    public void OnUpdate(ref SystemState state)
+    {
+        if (!SystemAPI.TryGetSingleton&lt;NetworkPlayerIdentity&gt;(out var identity))
+        {
+            return;
+        }
+
+        var ecb = new EntityCommandBuffer(state.WorldUpdateAllocator);
+
+        foreach (var (_, playerEntity) in
+                 SystemAPI.Query&lt;RefRO&lt;LocalPlayerTag&gt;&gt;().WithEntityAccess())
+        {
+            if (!state.EntityManager.HasComponent&lt;NetworkRoomPlayer&gt;(playerEntity))
+            {
+                ecb.AddComponent(playerEntity, new NetworkRoomPlayer
+                {
+                    RoomId = identity.RoomId,
+                    RoomPlayerId = identity.RoomPlayerId,
+                    IsValid = identity.IsValid
+                });
+                continue;
+            }
+
+            ecb.SetComponent(playerEntity, new NetworkRoomPlayer
+            {
+                RoomId = identity.RoomId,
+                RoomPlayerId = identity.RoomPlayerId,
+                IsValid = identity.IsValid
+            });
+        }
+
+        ecb.Playback(state.EntityManager);
+
+        var identitySignature = unchecked(identity.RoomId * 31 + identity.RoomPlayerId);
+        identitySignature = unchecked(identitySignature * 31 + (identity.IsValid ? 1 : 0));
+        if (lastLoggedIdentitySignature != identitySignature)
+        {
+            lastLoggedIdentitySignature = identitySignature;
+            Debug.Log(
+                $"[FantasyNetEcs] 本地玩家实体身份已绑定: Valid={identity.IsValid}, " +
+                $"RoomId={identity.RoomId}, RoomPlayerId={identity.RoomPlayerId}");
+        }
+    }
+}
+#endif
+
+</code></pre>
+</details>
+</div>
+
+<h2>把一次实际过程完整走一遍</h2>
+<div class="panel">
+<h3>假设条件</h3>
+<ul>
+<li>服务端固定频率：30Hz，<code>TickDeltaTime = 1/30</code> 秒。</li>
+<li>移动速度：5 世界单位/秒。</li>
+<li>客户端在本地连续向右移动。</li>
+<li>客户端已经发送 <code>InputTick=20、21、22</code>，但快照返回时只确认到 20。</li>
+</ul>
+<h3>服务端侧</h3>
+<ol>
+<li>Handler 先收到 20，保存 <code>InputMoveX=1</code>、<code>LastReceivedInputTick=20</code>。</li>
+<li>随后收到 21、22，仍然只是把最新序号更新为 22；服务端没有建立“每个输入都必须单独执行”的命令队列。</li>
+<li>服务端固定 Tick 执行一次：位置增加 <code>1 × 5 × 1/30 = 0.1667</code>，并把 <code>LastProcessedInputTick</code> 写成当前已收到的最新序号。</li>
+<li>快照把位置、<code>ServerTick</code> 和确认序号发送给房间每个客户端。</li>
+</ol>
+<h3>客户端侧</h3>
+<ol>
+<li>收到快照后，客户端把确认序号之前的输入从 <code>NetworkLocalInputHistory</code> 移除。</li>
+<li>假设快照位置是 <code>x=10.00</code>，未确认输入是 21、22 两条，客户端从 10.00 开始重放两次，每次约 0.1667，得到理论目标 <code>x≈10.3334</code>。</li>
+<li>如果本地预测位置也是约 10.33，误差低于 0.1，不回拉；这说明网络延迟造成的落后已经被重放解释掉。</li>
+<li>如果本地位置是 10.80，误差约 0.47，超过阈值，系统按平滑因子向 10.33 靠拢，并等待后续快照继续收敛。</li>
+</ol>
+<div class="warning"><strong>注意：</strong>上面用“输入 21、22 重放”是为了解释回滚模型。当前服务端的输入 Handler 保存最新连续移动状态，不保证把 21、22 作为两个独立离散命令各执行一次；因此 V1 的预测是“连续移动状态重放”，不是完整的格斗游戏级逐条指令回滚。</div>
+</div>
+
+<h2>为什么要这样分层</h2>
+<div class="grid">
+<div class="panel"><h3>客户端本地 ECS</h3><p>负责操作手感和当前屏幕上的即时移动。它可以暂时领先服务器，但不能成为最终裁决。</p></div>
+<div class="panel"><h3>客户端网络管理器</h3><p>负责 Fantasy 消息生命周期、对象池消息复制、输入历史和房间/Tick 游标，不让 ECS 直接碰 Session。</p></div>
+<div class="panel"><h3>服务端权威 Movement</h3><p>负责用固定 Tick 和服务端规则计算真实位置。客户端发送坐标也不能绕过这里。</p></div>
+<div class="panel"><h3>客户端 ECS 网络系统</h3><p>负责把纯网络数据应用到本地/远端实体：远端插值，本地预测校正。它不拥有 Session。</p></div>
+</div>
+
+<h2>后续扩展时要记住的规则</h2>
+<div class="panel">
+<ol>
+<li>增加移速、减速、装备加成时，最终属性必须由服务端决定；客户端预测使用服务端下发的、带版本或 Tick 的移动参数，不能只靠两边各写一个常量。</li>
+<li>一次性动作不能沿用“只保留最新输入”的移动策略。攻击、跳跃、拾取通常需要动作序号、可靠投递、服务端逐条验证。</li>
+<li>如果增加服务端权威旋转，应把旋转字段加入位置快照或独立快照；当前远端旋转是根据相邻位置位移推导的。</li>
+<li>如果增加跳跃、坡面、击退，不能继续把 <code>PositionY</code> 永久当成 0；服务端必须模拟 Y，客户端也要把 Y 纳入校正。</li>
+<li>所有协议字段先改 <code>OuterMessage.proto</code>，再运行导出器；不要直接编辑生成的 <code>OuterMessage.cs</code>。</li>
+</ol>
+</div>
+
+<h2>名词表：用一句话记住</h2>
+<div class="panel">
+<table>
+<thead><tr><th>名词</th><th>简单理解</th></tr></thead>
+<tbody>
+<tr><td>输入意图</td><td>“我想往哪个方向走”，不是坐标。</td></tr>
+<tr><td>服务端权威</td><td>最终以服务端计算的状态为准，客户端不能直接宣布自己的位置。</td></tr>
+<tr><td>快照</td><td>某一个服务端 Tick 对整个房间状态的公开照片。</td></tr>
+<tr><td>预测</td><td>客户端先根据本地输入猜测服务器稍后会得到什么结果。</td></tr>
+<tr><td>确认</td><td>快照里的 <code>LastProcessedInputTick</code> 告诉客户端服务端已经看到哪个输入序号。</td></tr>
+<tr><td>回滚</td><td>把本地计算临时回到服务端确认的位置。</td></tr>
+<tr><td>重放</td><td>把服务端还没确认的输入重新算一遍，恢复即时操作结果。</td></tr>
+<tr><td>插值</td><td>在两份远端快照之间平滑显示，减少跳跃。</td></tr>
+<tr><td>Reconciliation</td><td>客户端预测结果与服务端权威结果之间的校正过程。</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="footer">生成日期：2026-08-25。本文档对应当前工作区代码；如果代码继续变化，应同步更新本手册中的流程说明和完整源码。</div>
+</main>
+<script>
+(function () {
+  const steps = [
+    "还没有输入。",
+    "本地 ECS 已产生方向；画面先移动，网络还没有发送。",
+    "客户端发送 InputTick=20；本地同时把输入放入待确认历史。",
+    "协议只携带 MoveX/MoveZ/InputTick，不携带最终位置。",
+    "服务端 Handler 保存最新输入，固定 Tick 尚未推进。",
+    "服务端 Fixed Tick 计算权威位置，客户端预测暂时领先。",
+    "快照正在返回，确认序号落后于客户端最新输入。",
+    "客户端删除已确认输入，保留未确认输入用于重放。",
+    "Bridge 把 C# 快照复制到 ECS Buffer。",
+    "本地和远端身份已按 RoomPlayerId 分开。",
+    "远端在两份快照之间插值显示。",
+    "本地从权威位置重放未确认输入，再比较误差。",
+    "误差超过阈值才平滑校正；误差很小则保持本地手感。"
+  ];
+  let index = 0;
+  let client = 0;
+  let server = 0;
+  const clientToken = document.getElementById("clientToken");
+  const serverToken = document.getElementById("serverToken");
+  const clientValue = document.getElementById("clientValue");
+  const serverValue = document.getElementById("serverValue");
+  const simStatus = document.getElementById("simStatus");
+  const stepNodes = Array.from(document.querySelectorAll(".step"));
+  function render() {
+    clientToken.style.left = (15 + Math.min(client, 7) * 9) + "%";
+    serverToken.style.left = (15 + Math.min(server, 7) * 9) + "%";
+    clientValue.textContent = client.toFixed(2);
+    serverValue.textContent = server.toFixed(2);
+    simStatus.textContent = "第 " + index + " 步：" + steps[index];
+    stepNodes.forEach(function (node) {
+      node.classList.toggle("active", Number(node.dataset.step) === index);
+    });
+  }
+  document.getElementById("nextStep").addEventListener("click", function () {
+    index = Math.min(index + 1, 12);
+    if (index === 2 || index === 5 || index === 6 || index === 11) {
+      client += 0.1667;
+    }
+    if (index === 5 || index === 7 || index === 12) {
+      server += 0.1667;
+    }
+    render();
+  });
+  document.getElementById("prevStep").addEventListener("click", function () {
+    index = Math.max(index - 1, 0);
+    client = Math.max(0, (index >= 2 ? index - 1 : 0) * 0.1667);
+    server = Math.max(0, (index >= 5 ? index - 4 : 0) * 0.1667);
+    render();
+  });
+  document.getElementById("resetSim").addEventListener("click", function () {
+    index = 0; client = 0; server = 0; render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
+

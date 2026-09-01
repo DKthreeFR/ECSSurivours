@@ -1,5 +1,6 @@
 using Unity.Entities;
 using Unity.Mathematics;
+using UnityEngine;
 using Random = Unity.Mathematics.Random;
 
 #region 组件
@@ -26,6 +27,27 @@ public struct EnemyWaveSpawnOption : IBufferElementData
 {
     public Entity EnemyPrefab;
     public int Weight;
+}
+
+/// <summary>
+/// 客户端联机敌人预制体注册表。
+/// 它只保存 EnemyType 到 ECS 预制体的映射，不保存服务端波次进度。
+/// </summary>
+public struct NetworkEnemyPrefabReference : IBufferElementData
+{
+    public int EnemyType;
+    public Entity Prefab;
+}
+
+/// <summary>
+/// 客户端掉落物预制体注册表。
+/// 它由同一份波次配置烘焙，避免敌人实体销毁后再从场上寻找掉落预制体。
+/// </summary>
+public struct NetworkLootPrefabReference : IBufferElementData
+{
+    public int EnemyType;
+    public Entity ExperiencePrefab;
+    public Entity GoldPrefab;
 }
 
 // 波次系统的全局配置标记。

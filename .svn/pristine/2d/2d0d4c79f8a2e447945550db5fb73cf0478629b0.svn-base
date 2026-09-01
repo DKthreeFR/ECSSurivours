@@ -1,0 +1,494 @@
+#if FANTASY_UNITY
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Physics;
+using Unity.Scenes;
+using Unity.Transforms;
+using UnityEngine;
+
+/// <summary>
+/// 记录远端玩家当前选择的武器，以及该武器在本地 ECS 中创建的第一个显示实体。
+/// WeaponId 来自服务端；WeaponEntity 只是本地表现对象，不会通过网络传输。
+/// </summary>
+public struct NetworkRemoteWeaponDisplay : IComponentData
+{
+    public FixedString64Bytes WeaponId;
+    public Entity WeaponEntity;
+}
+
+/// <summary>记录一个远端武器显示实体。环绕武器会有多个元素。</summary>
+public struct NetworkRemoteWeaponDisplayEntity : IBufferElementData
+{
+    public Entity Value;
+}
+
+/// <summary>
+/// 根据服务端确认的 WeaponId 创建远端武器的本地表现。
+/// 这里只创建模型，不给远端玩家增加 PlayerTag，也不让显示实体参与伤害计算。
+/// </summary>
+[UpdateInGroup(typeof(SceneSystemGroup), OrderLast = true)]
+[UpdateAfter(typeof(NetworkRemotePlayerSpawnSystem))]
+public partial struct NetworkRemoteWeaponDisplaySystem : ISystem
+{
+    public void OnCreate(ref SystemState state)
+    {
+        state.RequireForUpdate<PlayerSpawnRequest>();
+    }
+
+    /// <summary>
+    /// 每帧检查远端成员的 WeaponId。第一次拿到有效 ID，或武器发生变化时重建显示实体。
+    /// </summary>
+    public void OnUpdate(ref SystemState state)
+    {
+        var entityManager = state.EntityManager;
+        if (!SystemAPI.TryGetSingletonEntity<NetworkRoomMembersState>(out var membersEntity) ||
+            !SystemAPI.TryGetSingletonEntity<PlayerSpawnRequest>(out var spawnEntity))
+        {
+            return;
+        }
+
+        var roomState = entityManager.GetComponentData<NetworkRoomMembersState>(membersEntity);
+        if (!roomState.IsValid || !entityManager.HasBuffer<NetworkRoomMember>(membersEntity) ||
+            !entityManager.HasBuffer<PlayerWeaponOption>(spawnEntity))
+        {
+            return;
+        }
+
+        var members = entityManager.GetBuffer<NetworkRoomMember>(membersEntity);
+        var options = entityManager.GetBuffer<PlayerWeaponOption>(spawnEntity);
+        using var pending = new NativeList<PendingDisplay>(Allocator.Temp);
+
+        // 查询阶段只收集待处理项。离开查询后再修改 ECS 结构，避免迭代器失效。
+        foreach (var (player, display, remoteEntity) in
+                 SystemAPI.Query<RefRO<NetworkRoomPlayer>, RefRO<NetworkRemoteWeaponDisplay>>()
+                     .WithAll<RemotePlayerTag>()
+                     .WithEntityAccess())
+        {
+            if (!TryGetWeaponId(members, player.ValueRO.RoomPlayerId, out var weaponId) ||
+                !TryFindWeapon(options, weaponId, out var option) ||
+                !IsExistingEntity(entityManager, option.BulletPrefab))
+            {
+                continue;
+            }
+
+            var hasDisplayBuffer = entityManager.HasBuffer<NetworkRemoteWeaponDisplayEntity>(remoteEntity);
+            var currentEntities = hasDisplayBuffer
+                ? entityManager.GetBuffer<NetworkRemoteWeaponDisplayEntity>(remoteEntity)
+                : default;
+            var displayReady = option.Type == PlayerWeaponOptionType.Straight
+                ? display.ValueRO.WeaponEntity == Entity.Null &&
+                  (!hasDisplayBuffer || currentEntities.Length == 0)
+                : HasValidDisplayEntities(entityManager, hasDisplayBuffer, currentEntities,
+                    display.ValueRO.WeaponEntity);
+            if (display.ValueRO.WeaponId == weaponId && displayReady)
+            {
+                continue;
+            }
+
+            pending.Add(new PendingDisplay
+            {
+                RemoteEntity = remoteEntity,
+                RoomPlayerId = player.ValueRO.RoomPlayerId,
+                PreviousWeaponEntity = display.ValueRO.WeaponEntity,
+                WeaponId = weaponId,
+                Option = option,
+            });
+        }
+
+        for (var index = 0; index < pending.Length; index++)
+        {
+            CreateDisplay(entityManager, pending[index]);
+        }
+    }
+
+    private struct PendingDisplay
+    {
+        public Entity RemoteEntity;
+        public long RoomPlayerId;
+        public Entity PreviousWeaponEntity;
+        public FixedString64Bytes WeaponId;
+        public PlayerWeaponOption Option;
+    }
+
+    /// <summary>创建一把远端武器的全部显示实体。</summary>
+    private static void CreateDisplay(EntityManager entityManager, PendingDisplay pending)
+    {
+        if (!entityManager.Exists(pending.RemoteEntity))
+        {
+            return;
+        }
+
+        DestroyPreviousDisplay(entityManager, pending.RemoteEntity, pending.PreviousWeaponEntity);
+
+        // 直线武器的 BulletPrefab 是攻击发生时才生成的飞行子弹，不是挂在玩家身上的模型。
+        // 在还没有同步攻击事件之前，远端不创建常驻子弹，避免出现停在玩家面前的红色假子弹。
+        if (pending.Option.Type == PlayerWeaponOptionType.Straight)
+        {
+            entityManager.SetComponentData(pending.RemoteEntity, new NetworkRemoteWeaponDisplay
+            {
+                WeaponId = pending.WeaponId,
+                WeaponEntity = Entity.Null,
+            });
+            Debug.Log(
+                $"[FantasyNetWeapon] 远端直线武器已记录，等待攻击事件同步: " +
+                $"RoomPlayerId={pending.RoomPlayerId}, WeaponId={pending.WeaponId}");
+            return;
+        }
+
+        var count = pending.Option.Type == PlayerWeaponOptionType.Circle
+            ? math.max(1, pending.Option.OrbitCount)
+            : 1;
+
+        Entity firstEntity = Entity.Null;
+        using var createdEntities = new NativeList<Entity>(Allocator.Temp);
+        for (var slot = 0; slot < count; slot++)
+        {
+            var displayEntity = entityManager.Instantiate(pending.Option.BulletPrefab);
+            if (firstEntity == Entity.Null)
+            {
+                firstEntity = displayEntity;
+            }
+
+            ConfigureDisplayEntity(entityManager, displayEntity, pending.RemoteEntity,
+                pending.Option, slot, count);
+            AddToLinkedGroup(entityManager, pending.RemoteEntity, displayEntity);
+            createdEntities.Add(displayEntity);
+        }
+
+        var displayEntities = entityManager.HasBuffer<NetworkRemoteWeaponDisplayEntity>(pending.RemoteEntity)
+            ? entityManager.GetBuffer<NetworkRemoteWeaponDisplayEntity>(pending.RemoteEntity)
+            : entityManager.AddBuffer<NetworkRemoteWeaponDisplayEntity>(pending.RemoteEntity);
+        displayEntities.Clear();
+        for (var index = 0; index < createdEntities.Length; index++)
+        {
+            displayEntities.Add(new NetworkRemoteWeaponDisplayEntity { Value = createdEntities[index] });
+        }
+
+        entityManager.SetComponentData(pending.RemoteEntity, new NetworkRemoteWeaponDisplay
+        {
+            WeaponId = pending.WeaponId,
+            WeaponEntity = firstEntity,
+        });
+
+        Debug.Log(
+            $"[FantasyNetWeapon] 远端武器显示已创建: RoomPlayerId={pending.RoomPlayerId}, " +
+            $"WeaponId={pending.WeaponId}, Count={count}");
+    }
+
+    /// <summary>
+    /// 清理上一次显示的所有实体。旧版本只保存一个实体，仍保留参数用于兼容旧世界数据。
+    /// </summary>
+    private static void DestroyPreviousDisplay(EntityManager entityManager, Entity owner, Entity previous)
+    {
+        using var oldEntities = new NativeList<Entity>(Allocator.Temp);
+        if (entityManager.HasBuffer<NetworkRemoteWeaponDisplayEntity>(owner))
+        {
+            var entities = entityManager.GetBuffer<NetworkRemoteWeaponDisplayEntity>(owner);
+            for (var index = 0; index < entities.Length; index++)
+            {
+                if (!ContainsEntity(oldEntities, entities[index].Value))
+                {
+                    oldEntities.Add(entities[index].Value);
+                }
+            }
+        }
+
+        if (previous != Entity.Null && !ContainsEntity(oldEntities, previous))
+        {
+            oldEntities.Add(previous);
+        }
+
+        for (var index = 0; index < oldEntities.Length; index++)
+        {
+            var displayEntity = oldEntities[index];
+            if (!IsExistingEntity(entityManager, displayEntity))
+            {
+                continue;
+            }
+
+            RemoveFromLinkedGroup(entityManager, owner, displayEntity);
+            entityManager.DestroyEntity(displayEntity);
+        }
+
+        if (entityManager.HasBuffer<NetworkRemoteWeaponDisplayEntity>(owner))
+        {
+            entityManager.GetBuffer<NetworkRemoteWeaponDisplayEntity>(owner).Clear();
+        }
+    }
+
+    /// <summary>
+    /// 环绕武器使用网络专用状态更新位置；领域武器通过 Parent 跟随远端玩家。
+    /// 所有远端武器都移除物理和攻击数据，因此只承担显示职责。
+    /// </summary>
+    private static void ConfigureDisplayEntity(
+        EntityManager entityManager,
+        Entity displayEntity,
+        Entity owner,
+        PlayerWeaponOption option,
+        int slot,
+        int count)
+    {
+        RemoveIfPresent<StraightBulletData>(entityManager, displayEntity);
+        RemoveIfPresent<AreaBulletData>(entityManager, displayEntity);
+        RemoveIfPresent<CircleBulletData>(entityManager, displayEntity);
+        RemoveIfPresent<CircleBulletOrbit>(entityManager, displayEntity);
+        RemoveIfPresent<DestroyEntityFlag>(entityManager, displayEntity);
+        RemoveIfPresent<PhysicsCollider>(entityManager, displayEntity);
+        RemoveIfPresent<PhysicsMass>(entityManager, displayEntity);
+        RemoveIfPresent<PhysicsVelocity>(entityManager, displayEntity);
+
+        if (option.Type == PlayerWeaponOptionType.Circle)
+        {
+            var angle = count <= 0 ? 0f : math.TAU * slot / count;
+            var display = new NetworkRemoteCircleWeaponDisplay
+            {
+                Owner = owner,
+                RotationSpeed = option.RotationSpeed,
+                OrbitDistance = option.OrbitDistance,
+                Angle = angle,
+            };
+            if (entityManager.HasComponent<NetworkRemoteCircleWeaponDisplay>(displayEntity))
+            {
+                entityManager.SetComponentData(displayEntity, display);
+            }
+            else
+            {
+                entityManager.AddComponentData(displayEntity, display);
+            }
+
+            // 网络环绕系统写入世界坐标，因此不能再给环绕物设置 Parent。
+            SetTransform(entityManager, displayEntity, GetCircleWorldPosition(entityManager, owner, option, angle));
+            entityManager.SetName(displayEntity, "Weapon_Remote_Circle_Display");
+            return;
+        }
+
+        RemoveIfPresent<NetworkRemoteCircleWeaponDisplay>(entityManager, displayEntity);
+
+        if (entityManager.HasComponent<Parent>(displayEntity))
+        {
+            entityManager.SetComponentData(displayEntity, new Parent { Value = owner });
+        }
+        else
+        {
+            entityManager.AddComponentData(displayEntity, new Parent { Value = owner });
+        }
+
+        var localPosition = GetLocalPosition(option.Type);
+        var scale = option.Type == PlayerWeaponOptionType.Area
+            ? math.max(0f, option.AttackRange)
+            : -1f;
+        SetTransform(entityManager, displayEntity, localPosition, scale);
+        entityManager.SetName(displayEntity, "Weapon_Remote_Display");
+    }
+
+    private static float3 GetCircleWorldPosition(
+        EntityManager entityManager,
+        Entity owner,
+        PlayerWeaponOption option,
+        float angle)
+    {
+        var ownerPosition = entityManager.HasComponent<LocalTransform>(owner)
+            ? entityManager.GetComponentData<LocalTransform>(owner).Position
+            : float3.zero;
+        return ownerPosition + new float3(
+            math.cos(angle) * math.max(0f, option.OrbitDistance),
+            0.7f,
+            math.sin(angle) * math.max(0f, option.OrbitDistance));
+    }
+
+    private static float3 GetLocalPosition(PlayerWeaponOptionType type)
+    {
+        return type switch
+        {
+            // 与单机 AreaBulletWeaponSystem 保持一致：玩家中心下移 0.5，
+            // 预制体的扁平材质/轻微抬高设置由烘焙后的 Transform 保留。
+            PlayerWeaponOptionType.Area => new float3(0f, -0.5f, 0f),
+            _ => new float3(0.45f, 0.7f, 0.45f),
+        };
+    }
+
+    private static void SetTransform(EntityManager entityManager, Entity entity, float3 position,
+        float scale = -1f)
+    {
+        if (!entityManager.HasComponent<LocalTransform>(entity))
+        {
+            return;
+        }
+
+        var transform = entityManager.GetComponentData<LocalTransform>(entity);
+        transform.Position = position;
+        transform.Rotation = quaternion.identity;
+        if (scale >= 0f)
+        {
+            transform.Scale = scale;
+        }
+        entityManager.SetComponentData(entity, transform);
+    }
+
+    private static bool HasValidDisplayEntities(EntityManager entityManager,
+        bool hasBuffer, DynamicBuffer<NetworkRemoteWeaponDisplayEntity> entities, Entity fallback)
+    {
+        if (hasBuffer && entities.Length > 0)
+        {
+            for (var index = 0; index < entities.Length; index++)
+            {
+                if (!IsExistingEntity(entityManager, entities[index].Value))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return IsExistingEntity(entityManager, fallback);
+    }
+
+    private static bool ContainsEntity(NativeList<Entity> entities, Entity target)
+    {
+        for (var index = 0; index < entities.Length; index++)
+        {
+            if (entities[index] == target)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsExistingEntity(EntityManager entityManager, Entity entity)
+    {
+        return entity != Entity.Null && entity.Index >= 0 && entityManager.Exists(entity);
+    }
+
+    private static bool TryGetWeaponId(DynamicBuffer<NetworkRoomMember> members, long roomPlayerId,
+        out FixedString64Bytes weaponId)
+    {
+        for (var index = 0; index < members.Length; index++)
+        {
+            var member = members[index];
+            if (member.RoomPlayerId == roomPlayerId && !member.WeaponId.IsEmpty)
+            {
+                weaponId = member.WeaponId;
+                return true;
+            }
+        }
+
+        weaponId = default;
+        return false;
+    }
+
+    private static bool TryFindWeapon(DynamicBuffer<PlayerWeaponOption> options,
+        FixedString64Bytes weaponId, out PlayerWeaponOption option)
+    {
+        for (var index = 0; index < options.Length; index++)
+        {
+            if (options[index].WeaponId == weaponId)
+            {
+                option = options[index];
+                return true;
+            }
+        }
+
+        option = default;
+        return false;
+    }
+
+    private static void RemoveIfPresent<T>(EntityManager entityManager, Entity entity)
+        where T : unmanaged, IComponentData
+    {
+        if (entityManager.HasComponent<T>(entity))
+        {
+            entityManager.RemoveComponent<T>(entity);
+        }
+    }
+
+    private static void AddToLinkedGroup(EntityManager entityManager, Entity owner, Entity display)
+    {
+        if (entityManager.HasBuffer<LinkedEntityGroup>(owner))
+        {
+            entityManager.GetBuffer<LinkedEntityGroup>(owner).Add(new LinkedEntityGroup { Value = display });
+            return;
+        }
+
+        var links = entityManager.AddBuffer<LinkedEntityGroup>(owner);
+        links.Add(new LinkedEntityGroup { Value = owner });
+        links.Add(new LinkedEntityGroup { Value = display });
+    }
+
+    private static void RemoveFromLinkedGroup(EntityManager entityManager, Entity owner, Entity display)
+    {
+        if (!entityManager.HasBuffer<LinkedEntityGroup>(owner))
+        {
+            return;
+        }
+
+        var links = entityManager.GetBuffer<LinkedEntityGroup>(owner);
+        for (var index = links.Length - 1; index >= 0; index--)
+        {
+            if (links[index].Value == display)
+            {
+                links.RemoveAt(index);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// 远端环绕武器自己的运行时状态。
+/// 它不复用 CircleBulletOrbit，因为 CircleBulletOrbit 的公共系统需要
+/// 拥有者带有 CircleBulletWeapon，而远端玩家只负责显示，不应带本地攻击组件。
+/// </summary>
+public struct NetworkRemoteCircleWeaponDisplay : IComponentData
+{
+    public Entity Owner;
+    public float RotationSpeed;
+    public float OrbitDistance;
+    public float Angle;
+}
+
+/// <summary>
+/// 只更新远端环绕武器的视觉位置和旋转，不参与碰撞、伤害或本地攻击。
+/// </summary>
+[UpdateInGroup(typeof(SimulationSystemGroup))]
+[UpdateAfter(typeof(NetworkRemotePlayerPositionSyncSystem))]
+public partial struct NetworkRemoteCircleWeaponDisplaySystem : ISystem
+{
+    public void OnUpdate(ref SystemState state)
+    {
+        var deltaTime = SystemAPI.Time.DeltaTime;
+        var entityManager = state.EntityManager;
+
+        foreach (var (transform, display) in
+                 SystemAPI.Query<RefRW<LocalTransform>, RefRW<NetworkRemoteCircleWeaponDisplay>>())
+        {
+            var owner = display.ValueRO.Owner;
+            if (owner == Entity.Null ||
+                !entityManager.Exists(owner) ||
+                !entityManager.HasComponent<LocalTransform>(owner))
+            {
+                continue;
+            }
+
+            var ownerTransform = entityManager.GetComponentData<LocalTransform>(owner);
+            ref var value = ref display.ValueRW;
+            value.Angle = math.fmod(
+                value.Angle + math.radians(value.RotationSpeed) * deltaTime,
+                math.TAU);
+            if (value.Angle < 0f)
+            {
+                value.Angle += math.TAU;
+            }
+
+            var distance = math.max(0f, value.OrbitDistance);
+            transform.ValueRW.Position = ownerTransform.Position + new float3(
+                math.cos(value.Angle) * distance,
+                0f,
+                math.sin(value.Angle) * distance);
+            transform.ValueRW.Rotation = quaternion.RotateY(-value.Angle);
+        }
+    }
+}
+#endif

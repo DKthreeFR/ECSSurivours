@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   CardId: StraightBulletWeapon
   DisplayName: "\u76F4\u7EBF\u67AA"
-  Icon: {fileID: 0}
+  Icon: {fileID: 21300000, guid: 02395e3c320f3d848be0669744f186de, type: 3}
   EffectType: 1
   Price: 20
   Description: "\u5411\u654C\u4EBA\u53D1\u5C04\u76F4\u7EBF\u5B50\u5F39"

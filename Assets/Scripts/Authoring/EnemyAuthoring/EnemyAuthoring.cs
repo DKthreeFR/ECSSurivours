@@ -44,6 +44,9 @@ public class EnemyAuthoring : MonoBehaviour
     {
       var entity = GetEntity(TransformUsageFlags.Dynamic);
       AddComponent<EnemyTag>(entity);
+      // 这个标记让单机 A* 的查询找到普通近战敌人。
+      // A* 移动系统只写 CharacterMoveDirection，攻击系统仍由本文件负责。
+      AddComponent<SinglePlayerAStarMeleeTag>(entity);
       //添加敌人攻击组件
       AddComponent<EnemyAttackData>(entity, new EnemyAttackData
       {
@@ -135,9 +138,10 @@ public partial struct EnemyAttackSystem : ISystem
 // 敌人移动追踪玩家Job 且敌人没有死亡状态时
 [BurstCompile]
 [WithAll(typeof(EnemyTag))]
-[WithNone(typeof(CharacterDead), typeof(RangedEnemyData))]
+[WithNone(typeof(CharacterDead), typeof(RangedEnemyData), typeof(SinglePlayerAStarMeleeTag))]
 public partial struct EnemyMoveToPlayerJob : IJobEntity
 {
+  // 旧的直线移动 Job 特意排除 A* 标记，避免两个系统同帧争抢移动方向。
   public float3 PlayerPosition;
   
   public bool IsPlayerDead;

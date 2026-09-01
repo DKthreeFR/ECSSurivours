@@ -10,6 +10,7 @@ using Unity.Transforms;
 // 环绕武器的运行时配置。
 public struct CircleBulletWeapon : IComponentData
 {
+    public FixedString64Bytes WeaponId;
     public Entity BulletPrefab;
     public int AttackDamage;
     public float RotationSpeed;
@@ -142,11 +143,11 @@ public partial struct CircleBulletOrbitSystem : ISystem
     {
         var deltaTime = SystemAPI.Time.DeltaTime;
         var weaponLookup = SystemAPI.GetComponentLookup<CircleBulletWeapon>(true);
+        var deadLookup = SystemAPI.GetComponentLookup<CharacterDead>(true);
         // Orbit Job 会写入环绕物的 LocalTransform，因此不能再通过 ComponentLookup
         // 读取同类型的 LocalTransform，否则 Entities 会判定两个容器可能发生别名。
         // LocalToWorld 提供拥有者的世界坐标，既避免别名，也满足环绕物跟随需求。
         var ownerTransformLookup = SystemAPI.GetComponentLookup<LocalToWorld>(true);
-        var deadLookup = SystemAPI.GetComponentLookup<CharacterDead>(true);
 
         state.Dependency = new CircleBulletOrbitJob
         {
@@ -216,6 +217,7 @@ public partial struct CircleBulletAttackSystem : ISystem
     public void OnUpdate(ref SystemState state)
     {
         var deltaTime = SystemAPI.Time.DeltaTime;
+        var deadLookup = SystemAPI.GetComponentLookup<CharacterDead>(true);
 
         // 先减少所有环绕物的目标冷却，冷却结束后移除记录。
         foreach (var cooldownBuffer in SystemAPI.Query<DynamicBuffer<CircleBulletTargetCooldown>>())
@@ -239,7 +241,13 @@ public partial struct CircleBulletAttackSystem : ISystem
         {
             CircleBulletDataLookup = SystemAPI.GetComponentLookup<CircleBulletData>(true),
             EnemyTagLookup = SystemAPI.GetComponentLookup<EnemyTag>(true),
+            NetworkEnemyTagLookup = SystemAPI.GetComponentLookup<NetworkEnemyTag>(true),
+            NetworkEnemyIdentityLookup = SystemAPI.GetComponentLookup<NetworkEnemyIdentity>(true),
+            OrbitLookup = SystemAPI.GetComponentLookup<CircleBulletOrbit>(true),
+            WeaponLookup = SystemAPI.GetComponentLookup<CircleBulletWeapon>(true),
+            DeadLookup = deadLookup,
             DamageBufferLookup = SystemAPI.GetBufferLookup<DamageThisFrame>(),
+            HitIntentLookup = SystemAPI.GetBufferLookup<NetworkEnemyHitIntent>(),
             CooldownBufferLookup = SystemAPI.GetBufferLookup<CircleBulletTargetCooldown>(),
         };
 
@@ -254,7 +262,13 @@ public partial struct CircleBulletAttackJob : ITriggerEventsJob
 {
     [ReadOnly] public ComponentLookup<CircleBulletData> CircleBulletDataLookup;
     [ReadOnly] public ComponentLookup<EnemyTag> EnemyTagLookup;
+    [ReadOnly] public ComponentLookup<NetworkEnemyTag> NetworkEnemyTagLookup;
+    [ReadOnly] public ComponentLookup<NetworkEnemyIdentity> NetworkEnemyIdentityLookup;
+    [ReadOnly] public ComponentLookup<CircleBulletOrbit> OrbitLookup;
+    [ReadOnly] public ComponentLookup<CircleBulletWeapon> WeaponLookup;
+    [ReadOnly] public ComponentLookup<CharacterDead> DeadLookup;
     public BufferLookup<DamageThisFrame> DamageBufferLookup;
+    public BufferLookup<NetworkEnemyHitIntent> HitIntentLookup;
     public BufferLookup<CircleBulletTargetCooldown> CooldownBufferLookup;
 
     public void Execute(TriggerEvent triggerEvent)
@@ -263,13 +277,13 @@ public partial struct CircleBulletAttackJob : ITriggerEventsJob
         Entity enemyEntity;
 
         if (CircleBulletDataLookup.HasComponent(triggerEvent.EntityA) &&
-            EnemyTagLookup.HasComponent(triggerEvent.EntityB))
+            (EnemyTagLookup.HasComponent(triggerEvent.EntityB) || NetworkEnemyTagLookup.HasComponent(triggerEvent.EntityB)))
         {
             circleBulletEntity = triggerEvent.EntityA;
             enemyEntity = triggerEvent.EntityB;
         }
         else if (CircleBulletDataLookup.HasComponent(triggerEvent.EntityB) &&
-                 EnemyTagLookup.HasComponent(triggerEvent.EntityA))
+                 (EnemyTagLookup.HasComponent(triggerEvent.EntityA) || NetworkEnemyTagLookup.HasComponent(triggerEvent.EntityA)))
         {
             circleBulletEntity = triggerEvent.EntityB;
             enemyEntity = triggerEvent.EntityA;
@@ -279,8 +293,21 @@ public partial struct CircleBulletAttackJob : ITriggerEventsJob
             return;
         }
 
-        if (!DamageBufferLookup.HasBuffer(enemyEntity) ||
-            !CooldownBufferLookup.HasBuffer(circleBulletEntity))
+        if (!CooldownBufferLookup.HasBuffer(circleBulletEntity))
+        {
+            return;
+        }
+
+        // 环绕物实体在玩家死亡时可能还存在一小段时间。
+        // 必须从拥有者读取 CharacterDead，避免死亡后继续造成单机伤害或发送联机命中意图。
+        if (!OrbitLookup.HasComponent(circleBulletEntity))
+        {
+            return;
+        }
+
+        var owner = OrbitLookup[circleBulletEntity].Owner;
+        if (owner == Entity.Null ||
+            (DeadLookup.HasComponent(owner) && DeadLookup.IsComponentEnabled(owner)))
         {
             return;
         }
@@ -294,10 +321,36 @@ public partial struct CircleBulletAttackJob : ITriggerEventsJob
             }
         }
 
-        DamageBufferLookup[enemyEntity].Add(new DamageThisFrame
+        var isNetworkEnemy = NetworkEnemyTagLookup.HasComponent(enemyEntity) &&
+                             NetworkEnemyIdentityLookup.HasComponent(enemyEntity);
+        if (isNetworkEnemy)
         {
-            Value = CircleBulletDataLookup[circleBulletEntity].AttackDamage,
-        });
+            if (!HitIntentLookup.HasBuffer(owner))
+            {
+                return;
+            }
+
+            HitIntentLookup[owner].Add(new NetworkEnemyHitIntent
+            {
+                EnemyId = NetworkEnemyIdentityLookup[enemyEntity].EnemyId,
+                WeaponId = WeaponLookup.HasComponent(owner)
+                    ? WeaponLookup[owner].WeaponId
+                    : default,
+            });
+        }
+        else
+        {
+            if (!DamageBufferLookup.HasBuffer(enemyEntity))
+            {
+                return;
+            }
+
+            // 单机敌人继续走本地 DamageThisFrame 伤害链路。
+            DamageBufferLookup[enemyEntity].Add(new DamageThisFrame
+            {
+                Value = CircleBulletDataLookup[circleBulletEntity].AttackDamage,
+            });
+        }
 
         cooldowns.Add(new CircleBulletTargetCooldown
         {

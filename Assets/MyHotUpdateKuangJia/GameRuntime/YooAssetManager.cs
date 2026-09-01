@@ -19,6 +19,9 @@ public static class YooAssetManager
   private static readonly HashSet<string> initializedPackages = new HashSet<string>();
   // 防止开始按钮、重开按钮或其他入口同时请求 Single 模式场景切换。
   private static bool sceneLoading;
+  // 防止退出 PlayMode 时多个对象重复执行资源包销毁。
+  private static bool shutdownInProgress;
+  private static UniTaskCompletionSource shutdownCompletionSource;
 
   public static bool IsPackageInitialized(string packageName)
   {
@@ -31,6 +34,9 @@ public static class YooAssetManager
   {
     if (YooAssets.IsInitialized)
     {
+      // 这是进入新一轮 PlayMode 前的同步兜底。
+      // 正常退出时会先走 ShutdownAsync；如果 Unity 没有给异步清理留下足够帧数，
+      // 这里仍要确保旧驱动不会阻止新一轮初始化。
       YooAssets.Destroy();
     }
 
@@ -42,6 +48,79 @@ public static class YooAssetManager
     packageVersionDic.Clear();
     downloaderDic.Clear();
     sceneLoading = false;
+  }
+
+  /// <summary>
+  /// 在退出 PlayMode 前释放 YooAsset 包、异步操作和 Unity 未使用资源。
+  /// </summary>
+  /// <remarks>
+  /// 资源包销毁本身是 YooAsset 的异步操作。等待它完成后再销毁 YooAsset 总驱动，
+  /// 并额外等待两帧，可以给文件流、场景句柄和 Unity 原生资源足够的收尾时间，
+  /// 降低下一次 PlayMode 或 ParrelSync 编辑器启动时的文件占用冲突。
+  /// </remarks>
+  public static async UniTask ShutdownAsync()
+  {
+    if (shutdownInProgress)
+    {
+      if (shutdownCompletionSource != null)
+      {
+        await shutdownCompletionSource.Task;
+      }
+
+      return;
+    }
+
+    shutdownInProgress = true;
+    shutdownCompletionSource = new UniTaskCompletionSource();
+
+    try
+    {
+      if (YooAssets.IsInitialized)
+      {
+        ResourcePackage[] packages = new List<ResourcePackage>(YooAssets.GetPackages()).ToArray();
+        foreach (var package in packages)
+        {
+          if (package == null)
+          {
+            continue;
+          }
+
+          try
+          {
+            // 只有初始化成功的包才有可释放的资源句柄。
+            if (package.InitializeStatus == EOperationStatus.Succeeded)
+            {
+              var destroyOperation = package.DestroyPackageAsync();
+              await destroyOperation;
+            }
+
+            // DestroyPackageAsync 完成后才能从 YooAsset 注册表移除包。
+            if (YooAssets.IsInitialized && YooAssets.ContainsPackage(package.PackageName))
+            {
+              YooAssets.RemovePackage(package.PackageName);
+            }
+          }
+          catch (Exception exception)
+          {
+            // 某个包释放失败时继续清理其他包，最后的 YooAssets.Destroy 仍会执行兜底释放。
+            Debug.LogWarning($"YooAsset 资源包释放失败，将执行强制清理：{package.PackageName}, {exception.Message}");
+          }
+        }
+
+        YooAssets.Destroy();
+      }
+
+      // YooAssets.Destroy 会释放文件系统和驱动，但 Unity 原生对象的销毁通常要到后续帧才完成。
+      await UniTask.NextFrame();
+      await Resources.UnloadUnusedAssets();
+      await UniTask.NextFrame();
+    }
+    finally
+    {
+      shutdownInProgress = false;
+      shutdownCompletionSource.TrySetResult();
+      shutdownCompletionSource = null;
+    }
   }
 
   //资源版本号
@@ -90,8 +169,7 @@ public static class YooAssetManager
 
     if (playMode == EPlayMode.EditorSimulateMode)
     {
-        var buildResult = EditorSimulateBuildInvoker.Build(packageName, (int)EBundleType.VirtualAssetBundle);
-        var packageRoot = buildResult.PackageRootDirectory;
+        var packageRoot = GetEditorSimulatePackageRoot(packageName);
         var fileSystemParams = FileSystemParameters.CreateDefaultEditorFileSystemParameters(packageRoot);
 
         var createParameters = new EditorSimulateModeOptions();
@@ -513,5 +591,25 @@ public static long GetDownLoadInfo(string packageName = DefaultPackageName)
       sceneLoading = false;
     }
   }
+
+  /// <summary>
+  /// 每次 PlayMode 初始化编辑器模拟包时都重新构建，保证当前清单包含最新资源地址。
+  /// </summary>
+  private static string GetEditorSimulatePackageRoot(string packageName)
+  {
+#if UNITY_EDITOR
+    var buildResult = EditorSimulateBuildInvoker.Build(packageName, (int)EBundleType.VirtualAssetBundle);
+    if (buildResult == null || string.IsNullOrWhiteSpace(buildResult.PackageRootDirectory))
+    {
+      throw new InvalidOperationException($"YooAsset 编辑器模拟构建没有返回有效路径：{packageName}");
+    }
+
+    Debug.Log($"完成 YooAsset 编辑器模拟构建：{packageName}, Root={buildResult.PackageRootDirectory}");
+    return buildResult.PackageRootDirectory;
+#else
+    throw new PlatformNotSupportedException("EditorSimulateMode 只能在 Unity Editor 中运行。");
+#endif
+  }
+
   #endregion
-} 
+}

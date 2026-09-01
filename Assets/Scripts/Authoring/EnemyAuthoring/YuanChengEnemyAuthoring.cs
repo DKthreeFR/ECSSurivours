@@ -72,6 +72,9 @@ public class YuanChengEnemyAuthoring : MonoBehaviour
             }
 
             AddComponent<EnemyTag>(entity);
+            // 单机远程敌人的接近与退让由 A* 路径系统处理；
+            // RangedEnemyData 仍会被 A* 用来计算 StoppingDistance 目标格。
+            AddComponent<SinglePlayerAStarMeleeTag>(entity);
             AddComponent(entity, new RangedEnemyData
             {
                 BulletPrefab = bulletPrefab,
@@ -128,7 +131,7 @@ public partial struct YuanChengEnemyMoveSystem : ISystem
 #region Job阶段
 [BurstCompile]
 [WithAll(typeof(EnemyTag))]
-[WithNone(typeof(CharacterDead))]
+[WithNone(typeof(CharacterDead), typeof(SinglePlayerAStarMeleeTag))]
 public partial struct RangedEnemyMoveJob : IJobEntity
 {
     public float3 PlayerPosition;

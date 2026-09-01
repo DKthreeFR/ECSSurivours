@@ -1,0 +1,156 @@
+2026-08-24 16:12:40.1465 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 16:12:40.2301 [INFO]  Current inner network protocol:TCP
+2026-08-24 16:12:40.2301 [INFO]  Max Message Size(byte):1048560
+2026-08-24 16:12:40.2301 [INFO]  Current session idle timeout:60000
+2026-08-24 16:12:40.2301 [INFO]  Session-check interval:5000 
+2026-08-24 16:12:40.2502 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 16:12:41.0197 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-24 16:12:41.2035 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-24 16:12:41.2035 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-24 16:12:52.2005 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:13:07.6847 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:21:29.6184 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:21:32.1176 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:22:42.8360 [INFO]  [Room] Created: RoomId=891122597975293952, OwnerRoomPlayerId=891122597975293953, Name=Room1, MaxPlayers=2
+2026-08-24 16:22:50.0384 [INFO]  [Room] Joined: RoomId=891122597975293952, RoomPlayerId=891122735414247426, CurrentPlayers=2/2
+2026-08-24 16:22:51.2457 [INFO]  [Room] Ready updated: RoomId=891122597975293952, RoomPlayerId=891122735414247426, IsReady=True, ReadyPlayers=1
+2026-08-24 16:22:52.4791 [INFO]  [Room] Ready updated: RoomId=891122597975293952, RoomPlayerId=891122597975293953, IsReady=True, ReadyPlayers=2
+2026-08-24 16:22:56.8634 [INFO]  [Room] Started: RoomId=891122597975293952, State=2, Players=2
+2026-08-24 16:33:23.2085 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 16:33:23.3163 [INFO]  Current inner network protocol:TCP
+2026-08-24 16:33:23.3163 [INFO]  Max Message Size(byte):1048560
+2026-08-24 16:33:23.3163 [INFO]  Current session idle timeout:60000
+2026-08-24 16:33:23.3163 [INFO]  Session-check interval:5000 
+2026-08-24 16:33:23.3424 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 16:33:24.0253 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-24 16:33:24.2057 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-24 16:33:24.2057 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-24 16:33:39.0906 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:33:39.9209 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:33:46.5331 [INFO]  [Room] Created: RoomId=891134005408432128, OwnerRoomPlayerId=891134005408432129, Name=Room1, MaxPlayers=2
+2026-08-24 16:33:51.8437 [INFO]  [Room] Joined: RoomId=891134005408432128, RoomPlayerId=891134091307778102, CurrentPlayers=2/2
+2026-08-24 16:33:53.8992 [INFO]  [Room] Ready updated: RoomId=891134005408432128, RoomPlayerId=891134091307778102, IsReady=True, ReadyPlayers=1
+2026-08-24 16:33:54.9154 [INFO]  [Room] Ready updated: RoomId=891134005408432128, RoomPlayerId=891134005408432129, IsReady=True, ReadyPlayers=2
+2026-08-24 16:33:56.6875 [INFO]  [Room] Started: RoomId=891134005408432128, State=2, Players=2
+2026-08-24 16:35:14.5864 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:35:18.4740 [INFO]  [Room] Created: RoomId=891135585956397086, OwnerRoomPlayerId=891135585956397087, Name=Room1, MaxPlayers=2
+2026-08-24 16:35:41.3095 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:35:44.3473 [INFO]  [Room] Joined: RoomId=891135585956397086, RoomPlayerId=891136032632995862, CurrentPlayers=2/2
+2026-08-24 16:35:45.3279 [INFO]  [Room] Ready updated: RoomId=891135585956397086, RoomPlayerId=891136032632995862, IsReady=True, ReadyPlayers=1
+2026-08-24 16:35:46.6239 [INFO]  [Room] Ready updated: RoomId=891135585956397086, RoomPlayerId=891135585956397087, IsReady=True, ReadyPlayers=2
+2026-08-24 16:35:47.3034 [INFO]  [Room] Started: RoomId=891135585956397086, State=2, Players=2
+2026-08-24 16:46:45.9867 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 16:46:46.0383 [INFO]  Current inner network protocol:TCP
+2026-08-24 16:46:46.0383 [INFO]  Max Message Size(byte):1048560
+2026-08-24 16:46:46.0383 [INFO]  Current session idle timeout:60000
+2026-08-24 16:46:46.0383 [INFO]  Session-check interval:5000 
+2026-08-24 16:46:46.0520 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 16:46:46.3979 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-24 16:46:46.5603 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-24 16:46:46.5623 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-24 16:48:26.8813 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 16:48:26.9067 [INFO]  Current inner network protocol:TCP
+2026-08-24 16:48:26.9067 [INFO]  Max Message Size(byte):1048560
+2026-08-24 16:48:26.9067 [INFO]  Current session idle timeout:60000
+2026-08-24 16:48:26.9067 [INFO]  Session-check interval:5000 
+2026-08-24 16:48:26.9067 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 16:48:27.2296 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-24 16:48:27.3960 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-24 16:48:27.3960 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-24 16:51:03.8840 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 16:51:03.9341 [INFO]  Current inner network protocol:TCP
+2026-08-24 16:51:03.9341 [INFO]  Max Message Size(byte):1048560
+2026-08-24 16:51:03.9341 [INFO]  Current session idle timeout:60000
+2026-08-24 16:51:03.9341 [INFO]  Session-check interval:5000 
+2026-08-24 16:51:03.9572 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-24 16:51:35.0962 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:51:40.6592 [INFO]  [Room] Created: RoomId=891152456587935744, OwnerRoomPlayerId=891152456587935745, Name=Room1, MaxPlayers=2
+2026-08-24 16:51:55.4499 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-24 16:51:58.4676 [INFO]  [Room] Joined: RoomId=891152456587935744, RoomPlayerId=891152765825581086, CurrentPlayers=2/2
+2026-08-24 16:51:59.2560 [INFO]  [Room] Ready updated: RoomId=891152456587935744, RoomPlayerId=891152765825581086, IsReady=True, ReadyPlayers=1
+2026-08-24 16:52:00.3818 [INFO]  [Room] Ready updated: RoomId=891152456587935744, RoomPlayerId=891152456587935745, IsReady=True, ReadyPlayers=2
+2026-08-24 16:52:07.9715 [INFO]  [Room] Started: RoomId=891152456587935744, State=2, Players=2
+2026-08-24 16:53:33.7011 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-24 16:53:33.7358 [INFO]  Current inner network protocol:TCP
+2026-08-24 16:53:33.7358 [INFO]  Max Message Size(byte):1048560
+2026-08-24 16:53:33.7358 [INFO]  Current session idle timeout:60000
+2026-08-24 16:53:33.7358 [INFO]  Session-check interval:5000 
+2026-08-24 16:53:33.7517 [INFO]  Runtime configuration loaded from local Fantasy.config.

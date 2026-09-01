@@ -1,0 +1,240 @@
+#if FANTASY_UNITY
+using Unity.Entities;
+using Unity.Rendering;
+using UnityEngine;
+
+/// <summary>
+/// 将服务端玩家生命快照应用到本地和远端 ECS 玩家。
+/// 服务端决定最终 HP；本地客户端的受伤表现仍由原有死亡系统负责。
+/// </summary>
+[UpdateInGroup(typeof(SimulationSystemGroup), OrderLast = true)]
+[UpdateAfter(typeof(NetworkPlayerIdentityBindingSystem))]
+[UpdateAfter(typeof(NetworkLocalPlayerPredictionSystem))]
+[UpdateAfter(typeof(CharacterDeathSystem))]
+public partial struct NetworkPlayerHealthSyncSystem : ISystem
+{
+    private long lastLoggedRoomPlayerId;
+    private int lastLoggedHp;
+    private bool lastLoggedDead;
+
+    public void OnCreate(ref SystemState state)
+    {
+        state.RequireForUpdate<NetworkPlayerPositionState>();
+        lastLoggedRoomPlayerId = 0;
+        lastLoggedHp = int.MinValue;
+        lastLoggedDead = false;
+    }
+
+    public void OnUpdate(ref SystemState state)
+    {
+        if (!SystemAPI.TryGetSingletonEntity<NetworkPlayerPositionState>(out var snapshotEntity))
+        {
+            return;
+        }
+
+        var snapshotState = state.EntityManager.GetComponentData<NetworkPlayerPositionState>(snapshotEntity);
+        if (!snapshotState.IsValid || !state.EntityManager.HasBuffer<NetworkPlayerPosition>(snapshotEntity))
+        {
+            return;
+        }
+
+        var positions = state.EntityManager.GetBuffer<NetworkPlayerPosition>(snapshotEntity);
+        var ecb = new EntityCommandBuffer(state.WorldUpdateAllocator);
+        var localApplied = false;
+
+        // 远端和已经完成身份绑定的本地玩家走 NetworkRoomPlayer 映射。
+        foreach (var (_, _, _, identity, entity) in
+                 SystemAPI.Query<RefRW<CharacterMaxHp>, RefRW<CharacterCurrentHp>,
+                     EnabledRefRW<CharacterDead>, RefRO<NetworkRoomPlayer>>().WithEntityAccess())
+        {
+            var player = identity.ValueRO;
+            if (player.IsValid && player.RoomId == snapshotState.RoomId &&
+                TryFind(positions, player.RoomPlayerId, out var networkState))
+            {
+                Apply(state.EntityManager, ecb, entity, player.RoomPlayerId, networkState);
+                localApplied |= state.EntityManager.HasComponent<LocalPlayerTag>(entity);
+            }
+        }
+
+        // 本地玩家可能刚由 PlayerSpawnSystem 实例化，而身份绑定系统尚未完成下一帧写入。
+        // 直接使用 NetworkPlayerIdentity 补这一帧，避免血条和死亡表现漏掉整次快照。
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var localIdentity) &&
+            localIdentity.IsValid && localIdentity.RoomId == snapshotState.RoomId &&
+            TryFind(positions, localIdentity.RoomPlayerId, out var localState) &&
+            SystemAPI.TryGetSingletonEntity<LocalPlayerTag>(out var localEntity) &&
+            !localApplied)
+        {
+            Apply(state.EntityManager, ecb, localEntity, localIdentity.RoomPlayerId, localState);
+        }
+
+        ecb.Playback(state.EntityManager);
+    }
+
+    /// <summary>
+    /// 将一份服务端生命状态应用到玩家根实体，并同步视觉子实体、碰撞和攻击状态。
+    /// </summary>
+    private void Apply(EntityManager entityManager, EntityCommandBuffer ecb, Entity entity,
+        long roomPlayerId, NetworkPlayerPosition networkState)
+    {
+        if (!entityManager.HasComponent<CharacterCurrentHp>(entity) ||
+            !entityManager.HasComponent<CharacterDead>(entity))
+        {
+            return;
+        }
+
+        if (networkState.MaxHp > 0 && entityManager.HasComponent<CharacterMaxHp>(entity))
+        {
+            entityManager.SetComponentData(entity, new CharacterMaxHp { Value = networkState.MaxHp });
+        }
+
+        entityManager.SetComponentData(entity, new CharacterCurrentHp { Value = networkState.CurrentHp });
+        var isDead = networkState.IsDead || networkState.CurrentHp <= 0;
+        entityManager.SetComponentEnabled<CharacterDead>(entity, isDead);
+        // 不禁用玩家根实体本身：根实体还要继续被本系统和 UI 查询，
+        // 否则死亡后无法再收到复活快照。DisableRendering 只关闭渲染，
+        // 不会停止 ECS 逻辑，因此死亡玩家仍能被服务端复活。
+        SetVisualChildren(entityManager, ecb, entity, !isDead);
+
+        if (isDead)
+        {
+            if (entityManager.HasComponent<CharacterMoveDirection>(entity))
+            {
+                entityManager.SetComponentData(entity, new CharacterMoveDirection());
+            }
+
+            if (entityManager.HasComponent<Unity.Physics.PhysicsVelocity>(entity))
+            {
+                entityManager.SetComponentData(entity, new Unity.Physics.PhysicsVelocity());
+            }
+
+            if (entityManager.HasBuffer<NetworkEnemyHitIntent>(entity))
+            {
+                entityManager.GetBuffer<NetworkEnemyHitIntent>(entity).Clear();
+            }
+
+            if (entityManager.HasBuffer<NetworkWeaponFireIntent>(entity))
+            {
+                entityManager.GetBuffer<NetworkWeaponFireIntent>(entity).Clear();
+            }
+        }
+        else
+        {
+            if (entityManager.HasComponent<CharacterDissolveAmount>(entity))
+            {
+                entityManager.SetComponentData(entity, new CharacterDissolveAmount { Value = 0f });
+            }
+
+            if (entityManager.HasComponent<CharacterDissolveState>(entity))
+            {
+                var dissolve = entityManager.GetComponentData<CharacterDissolveState>(entity);
+                dissolve.Timer = 0f;
+                entityManager.SetComponentData(entity, dissolve);
+            }
+
+            if (entityManager.HasComponent<CharacterDeathHandled>(entity))
+            {
+                entityManager.SetComponentEnabled<CharacterDeathHandled>(entity, false);
+            }
+
+            if (entityManager.HasComponent<CharacterCollisionState>(entity) &&
+                !entityManager.HasComponent<Unity.Physics.PhysicsCollider>(entity))
+            {
+                var collisionState = entityManager.GetComponentData<CharacterCollisionState>(entity);
+                if (collisionState.HasStoredCollider)
+                {
+                    ecb.AddComponent(entity, collisionState.Collider);
+                    collisionState.HasStoredCollider = false;
+                    entityManager.SetComponentData(entity, collisionState);
+                }
+            }
+        }
+
+        if (lastLoggedRoomPlayerId != roomPlayerId || lastLoggedHp != networkState.CurrentHp ||
+            lastLoggedDead != isDead)
+        {
+            lastLoggedRoomPlayerId = roomPlayerId;
+            lastLoggedHp = networkState.CurrentHp;
+            lastLoggedDead = isDead;
+            Debug.Log($"[FantasyNetHealth] 玩家生命已应用: RoomPlayerId={roomPlayerId}, " +
+                      $"Hp={networkState.CurrentHp}/{networkState.MaxHp}, Dead={isDead}");
+        }
+
+        if (entityManager.HasComponent<LocalPlayerTag>(entity) &&
+            entityManager.HasComponent<PlayerGameOver>(entity))
+        {
+            entityManager.SetComponentEnabled<PlayerGameOver>(entity, false);
+        }
+    }
+
+    private static void SetVisualChildren(EntityManager entityManager, EntityCommandBuffer ecb,
+        Entity root, bool visible)
+    {
+        // 玩家预制体的主模型就在根实体上，不能只处理 LinkedEntityGroup 的子实体。
+        // 先处理根实体，再处理所有烘焙/运行时挂接的子实体。
+        SetRendering(entityManager, ecb, root, visible);
+
+        if (!entityManager.HasBuffer<LinkedEntityGroup>(root))
+        {
+            return;
+        }
+
+        var linked = entityManager.GetBuffer<LinkedEntityGroup>(root);
+        for (var index = 0; index < linked.Length; index++)
+        {
+            var child = linked[index].Value;
+            if (child != root && entityManager.Exists(child))
+            {
+                SetRendering(entityManager, ecb, child, visible);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 只切换渲染开关，不禁用实体本身，避免死亡实体无法接收复活状态。
+    /// </summary>
+    private static void SetRendering(EntityManager entityManager, EntityCommandBuffer ecb,
+        Entity entity, bool visible)
+    {
+        if (!entityManager.Exists(entity))
+        {
+            return;
+        }
+
+        if (visible)
+        {
+            if (entityManager.HasComponent<DisableRendering>(entity))
+            {
+                ecb.RemoveComponent<DisableRendering>(entity);
+            }
+
+            if (entityManager.HasComponent<CharacterDissolveAmount>(entity))
+            {
+                ecb.SetComponent(entity, new CharacterDissolveAmount { Value = 0f });
+            }
+
+            return;
+        }
+
+        if (!entityManager.HasComponent<DisableRendering>(entity))
+        {
+            ecb.AddComponent<DisableRendering>(entity);
+        }
+    }
+
+    private static bool TryFind(DynamicBuffer<NetworkPlayerPosition> positions, long roomPlayerId,
+        out NetworkPlayerPosition result)
+    {
+        foreach (var position in positions)
+        {
+            if (position.RoomPlayerId == roomPlayerId)
+            {
+                result = position;
+                return true;
+            }
+        }
+
+        result = default;
+        return false;
+    }
+}
+#endif

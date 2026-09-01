@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>账号登录注册全流程</title>
+<style>
+:root{--bg:#10151d;--panel:#182331;--panel2:#202d3d;--text:#eaf1f8;--muted:#9badbf;--line:#35475b;--blue:#66b3ff;--green:#71d39a;--orange:#ffc477;--red:#ff8f8f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 Segoe UI,Microsoft YaHei,sans-serif}main{max-width:1240px;margin:auto;padding:28px 20px 70px}h1{font-size:30px;margin:0 0 8px}h2{font-size:22px;margin:34px 0 12px;color:var(--blue)}h3{font-size:17px;margin:22px 0 8px;color:var(--green)}p{margin:8px 0;color:#d4e0eb}.lead{color:var(--muted);font-size:16px}.flow{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}.flow button{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:9px 12px;border-radius:6px;cursor:pointer}.flow button.active{background:#264b70;color:#fff;border-color:var(--blue)}.step{display:none}.step.active{display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:15px;margin:12px 0}.box strong{color:var(--orange)}.path{color:var(--orange);font-family:Consolas,monospace;font-size:13px;word-break:break-all}pre{background:#0b1016;border:1px solid #2d3c4d;border-radius:6px;padding:14px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:8px 0}code{font-family:Consolas,Microsoft YaHei,monospace;font-size:13px;color:#d9e8f7}.tag{display:inline-block;padding:2px 7px;border-radius:4px;background:#2a4055;color:var(--blue);font-size:12px;margin-right:5px}.ok{color:var(--green)}.warn{color:var(--orange)}.bad{color:var(--red)}.sequence{counter-reset:item;list-style:none;padding:0}.sequence li{counter-increment:item;position:relative;padding:9px 12px 9px 42px;border-left:2px solid var(--line);margin-left:12px}.sequence li:before{content:counter(item);position:absolute;left:-16px;top:8px;width:28px;height:28px;border-radius:50%;background:#2c5d84;text-align:center;line-height:28px;color:#fff}.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse}.table th,.table td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}.table th{color:var(--blue);white-space:nowrap}.note{border-left:3px solid var(--orange);padding:9px 13px;background:#211f1a;color:#e9ddc9;margin:12px 0}.nav{display:flex;justify-content:space-between;gap:10px;margin-top:24px}.nav button{background:#2a5d87;border:0;color:#fff;padding:10px 15px;border-radius:6px;cursor:pointer}.nav button:disabled{opacity:.35;cursor:not-allowed}@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:20px 13px}h1{font-size:25px}.flow button{flex:1 1 120px}}
+</style>
+</head>
+<body>
+<main>
+<h1>账号登录与注册：从客户端到 MongoDB 的完整流程</h1>
+<p class="lead">这份文档对应当前 ECSSurivours 工程的实际代码。阅读方式：先点击一个步骤，再结合“执行位置”和代码块顺着看。登录和注册都使用 Fantasy 的请求/响应 RPC，账号资料由服务端持久化到 MongoDB。</p>
+
+<div class="box">
+<strong>先记住三个身份</strong>
+<div class="table-wrap"><table class="table"><tr><th>名称</th><th>含义</th><th>生命周期</th></tr><tr><td><code>AccountId</code></td><td>全局账号唯一 ID，由服务端创建并写入数据库。</td><td>长期存在，后续账号登录仍使用它。</td></tr><tr><td><code>RoomPlayerId</code></td><td>当前房间内的临时玩家 ID。</td><td>只属于一次房间/连接，和账号 ID 不同。</td></tr><tr><td><code>UserName</code></td><td>玩家显示名称。</td><td>注册时写入，登录时从服务端返回。</td></tr></table></div>
+</div>
+
+<div class="flow" aria-label="流程步骤">
+<button data-step="0" class="active">总览</button><button data-step="1">1. 打开登录面板</button><button data-step="2">2. 面板绑定</button><button data-step="3">3. 点击登录</button><button data-step="4">4. 协议与发送</button><button data-step="5">5. 服务端校验</button><button data-step="6">6. 查询数据库</button><button data-step="7">7. 密码哈希</button><button data-step="8">8. 返回与跳转</button><button data-step="9">9. 注册分支</button><button data-step="10">10. 失败分支</button><button data-step="11">11. 数据库结果</button><button data-step="12">12. 当前边界</button>
+</div>
+
+<section class="step active" data-content="0">
+<h2>总览：一条登录请求到底经过了什么</h2>
+<ol class="sequence"><li>玩家在 MainScene 点击“多人游戏”。</li><li>主界面隐藏自己，UIManager 异步加载并显示 LoginPanel 预制体。</li><li>LoginPanel 从输入框读取账号和密码。</li><li>LoginPanel 调用 FantasyNetworkManager.LoginAccount。</li><li>NetworkManager 使用生成的 <code>C2G_LoginRequest</code> RPC，通过当前 Session 发给服务器。</li><li>服务端 <code>C2G_LoginRequestHandler</code> 收到请求，整理账号名并校验格式。</li><li>服务端 AccountRepository 从默认数据库查询 <code>AccountEntity</code>。</li><li>服务端使用数据库中的 Salt 重新计算密码哈希，再和数据库中的 Hash 比较。</li><li>正确时返回 <code>AccountId/UserName</code>；错误时只返回业务错误码。</li><li>客户端保存 <code>AccountId/UserName</code>，隐藏 LoginPanel，显示 LobbyPanel。</li></ol>
+<div class="note">关键原则：客户端只发送“登录意图”和密码；是否存在账号、密码是否正确、AccountId 是多少，都由服务端决定。客户端不能自己伪造登录成功。</div>
+<div class="grid"><div class="box"><span class="tag">请求</span><code>AccountName + Password</code></div><div class="box"><span class="tag">成功响应</span><code>AccountId + UserName</code></div><div class="box"><span class="tag">失败响应</span><code>ErrorCode</code></div><div class="box"><span class="tag">数据库</span><code>ECSSurvioursDB.AccountEntity</code></div></div>
+</section>
+
+<section class="step" data-content="1">
+<h2>1. 多人按钮打开 LoginPanel</h2>
+<p><span class="path">Assets/Scripts/UI/MainPanel.cs:41-50</span></p>
+<pre><code>private void OnDuoRenClicked()
+{
+    if (UIManager.Instance == null)
+    {
+        Debug.LogError("找不到 UIManager，无法打开多人房间面板。");
+        return;
+    }
+
+    UIManager.Instance.HidePanel(UiPanelId.MainMenu);
+    UIManager.Instance.ShowPanel(UiPanelId.Login);
+}</code></pre>
+<p>执行顺序是：Unity 按钮事件调用 <code>OnDuoRenClicked</code>，先隐藏主菜单，再请求 UIManager 显示登录面板。这里没有发送网络请求，因为玩家还没有点击登录。</p>
+<div class="box"><strong>为什么不直接打开 Lobby？</strong><p>Lobby 是登录后的功能区域。先登录可以让服务端知道当前连接对应哪个账号，后面创建房间、显示玩家名字时才有可靠身份。</p></div>
+</section>
+
+<section class="step" data-content="2">
+<h2>2. UIManager 加载和绑定 LoginPanel</h2>
+<p><span class="path">Assets/Scripts/UI/UiPanelId.cs:7-12</span> 定义面板 ID；<span class="path">Assets/Scripts/UI/UIManager.cs:24-29</span> 定义资源地址。</p>
+<pre><code>public enum UiPanelId
+{
+    MainMenu,
+    Login,
+    Register,
+    Lobby,
+    // ...
+}
+
+private static readonly Dictionary&lt;UiPanelId, string&gt; PanelAddresses =
+    new Dictionary&lt;UiPanelId, string&gt;
+    {
+        { UiPanelId.Login, "LoginPanel" },
+        { UiPanelId.Register, "RegisterPanel" },
+        { UiPanelId.Lobby, "LobbyPanel" },
+    };</code></pre>
+<p>UIManager 根据 <code>UiPanelId.Login</code> 找到 YooAsset 地址 <code>LoginPanel</code>，从 UIPrefab 包加载、实例化，并挂到持久化 GlobalCanvas/runtimeUiRoot 下。</p>
+<p><span class="path">Assets/Scripts/UI/UIManager.cs:182-185</span> 在首次创建时补上控制脚本：</p>
+<pre><code>case UiPanelId.Login:
+    if (panel.GetComponent&lt;LoginPanel&gt;() == null)
+        panel.AddComponent&lt;LoginPanel&gt;();
+    break;
+
+case UiPanelId.Register:
+    if (panel.GetComponent&lt;RegisterPanel&gt;() == null)
+        panel.AddComponent&lt;RegisterPanel&gt;();
+    break;</code></pre>
+<p>LoginPanel 预制体中的对象名必须和脚本查找名一致：<code>AccountnputField</code>（当前工程确实少写了一个 I）、<code>PasswordInputField</code>、<code>LoginInButton</code>、<code>GoToRegisterButton</code>、<code>CloseButton</code>。</p>
+</section>
+
+<section class="step" data-content="3">
+<h2>3. LoginPanel 读取输入并发起异步登录</h2>
+<p><span class="path">Assets/Scripts/UI/LoginPanel.cs:39-76</span></p>
+<pre><code>private async UniTaskVoid LoginAsync()
+{
+    if (submitting) return;
+
+    var account = accountInput?.text.Trim() ?? string.Empty;
+    var password = passwordInput?.text ?? string.Empty;
+    if (string.IsNullOrEmpty(account) || string.IsNullOrEmpty(password))
+    {
+        SetTip("请输入账号和密码。");
+        return;
+    }
+
+    var network = FantasyNetworkManager.Instance;
+    if (network == null || !network.IsConnected)
+    {
+        SetTip("服务器连接尚未建立。");
+        return;
+    }
+
+    submitting = true;
+    if (loginButton != null) loginButton.interactable = false;
+    try
+    {
+        using var response = await network.LoginAccount(account, password);
+        // 下一步处理 response
+    }
+    finally
+    {
+        submitting = false;
+        if (loginButton != null) loginButton.interactable = true;
+    }
+}</code></pre>
+<p>按钮点击会先经过 <code>OnLoginClicked</code>，再调用 <code>LoginAsync().Forget()</code>。<code>submitting</code> 和按钮置灰用于防止玩家连续点击产生重复请求。</p>
+</section>
+
+<section class="step" data-content="4">
+<h2>4. FantasyNetworkManager 和协议发送</h2>
+<p><span class="path">Assets/Scripts/FantasyNetScripts/FantasyNetworkManager.cs:279-295</span></p>
+<pre><code>public async FTask&lt;G2C_LoginResponse&gt; LoginAccount(
+    string accountName, string password)
+{
+    if (!TryGetActiveSession(out var activeSession)) return null;
+
+    var response = await activeSession.C2G_LoginRequest(
+        accountName, password);
+    if (response != null &amp;&amp; response.ErrorCode == 0)
+    {
+        SetAccountIdentity(response.AccountId, response.UserName);
+    }
+    return response;
+}</code></pre>
+<p><code>TryGetActiveSession</code> 会确认连接成功、Session 不为空且未释放。真正的 RPC 扩展方法由协议导出器生成，文件是 <span class="path">Assets/Scripts/FantasyNetScripts/Generate/NetworkProtocol/NetworkProtocolHelper.cs:50-60</span>：</p>
+<pre><code>public static async FTask&lt;G2C_LoginResponse&gt; C2G_LoginRequest(
+    this Session session, string accountName, string password)
+{
+    using var request = Fantasy.C2G_LoginRequest.Create();
+    request.AccountName = accountName;
+    request.Password = password;
+    return (G2C_LoginResponse)await session.Call(request);
+}</code></pre>
+<p>这里的 <code>session.Call</code> 会把请求序列化、发送到服务端，并等待同一个请求对应的响应。请求对象使用对象池，<code>using</code> 结束后归还对象池。</p>
+</section>
+
+<section class="step" data-content="5">
+<h2>5. 协议字段：客户端和服务端如何说同一种话</h2>
+<p><span class="path">ECSSurvioursServer/Tools/NetworkProtocol/Outer/OuterMessage.proto:45-60</span></p>
+<pre><code>message C2G_LoginRequest // IRequest,G2C_LoginResponse
+{
+    string AccountName = 1;
+    string Password = 2;
+}
+
+message G2C_LoginResponse // IResponse
+{
+    int64 AccountId = 1;
+    string UserName = 2;
+}</code></pre>
+<p>协议中的 <code>C2G</code> 表示 Client to Gate，<code>G2C</code> 表示 Gate to Client。<code>IRequest,G2C_LoginResponse</code> 告诉 Fantasy：这是一个有响应的请求。</p>
+<div class="note">修改 proto 后必须运行 <code>ECSSurvioursServer/Tools/ProtocolExportTool/Run.bat</code>。它会同时生成客户端和服务端的 OuterMessage、OuterOpcode、NetworkProtocolHelper。不要手动修改 Generate 文件。</div>
+</section>
+
+<section class="step" data-content="6">
+<h2>6. 服务端 Handler：先规范化，再校验，再查库</h2>
+<p><span class="path">ECSSurvioursServer/Server/Hotfix/Account/C2G_LoginRequestHandler.cs:11-48</span></p>
+<pre><code>protected override async FTask Run(
+    Session session,
+    C2G_LoginRequest request,
+    G2C_LoginResponse response,
+    Action reply)
+{
+    var accountName = request.AccountName?.Trim().ToLowerInvariant()
+                      ?? string.Empty;
+    var password = request.Password ?? string.Empty;
+
+    if (!AccountRules.IsValidAccountName(accountName) ||
+        !AccountRules.IsValidPassword(password))
+    {
+        response.ErrorCode = AccountErrorCode.InvalidInput;
+        return;
+    }
+
+    try
+    {
+        await AccountRepository.EnsureIndex(session.Scene);
+        var account = await AccountRepository.Find(
+            session.Scene, accountName);
+        if (account == null)
+        {
+            response.ErrorCode = AccountErrorCode.AccountNotFound;
+            return;
+        }
+
+        if (!AccountPasswordHasher.Verify(
+                password, account.PasswordHash, account.PasswordSalt))
+        {
+            response.ErrorCode = AccountErrorCode.WrongPassword;
+            return;
+        }
+
+        response.AccountId = account.Id;
+        response.UserName = account.UserName;
+    }
+    catch (Exception exception)
+    {
+        response.ErrorCode = AccountErrorCode.DatabaseFailure;
+        Log.Error($"[Account] Login failed: {exception}");
+    }
+}</code></pre>
+<p>注意：服务端通过 <code>Session</code> 知道“是谁发来的请求”，但登录阶段还没有房间玩家，所以此时不会读取或修改 <code>RoomPlayerId</code>。</p>
+</section>
+
+<section class="step" data-content="7">
+<h2>7. 数据库查询和密码哈希</h2>
+<p><span class="path">ECSSurvioursServer/Server/Hotfix/Account/AccountRepository.cs:14-42</span></p>
+<pre><code>public static async FTask&lt;AccountEntity?&gt; Find(
+    Scene scene, string accountName)
+{
+    return await scene.World.Database.First&lt;AccountEntity&gt;(
+        account =&gt; account.AccountName == accountName);
+}
+
+public static async FTask EnsureIndex(Scene scene)
+{
+    if (indexReady) return;
+    await scene.World.Database.CreateIndex&lt;AccountEntity&gt;(
+        new object[] {
+            Builders&lt;AccountEntity&gt;.IndexKeys
+                .Ascending(account =&gt; account.AccountName)
+        },
+        new object[] {
+            new CreateIndexOptions { Unique = true }
+        });
+    indexReady = true;
+}</code></pre>
+<p>第一次使用账号模块时创建 <code>AccountName</code> 唯一索引。查询使用 Fantasy 的 <code>scene.World.Database.First</code>，默认集合名由实体类型决定，即 <code>AccountEntity</code>。</p>
+<p><span class="path">ECSSurvioursServer/Server/Hotfix/Account/AccountPasswordHasher.cs:13-34</span></p>
+<pre><code>public static (string Hash, string Salt) Hash(string password)
+{
+    var salt = RandomNumberGenerator.GetBytes(16);
+    var hash = Rfc2898DeriveBytes.Pbkdf2(
+        password, salt, 120_000,
+        HashAlgorithmName.SHA256, 32);
+    return (Convert.ToBase64String(hash),
+            Convert.ToBase64String(salt));
+}
+
+public static bool Verify(
+    string password, string encodedHash, string encodedSalt)
+{
+    var salt = Convert.FromBase64String(encodedSalt);
+    var expected = Convert.FromBase64String(encodedHash);
+    var actual = Rfc2898DeriveBytes.Pbkdf2(
+        password, salt, 120_000,
+        HashAlgorithmName.SHA256, expected.Length);
+    return CryptographicOperations.FixedTimeEquals(actual, expected);
+}</code></pre>
+<p>注册时随机生成 Salt 和 Hash；登录时使用同一个 Salt 重新计算 Hash。因为每个账号 Salt 不同，即使两个账号密码相同，数据库中的 Hash 也通常不同。</p>
+</section>
+
+<section class="step" data-content="8">
+<h2>8. 登录成功：响应回客户端并进入大厅</h2>
+<p>服务端填写响应后，Fantasy 自动把响应返回给等待中的 <code>await session.Call</code>。LoginPanel 随后处理结果：</p>
+<p><span class="path">Assets/Scripts/UI/LoginPanel.cs:61-76</span></p>
+<pre><code>using var response = await network.LoginAccount(account, password);
+if (response == null)
+    SetTip("登录失败，请检查网络连接。");
+else if (response.ErrorCode != 0)
+    SetTip(AccountUiErrorText.Get(response.ErrorCode));
+else
+{
+    UIManager.Instance?.HidePanel(UiPanelId.Login);
+    UIManager.Instance?.ShowPanel(UiPanelId.Lobby);
+}</code></pre>
+<p>NetworkManager 在返回响应前已经保存身份：</p>
+<p><span class="path">Assets/Scripts/FantasyNetScripts/FantasyNetworkManager.cs:297-306</span></p>
+<pre><code>public long AccountId { get; private set; }
+public string UserName { get; private set; } = string.Empty;
+public bool IsLoggedIn =&gt; AccountId &gt; 0;
+
+public void SetAccountIdentity(long accountId, string userName)
+{
+    AccountId = accountId;
+    UserName = userName ?? string.Empty;
+}</code></pre>
+<p>FantasyNetworkManager 是跨场景对象，因此切换到 LobbyPanel 后仍然能读取 <code>AccountId</code> 和 <code>UserName</code>。</p>
+</section>
+
+<section class="step" data-content="9">
+<h2>9. 注册分支：从 LoginPanel 到 RegisterPanel</h2>
+<p>登录面板点击“注册”只切换 UI，不发送登录请求：</p>
+<pre><code>private void GoToRegister()
+{
+    UIManager.Instance?.HidePanel(UiPanelId.Login);
+    UIManager.Instance?.ShowPanel(UiPanelId.Register);
+}</code></pre>
+<p>RegisterPanel 收集四个输入框：用户名、账号名、密码、确认密码。确认密码只属于客户端体验检查，服务端仍然会独立检查账号和密码规则。</p>
+<p><span class="path">Assets/Scripts/UI/RegisterPanel.cs:39-75</span></p>
+<pre><code>var userName = userNameInput?.text.Trim() ?? string.Empty;
+var account = accountInput?.text.Trim() ?? string.Empty;
+var password = passwordInput?.text ?? string.Empty;
+var confirm = confirmPasswordInput?.text ?? string.Empty;
+
+if (password != confirm)
+{
+    SetTip("两次输入的密码不一致。");
+    return;
+}
+
+using var response = await network.RegisterAccount(
+    userName, account, password);</code></pre>
+<p>NetworkManager 的注册方法使用生成 RPC：</p>
+<pre><code>public async FTask&lt;G2C_RegisterResponse&gt; RegisterAccount(
+    string userName, string accountName, string password)
+{
+    if (!TryGetActiveSession(out var activeSession)) return null;
+    return await activeSession.C2G_RegisterRequest(
+        userName, accountName, password);
+}</code></pre>
+</section>
+
+<section class="step" data-content="10">
+<h2>10. 服务端注册：创建 AccountEntity 并写入 MongoDB</h2>
+<p><span class="path">ECSSurvioursServer/Server/Hotfix/Account/C2G_RegisterRequestHandler.cs:12-52</span></p>
+<pre><code>var accountName = request.AccountName?.Trim().ToLowerInvariant()
+                  ?? string.Empty;
+var userName = request.UserName?.Trim() ?? string.Empty;
+var password = request.Password ?? string.Empty;
+
+if (!AccountRules.IsValidAccountName(accountName) ||
+    !AccountRules.IsValidUserName(userName) ||
+    !AccountRules.IsValidPassword(password))
+{
+    response.ErrorCode = AccountErrorCode.InvalidInput;
+    return;
+}
+
+if (await AccountRepository.Find(session.Scene, accountName) != null)
+{
+    response.ErrorCode = AccountErrorCode.AccountAlreadyExists;
+    return;
+}
+
+var account = await AccountRepository.Create(
+    session.Scene, userName, accountName, password);
+response.AccountId = account.Id;
+response.UserName = account.UserName;</code></pre>
+<p><span class="path">ECSSurvioursServer/Server/Hotfix/Account/AccountRepository.cs:29-42</span></p>
+<pre><code>var (hash, salt) = AccountPasswordHasher.Hash(password);
+var account = Entity.Create&lt;AccountEntity&gt;(scene);
+account.UserName = userName;
+account.AccountName = accountName;
+account.PasswordHash = hash;
+account.PasswordSalt = salt;
+account.CreatedAt = DateTime.UtcNow;
+await scene.World.Database.Insert(account);
+return account;</code></pre>
+<p><code>Entity.Create&lt;AccountEntity&gt;</code> 会让 Fantasy 生成全局实体 ID，这个 ID 就作为 <code>AccountId</code>。<code>Database.Insert</code> 将实体保存到 MongoDB。</p>
+</section>
+
+<section class="step" data-content="11">
+<h2>11. 注册成功、错误码和数据库最终形态</h2>
+<p>注册成功后，客户端把服务端返回的身份保存下来，并直接进入大厅：</p>
+<pre><code>network.SetAccountIdentity(
+    response.AccountId, response.UserName);
+UIManager.Instance?.HidePanel(UiPanelId.Register);
+UIManager.Instance?.ShowPanel(UiPanelId.Lobby);</code></pre>
+<div class="table-wrap"><table class="table"><tr><th>错误码</th><th>服务端含义</th><th>客户端提示</th></tr><tr><td>11001</td><td>输入格式不符合服务端规则</td><td>账号、用户名或密码格式不正确</td></tr><tr><td>11002</td><td>账号名已经存在，或并发注册撞上唯一索引</td><td>账号名已注册</td></tr><tr><td>11003</td><td>登录账号不存在</td><td>账号不存在</td></tr><tr><td>11004</td><td>密码哈希比较失败</td><td>密码错误</td></tr><tr><td>11005</td><td>数据库读写异常</td><td>服务器数据库暂时不可用</td></tr></table></div>
+<div class="box"><strong>MongoDB 位置</strong><p>配置文件：<span class="path">ECSSurvioursServer/Server/Entity/Fantasy.config:117</span></p><pre><code>&lt;database dbType="MongoDB"
+          dbName="ECSSurvioursDB"
+          dbConnection="mongodb://localhost:27017/"
+          isDefault="true"/&gt;</code></pre><p>数据库名是 <code>ECSSurvioursDB</code>，集合名是 <code>AccountEntity</code>。MongoDB 通常在第一次 Insert 时自动创建数据库和集合。</p></div>
+<p>一条记录大致如下（密码字段是哈希，不是明文）：</p>
+<pre><code>{
+  "_id": NumberLong(账号ID),
+  "AccountName": "trim后的小写账号",
+  "UserName": "玩家显示名",
+  "PasswordHash": "Base64哈希",
+  "PasswordSalt": "Base64随机盐",
+  "CreatedAt": ISODate("注册时间")
+}</code></pre>
+</section>
+
+<section class="step" data-content="12">
+<h2>12. 当前实现的边界：已经完成什么，下一步还要做什么</h2>
+<h3>已经完成</h3>
+<ul><li>多人按钮先打开 LoginPanel。</li><li>登录和注册均通过 Fantasy RPC 与服务端交互。</li><li>服务端从 MongoDB 查询和写入账号。</li><li>密码使用 PBKDF2-SHA256 加随机 Salt 保存。</li><li>账号名使用唯一索引，避免重复注册。</li><li>成功后客户端保存 AccountId/UserName 并进入 LobbyPanel。</li><li>连接断开或重新开始 PlayMode 时清理客户端账号身份。</li></ul>
+<h3>当前还没有做的部分</h3>
+<ul><li>服务端的 RoomPlayer 还没有增加 AccountId/UserName 字段。</li><li>创建房间和加入房间时，还没有把账号身份写入 RoomPlayer。</li><li>房间快照中的玩家名字还没有显示 UserName。</li><li>还没有做账号登出按钮、踢下线、同账号重复登录策略。</li></ul>
+<div class="note">因此现在登录注册闭环已经成立，但“账号身份进入房间并显示在局内玩家头顶”属于下一阶段。它应该在创建/加入房间成功时由服务端把当前 Session 的账号身份复制到 RoomPlayer，而不是让客户端自己提交 AccountId。</div>
+<h3>完整时序简图</h3>
+<pre><code>玩家点击多人
+  -> MainPanel.OnDuoRenClicked
+  -> UIManager.ShowPanel(Login)
+  -> LoginPanel.LoginAsync
+  -> FantasyNetworkManager.LoginAccount
+  -> Session.C2G_LoginRequest
+  -> C2G_LoginRequestHandler.Run
+  -> AccountRepository.Find
+  -> MongoDB.ECSSurvioursDB.AccountEntity
+  -> AccountPasswordHasher.Verify
+  -> G2C_LoginResponse
+  -> SetAccountIdentity(AccountId, UserName)
+  -> Hide(Login) + Show(Lobby)</code></pre>
+</section>
+
+<div class="nav"><button id="prev">上一步</button><button id="next">下一步</button></div>
+</main>
+<script>
+const buttons=[...document.querySelectorAll('[data-step]')];
+const sections=[...document.querySelectorAll('[data-content]')];
+let current=0;
+function show(index){current=Math.max(0,Math.min(sections.length-1,index));buttons.forEach((b,i)=>b.classList.toggle('active',i===current));sections.forEach((s,i)=>s.classList.toggle('active',i===current));document.getElementById('prev').disabled=current===0;document.getElementById('next').disabled=current===sections.length-1;window.scrollTo({top:0,behavior:'smooth'});}
+buttons.forEach((b,i)=>b.addEventListener('click',()=>show(i)));
+document.getElementById('prev').addEventListener('click',()=>show(current-1));
+document.getElementById('next').addEventListener('click',()=>show(current+1));
+show(0);
+</script>
+</body>
+</html>

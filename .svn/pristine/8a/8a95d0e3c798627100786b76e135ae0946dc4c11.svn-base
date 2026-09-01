@@ -1,0 +1,33 @@
+2026-09-01 01:09:35.1893 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-09-01 01:09:35.3028 [INFO]  Current inner network protocol:TCP
+2026-09-01 01:09:35.3028 [INFO]  Max Message Size(byte):1048560
+2026-09-01 01:09:35.3028 [INFO]  Current session idle timeout:10000
+2026-09-01 01:09:35.3028 [INFO]  Session-check interval:5000 
+2026-09-01 01:09:35.3335 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-09-01 01:09:36.8541 [INFO]  dbName:ECSSurvioursDB Database connection successful.
+2026-09-01 01:09:37.1878 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-09-01 01:09:37.5052 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-09-01 01:09:37.5052 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-09-01 01:11:27.6040 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-09-01 01:11:28.8134 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-09-01 01:12:47.0822 [INFO]  [Account] Login: AccountId=901930470858817536, AccountName=123456
+2026-09-01 01:13:18.6953 [INFO]  [Account] Login: AccountId=902010391610261504, AccountName=1234567
+2026-09-01 01:13:20.3747 [INFO]  [Friends] Query: AccountId=902010391610261504, Friends=1, Pending=0
+2026-09-01 01:13:20.3747 [INFO]  [Friends] Query result: AccountId=902010391610261504, Friends=1, Requests=0
+2026-09-01 01:13:22.8672 [INFO]  [Friends] Query: AccountId=901930470858817536, Friends=2, Pending=0
+2026-09-01 01:13:22.8672 [INFO]  [Friends] Query result: AccountId=901930470858817536, Friends=2, Requests=0
+2026-09-01 01:13:36.4349 [INFO]  [Chat] Sent: From=902010391610261504, To=901930470858817536, Length=3
+2026-09-01 01:14:01.2916 [INFO]  [Chat] Sent: From=901930470858817536, To=902010391610261504, Length=2

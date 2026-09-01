@@ -9,6 +9,8 @@ using Unity.Transforms;
 // 玩家默认直线子弹武器的数据组件。
 public struct StraightBulletWeapon : IComponentData
 {
+    /// <summary>服务端确认的稳定武器 ID，用于把本地开火事件交给网络层。</summary>
+    public FixedString64Bytes WeaponId;
     public Entity BulletPrefab;
     public float CoolDownTime;
     public float3 DetectionSize;
@@ -36,10 +38,11 @@ public partial struct StraightBulletWeaponSystem : ISystem
         var ecb = ecbSystem.CreateCommandBuffer(state.WorldUnmanaged);
         var physicsWorldSingleton = SystemAPI.GetSingleton<PhysicsWorldSingleton>();
 
-        foreach (var (cooldown, weapon, transform) in
+        foreach (var (cooldown, weapon, transform, playerEntity) in
             SystemAPI.Query<RefRW<StraightBulletWeaponCooldown>, StraightBulletWeapon, LocalTransform>()
                 .WithAll<PlayerTag>()
-                .WithNone<CharacterDead>())
+                .WithNone<CharacterDead>()
+                .WithEntityAccess())
         {
             if (cooldown.ValueRO.Value > elapsedTime)
             {
@@ -89,9 +92,24 @@ public partial struct StraightBulletWeaponSystem : ISystem
             //给子弹传递值
             ecb.SetComponent(newBullet, new StraightBulletData
             {
+                WeaponId = weapon.WeaponId,
                 MoveSpeed = weapon.BulletMoveSpeed,
                 AttackDamage = weapon.BulletAttackDamage,
+                Owner = playerEntity,
             });
+
+#if FANTASY_UNITY
+            // 子弹已经确定了真实发射方向。只记录意图，Session 发送由独立网络适配器完成。
+            if (state.EntityManager.HasBuffer<NetworkWeaponFireIntent>(playerEntity))
+            {
+                state.EntityManager.GetBuffer<NetworkWeaponFireIntent>(playerEntity).Add(
+                    new NetworkWeaponFireIntent
+                    {
+                        WeaponId = weapon.WeaponId,
+                        Direction = new float2(bulletDirection.x, bulletDirection.z),
+                    });
+            }
+#endif
 
             cooldown.ValueRW.Value = (float)(elapsedTime + weapon.CoolDownTime);
         }

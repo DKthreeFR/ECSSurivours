@@ -68,7 +68,8 @@ public sealed class UpgradeShopPanelView : UiViewBase<UpgradeShopPanelViewModel>
 
         if (moneyText != null) moneyText.text = $"金币：{ViewModel.Gold}";
         if (refreshText != null) refreshText.text = refreshTextTemplate.Replace("{cost}", ViewModel.RefreshCost.ToString());
-        if (refreshButton != null) refreshButton.interactable = ViewModel.CanRefresh;
+        if (refreshButton != null) refreshButton.interactable = ViewModel.CanInteract && ViewModel.CanRefresh;
+        if (goNextButton != null) goNextButton.interactable = ViewModel.CanInteract;
 
         var cardSignature = BuildCardSignature(ViewModel.Options);
         if (cardSignature != renderedCardSignature)
@@ -183,7 +184,7 @@ public sealed class UpgradeShopPanelView : UiViewBase<UpgradeShopPanelViewModel>
         for (var index = 0; index < cards.Count; index++)
         {
             var card = cards[index];
-            signature += $"{card.CardId}:{card.Price}:{card.CanBuy}:{card.IsLocked}:{card.EffectDescription}|";
+            signature += $"{card.CardId}:{card.Price}:{card.CanBuy}:{card.CanInteract}:{card.IsLocked}:{card.EffectDescription}|";
         }
         return signature;
     }

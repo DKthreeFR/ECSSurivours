@@ -287,6 +287,7 @@ internal sealed class StraightBulletWeaponCardEffectHandler
         var enemyLayerMask = (uint)math.pow(2, enemyLayer);
         weapon = new StraightBulletWeapon
         {
+            WeaponId = new Unity.Collections.FixedString64Bytes(weaponId),
             BulletPrefab = weaponCommonConfig.WeaponBulletPrefab,
             CoolDownTime = math.max(0f, cardConfig.BaseCooldown),
             DetectionSize = math.max(
@@ -399,6 +400,7 @@ internal sealed class CircleBulletWeaponCardEffectHandler
 
         weapon = new CircleBulletWeapon
         {
+            WeaponId = new Unity.Collections.FixedString64Bytes(weaponId),
             BulletPrefab = weaponCommonConfig.WeaponBulletPrefab,
             AttackDamage = math.max(0, cardConfig.BaseAttackDamage),
             RotationSpeed = math.max(0f, cardConfig.BaseRotationSpeed),
@@ -500,6 +502,7 @@ internal sealed class AreaBulletWeaponCardEffectHandler
 
         weapon = new AreaBulletWeapon
         {
+            WeaponId = new Unity.Collections.FixedString64Bytes(weaponId),
             AreaPrefab = weaponCommonConfig.WeaponBulletPrefab,
             AttackDamage = math.max(0, cardConfig.BaseAttackDamage),
             AttackCooldown = math.max(0.01f, cardConfig.BaseCooldown),

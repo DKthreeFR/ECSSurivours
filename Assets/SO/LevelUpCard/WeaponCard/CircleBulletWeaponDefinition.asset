@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   WeaponId: CircleBulletWeapon
   BulletAuthoring: {fileID: -732145698321456789, guid: 95f4c05932b52f047a8bba494060e6d0, type: 3}
-  BulletAttackDamage: 1
+  BulletAttackDamage: 50
   WeaponRotationSpeed: 180
   WeaponOrbitDistance: 2
   WeaponOrbitCount: 2

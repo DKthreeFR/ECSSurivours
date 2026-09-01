@@ -3,14 +3,16 @@ using UnityEngine;
 using Unity.Transforms;
 using Unity.Physics;
 using Unity.Physics.Systems;
-using Unity.Collections;
 using Unity.Burst;
+using Unity.Collections;
 
 #region 组件
 public struct StraightBulletData : IComponentData
 {
+    public FixedString64Bytes WeaponId;
     public float MoveSpeed;
     public int AttackDamage;
+    public Entity Owner;
 }
 #endregion
 
@@ -81,8 +83,11 @@ public partial struct BulletAttackSystem : ISystem
     var attackJob =  new BulletAttackJob
     {
       BulletDataLookup = SystemAPI.GetComponentLookup<StraightBulletData>(),
-      EnemyTagLookup = SystemAPI.GetComponentLookup<EnemyTag>(),
+      EnemyTagLookup = SystemAPI.GetComponentLookup<EnemyTag>(true),
+      NetworkEnemyTagLookup = SystemAPI.GetComponentLookup<NetworkEnemyTag>(true),
+      NetworkEnemyIdentityLookup = SystemAPI.GetComponentLookup<NetworkEnemyIdentity>(true),
       DamageBufferLookup = SystemAPI.GetBufferLookup<DamageThisFrame>(),
+      HitIntentLookup = SystemAPI.GetBufferLookup<NetworkEnemyHitIntent>(),
       DestroyEntityFlagLookup = SystemAPI.GetComponentLookup<DestroyEntityFlag>(),
     };
     var simulationSingleton = SystemAPI.GetSingleton<SimulationSingleton>();
@@ -97,7 +102,10 @@ public partial struct BulletAttackJob : ITriggerEventsJob
 {
   [ReadOnly] public ComponentLookup<StraightBulletData> BulletDataLookup;
   [ReadOnly] public ComponentLookup<EnemyTag> EnemyTagLookup;
+  [ReadOnly] public ComponentLookup<NetworkEnemyTag> NetworkEnemyTagLookup;
+  [ReadOnly] public ComponentLookup<NetworkEnemyIdentity> NetworkEnemyIdentityLookup;
   public BufferLookup<DamageThisFrame> DamageBufferLookup;
+  public BufferLookup<NetworkEnemyHitIntent> HitIntentLookup;
   public ComponentLookup<DestroyEntityFlag> DestroyEntityFlagLookup;
 
   //和怪物碰撞玩家差不多 我们需要知道哪个是实体是哪个
@@ -106,11 +114,13 @@ public partial struct BulletAttackJob : ITriggerEventsJob
      Entity bulletEntity;
     Entity enemyEntity;
     //这表示的是 如果实体A上有子弹数据组件 那他就是子弹
-    if (BulletDataLookup.HasComponent(triggerEvent.EntityA) && EnemyTagLookup.HasComponent(triggerEvent.EntityB))
+    if (BulletDataLookup.HasComponent(triggerEvent.EntityA) &&
+        (EnemyTagLookup.HasComponent(triggerEvent.EntityB) || NetworkEnemyTagLookup.HasComponent(triggerEvent.EntityB)))
     {
       bulletEntity = triggerEvent.EntityA;
       enemyEntity = triggerEvent.EntityB;
-    }else if(BulletDataLookup.HasComponent(triggerEvent.EntityB) && EnemyTagLookup.HasComponent(triggerEvent.EntityA))
+    }else if(BulletDataLookup.HasComponent(triggerEvent.EntityB) &&
+             (EnemyTagLookup.HasComponent(triggerEvent.EntityA) || NetworkEnemyTagLookup.HasComponent(triggerEvent.EntityA)))
     {
       bulletEntity = triggerEvent.EntityB;
       enemyEntity = triggerEvent.EntityA;
@@ -120,11 +130,34 @@ public partial struct BulletAttackJob : ITriggerEventsJob
       return;
     }
 
-    var attackDamage = BulletDataLookup[bulletEntity].AttackDamage;
-    //防御性检测 避免没有导致报错
-    if (!DamageBufferLookup.HasBuffer(enemyEntity))
+    var isNetworkEnemy = NetworkEnemyTagLookup.HasComponent(enemyEntity) &&
+                         NetworkEnemyIdentityLookup.HasComponent(enemyEntity);
+    if (isNetworkEnemy)
     {
-      return;
+      var owner = BulletDataLookup[bulletEntity].Owner;
+      if (!HitIntentLookup.HasBuffer(owner))
+      {
+        return;
+      }
+
+                        HitIntentLookup[owner].Add(new NetworkEnemyHitIntent
+                        {
+                            EnemyId = NetworkEnemyIdentityLookup[enemyEntity].EnemyId,
+                            WeaponId = BulletDataLookup[bulletEntity].WeaponId,
+                        });
+    }
+    else
+    {
+      // 单机敌人继续沿用原本地 DamageThisFrame 伤害链路。
+      if (!DamageBufferLookup.HasBuffer(enemyEntity))
+      {
+        return;
+      }
+
+      DamageBufferLookup[enemyEntity].Add(new DamageThisFrame
+      {
+        Value = BulletDataLookup[bulletEntity].AttackDamage,
+      });
     }
 
     if (!DestroyEntityFlagLookup.HasComponent(bulletEntity))
@@ -132,13 +165,6 @@ public partial struct BulletAttackJob : ITriggerEventsJob
       return;
     }
 
-    var enemyDamagerBuffer = DamageBufferLookup[enemyEntity];
-
-    //添加伤害
-    enemyDamagerBuffer.Add(new DamageThisFrame
-    {
-      Value = attackDamage,
-    });
     //设置子弹销毁组件为true
     DestroyEntityFlagLookup.SetComponentEnabled(bulletEntity,true);
   }

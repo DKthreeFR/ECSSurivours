@@ -12,6 +12,7 @@ public sealed class WaveStatusBridge : MonoBehaviour
     private World world;
     private EntityQuery waveQuery;
     private EntityQuery aliveEnemyQuery;
+    private EntityQuery networkWaveQuery;
     private bool queriesCreated;
 
     private void Awake()
@@ -26,6 +27,25 @@ public sealed class WaveStatusBridge : MonoBehaviour
         if (!TryInitializeQueries())
         {
             return;
+        }
+
+        // 联机时 Wave 状态由服务端广播。不能继续读取本地 EnemyWaveState，
+        // 因为它只保留单机 SO 的初始配置，两个客户端会显示错误进度。
+        if (networkWaveQuery.TryGetSingletonEntity<NetworkWaveState>(out var networkWaveEntity))
+        {
+            var networkWave = world.EntityManager.GetComponentData<NetworkWaveState>(networkWaveEntity);
+            if (networkWave.IsValid)
+            {
+                viewModel.SetState(
+                    networkWave.CurrentWaveNumber,
+                    networkWave.RemainingEnemies,
+                    networkWave.RemainingSeconds,
+                    networkWave.RemainingSeconds > 0 && !networkWave.IsWaveEnded &&
+                    networkWave.WaveState == 0,
+                    networkWave.IsWaveEnded,
+                    networkWave.WaveState != 0);
+                return;
+            }
         }
 
         // 波次实体由 SubScene 烘焙和加载决定，尚未出现时等待下一帧。
@@ -93,6 +113,8 @@ public sealed class WaveStatusBridge : MonoBehaviour
             aliveEnemyQuery = world.EntityManager.CreateEntityQuery(
                 ComponentType.ReadOnly<EnemyTag>(),
                 ComponentType.Exclude<CharacterDead>());
+            networkWaveQuery = world.EntityManager.CreateEntityQuery(
+                ComponentType.ReadOnly<NetworkWaveState>());
             queriesCreated = true;
         }
 
@@ -110,6 +132,7 @@ public sealed class WaveStatusBridge : MonoBehaviour
         {
             waveQuery.Dispose();
             aliveEnemyQuery.Dispose();
+            networkWaveQuery.Dispose();
         }
 
         // 无论查询由我们释放还是由 World 统一回收，都不再保留“已创建”状态。

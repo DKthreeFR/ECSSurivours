@@ -1,0 +1,17 @@
+using System;
+using Fantasy.Entitas;
+using Fantasy.Entitas.Interface;
+using MemoryPack;
+
+namespace Fantasy;
+
+/// <summary>可持久化的账号资料。密码只保存为带盐哈希，不保存明文。</summary>
+[MemoryPackable]
+public sealed partial class AccountEntity : Entity, ISupportedSerialize
+{
+    public string AccountName = string.Empty;
+    public string UserName = string.Empty;
+    public string PasswordHash = string.Empty;
+    public string PasswordSalt = string.Empty;
+    public DateTime CreatedAt;
+}

@@ -1,0 +1,312 @@
+using Fantasy.Entitas;
+using Fantasy.Network;
+
+namespace Fantasy;
+
+/// <summary>
+/// 房间注册表的业务操作。
+/// 放在 Hotfix 中，使后续房间规则调整可以与消息处理器一起迭代，而数据实体保持在 Entity 程序集中。
+/// </summary>
+public static class RoomManagerComponentExtensions
+{
+        // 通过 this RoomManagerComponent manager 给 RoomManagerComponent 扩展方法。
+    /// <summary>
+    /// 为尚未加入任何房间的 Session 创建一个双人房间，并将该 Session 登记为房主。
+    /// 此方法只在服务端消息处理线程调用；所有身份都从 Session 取得，不接收客户端声称的 RoomPlayerId 或 RoomId。
+    /// </summary>
+    /// <param name="self">当前 Gate Scene 持有的房间注册表。</param>
+    /// <param name="session">发出创建请求的已连接客户端会话。</param>
+    /// <param name="roomName">已完成校验与去首尾空白的房间名称。</param>
+    /// <param name="room">创建成功时返回的权威房间；失败时为 null。</param>
+    /// <returns>若当前 Session 已在其他房间，返回 false；否则返回 true。</returns>
+    public static bool TryCreateRoom(this RoomManagerComponent self, Session session, string roomName, out Room room)
+    {
+        if (self.RoomIdsBySessionId.ContainsKey(session.Id))
+        {
+            room = null!;
+            return false;
+        }
+        
+        //创建Enetity时必须让其知道归属于那个Scene
+        room = Entity.Create<Room>(self.Scene);
+
+        // Fantasy 的 Entity.Create<T> 默认从对象池取实体；对象池不会重新执行字段初始化器。
+        // 因此上一局已经进入 Playing 的 Room 可能被复用，必须在每次创建时显式恢复为等待状态，
+        // 并清理上一轮可能残留的成员集合和业务字段。
+        room.State = Room.WaitingState;
+        room.Name = roomName;
+        room.MaxPlayerCount = RoomManagerComponent.V1MaxPlayerCount;
+        room.OwnerRoomPlayerId = 0;
+        room.Members.Clear();
+        
+        //创建者在房间内的实体绑定给他的网络链接
+        var owner = Entity.Create<RoomPlayer>(self.Scene);
+        ResetRoomPlayer(owner, session);
+        
+        //这个owner.Id应该是Entity.Create时自动赋值给他的这是该框架底层封装的
+        room.OwnerRoomPlayerId = owner.Id;
+        room.Members.Add(owner.Id, owner);
+        //将创建的房间加入房间管理的列表
+        self.Rooms.Add(room.Id, room);
+        //将创建的房间加入可以通过对应玩家的网络链接查询的表
+        self.RoomIdsBySessionId.Add(session.Id, room.Id);
+        return true;
+    }
+
+    /// <summary>
+    /// 将当前 Session 加入指定房间，并由 Fantasy 创建一个新的 RoomPlayer 作为临时 RoomPlayerId。
+    /// 此方法只在服务端消息处理线程调用，且只有所有检查通过后才会写入房间成员和 Session 索引。
+    /// </summary>
+    /// <param name="self">当前 Gate Scene 持有的房间注册表。</param>
+    /// <param name="session">发出加入请求的客户端会话。</param>
+    /// <param name="roomId">客户端请求加入的目标 RoomId。</param>
+    /// <param name="room">成功时返回目标房间；失败时为 null。</param>
+    /// <param name="player">成功时返回新创建的房间成员；失败时为 null。</param>
+    /// <param name="errorCode">失败时返回要写入 RPC 响应的业务错误码；成功时为 0。</param>
+    /// <returns>加入成功返回 true；房间不存在、已满或 Session 已在房间中时返回 false。</returns>
+    public static bool TryJoinRoom(this RoomManagerComponent self,Session session,long roomId,out Room room,out RoomPlayer player,
+        out uint errorCode)
+    {
+        room = null!;
+        player = null!;
+        errorCode = 0;
+        
+        //根据请求加入的玩家的网络session查询能否通过它找到网络房间，如果有那么它肯定早就在房间里了
+        if (self.RoomIdsBySessionId.ContainsKey(session.Id))
+        {
+            errorCode = RoomErrorCode.AlreadyInRoom;
+            return false;
+        }
+
+        if (!self.Rooms.TryGetValue(roomId, out room!))
+        {
+            errorCode = RoomErrorCode.RoomNotFound;
+            return false;
+        }
+
+        if (room.Members.Count >= room.MaxPlayerCount)
+        {
+            errorCode = RoomErrorCode.RoomFull;
+            room = null!;
+            return false;
+        }
+
+        player = Entity.Create<RoomPlayer>(self.Scene);
+        ResetRoomPlayer(player, session);
+
+        room.Members.Add(player.Id, player);
+        self.RoomIdsBySessionId.Add(session.Id, room.Id);
+        return true;
+    }
+
+    /// <summary>
+    /// 初始化一个新创建的房间成员实体。
+    /// Entity 对象可能来自 Fantasy 对象池，所以不能只依赖 RoomPlayer 字段声明处的默认值。
+    /// </summary>
+    /// <param name="player">刚从 Entity 池中取得的房间成员实体。</param>
+    /// <param name="session">当前成员对应的网络连接。</param>
+    private static void ResetRoomPlayer(RoomPlayer player, Session session)
+    {
+        player.Session = session;
+        player.SessionId = session.Id;
+        player.IsReady = false;
+        player.PositionX = 0f;
+        player.PositionY = 0f;
+        player.PositionZ = 0f;
+        player.LastProcessedInputTick = -1;
+        player.InputMoveX = 0f;
+        player.InputMoveZ = 0f;
+        player.LastReceivedInputTick = -1;
+    }
+
+    /// <summary>
+    /// 更新当前 Session 对应成员的准备状态。
+    /// 先通过 Session 索引定位房间，再在房间成员中确认具体的 RoomPlayer，避免客户端通过消息内容修改其他玩家。
+    /// </summary>
+    /// <param name="self">当前 Gate Scene 持有的房间注册表。</param>
+    /// <param name="session">发送准备状态消息的客户端会话。</param>
+    /// <param name="isReady">服务器要写入的准备状态。</param>
+    /// <param name="room">成功时返回成员所在房间；失败时为 null。</param>
+    /// <param name="player">成功时返回当前 Session 对应的成员；失败时为 null。</param>
+    /// <returns>找到有效房间成员并完成更新时返回 true。</returns>
+    public static bool TrySetReady(this RoomManagerComponent self, Session session, bool isReady,
+        out Room room,
+        out RoomPlayer player)
+    {
+        room = null!;
+        player = null!;
+        
+        //获取RoomId并根据RoomId找出房间
+        if (!self.TryGetRoomPlayer(session, out room, out player))
+        {
+            return false;
+        }
+
+        // 只有通过 Session 反查到的成员才能改变自己的准备状态。
+        player.IsReady = isReady;
+        return true;
+    }
+
+    /// <summary>
+    /// 通过当前网络 Session 找到它在房间中的权威成员。
+    /// 客户端发送的输入、离开和其他操作都应使用这个入口确认操作者身份。
+    /// </summary>
+    /// <param name="self">当前 Gate Scene 的房间注册表。</param>
+    /// <param name="session">发送消息的网络连接。</param>
+    /// <param name="room">成功时返回 Session 所在房间。</param>
+    /// <param name="player">成功时返回 Session 对应的房间成员。</param>
+    /// <returns>找到有效房间和成员时返回 true。</returns>
+    public static bool TryGetRoomPlayer(this RoomManagerComponent self, Session session,
+        out Room room, out RoomPlayer player)
+    {
+        room = null!;
+        player = null!;
+
+        if (!self.RoomIdsBySessionId.TryGetValue(session.Id, out var roomId) ||
+            !self.Rooms.TryGetValue(roomId, out room!))
+        {
+            return false;
+        }
+
+        foreach (var member in room.Members.Values)
+        {
+            if (member.SessionId == session.Id)
+            {
+                player = member;
+                return true;
+            }
+        }
+
+        room = null!;
+        return false;
+    }
+
+    /// <summary>
+    /// 校验当前 Session 是否有权开始所在房间，并将房间切换到游戏中状态。
+    /// 房间和玩家身份全部由 Session 反查，客户端不能通过请求参数伪造房主或 RoomId。
+    /// </summary>
+    /// <param name="self">当前 Gate Scene 的房间注册表。</param>
+    /// <param name="session">发起开始请求的网络连接。</param>
+    /// <param name="room">成功时返回当前房间。</param>
+    /// <param name="errorCode">失败时返回客户端可理解的业务错误码。</param>
+    /// <returns>所有校验通过并完成状态切换时返回 true。</returns>
+    public static bool TryStartRoom(this RoomManagerComponent self, Session session,
+        out Room room, out uint errorCode)
+    {
+        room = null!;
+        errorCode = 0;
+        
+        // 根据请求 Session 反查房间和成员，避免重复维护一套查找逻辑。
+        if (!self.TryGetRoomPlayer(session, out room, out var currentPlayer))
+        {
+            errorCode = RoomErrorCode.NotInRoom;
+            room = null!;
+            return false;
+        }
+        
+        //如果申请开始游戏的人不是房主 也直接返回
+        if (currentPlayer.Id != room.OwnerRoomPlayerId)
+        {
+            errorCode = RoomErrorCode.NotOwner;
+            room = null!;
+            return false;
+        }
+        
+        //房间已处于游戏开始状态的话直接返回
+        if (room.State >= Room.PlayingState)
+        {
+            errorCode = RoomErrorCode.AlreadyStarted;
+            return false;
+        }
+        
+        //检查房间内所有玩家的准备状态
+        foreach (var member in room.Members.Values)
+        {
+            if (!member.IsReady)
+            {
+                errorCode = RoomErrorCode.NotAllReady;
+                room = null!;
+                return false;
+            }
+        }
+        
+        //房间切换到正在游玩状态
+        room.State = Room.PlayingState;
+        return true;
+    }
+
+    /// <summary>
+    /// 处理一个已经断开的 Session 所属房间成员。
+    /// 此方法由 <c>DestroySystem&lt;Session&gt;</c> 调用，不能依赖客户端发送离开消息，
+    /// 因为网络中断、程序崩溃和心跳超时都不会给客户端留下发送该消息的机会。
+    /// </summary>
+    /// <param name="self">当前 Gate Scene 的房间注册表。</param>
+    /// <param name="sessionId">正在销毁的 Fantasy Session 的 ID。</param>
+    /// <param name="remainingRoom">
+    /// 清理后仍存在的房间；若该成员是最后一人，房间会被销毁并返回 null。
+    /// </param>
+    /// <param name="removedRoomId">本次清理前成员所在的房间 ID。</param>
+    /// <param name="removedRoomPlayerId">被清理成员的临时 RoomPlayerId。</param>
+    /// <returns>确实找到并移除了一个房间成员时返回 true。</returns>
+    public static bool TryRemoveDisconnectedSession(this RoomManagerComponent self, long sessionId,
+        out Room? remainingRoom,
+        out long removedRoomId,
+        out long removedRoomPlayerId)
+    {
+        remainingRoom = null;
+        removedRoomId = 0;
+        removedRoomPlayerId = 0;
+
+        // 先移除 Session 索引，使同一 Session 的重复销毁通知变成无副作用操作。
+        if (!self.RoomIdsBySessionId.Remove(sessionId, out var roomId))
+        {
+            return false;
+        }
+
+        removedRoomId = roomId;
+        if (!self.Rooms.TryGetValue(roomId, out var room))
+        {
+            return false;
+        }
+
+        RoomPlayer? disconnectedPlayer = null;
+        foreach (var member in room.Members.Values)
+        {
+            if (member.SessionId == sessionId)
+            {
+                disconnectedPlayer = member;
+                break;
+            }
+        }
+
+        if (disconnectedPlayer == null)
+        {
+            return false;
+        }
+
+        removedRoomPlayerId = disconnectedPlayer.Id;
+        room.Members.Remove(disconnectedPlayer.Id);
+        disconnectedPlayer.Dispose();
+
+        // 最后一名成员离开意味着这个临时房间已经没有存在意义，连同 Room 实体一起释放。
+        if (room.Members.Count == 0)
+        {
+            self.Rooms.Remove(room.Id);
+            room.Dispose();
+            return true;
+        }
+
+        // 若房主断线，选择现存成员成为新的临时房主，避免等待状态的房间永久无法开始。
+        if (room.OwnerRoomPlayerId == removedRoomPlayerId)
+        {
+            foreach (var member in room.Members.Values)
+            {
+                room.OwnerRoomPlayerId = member.Id;
+                break;
+            }
+        }
+
+        remainingRoom = room;
+        return true;
+    }
+}

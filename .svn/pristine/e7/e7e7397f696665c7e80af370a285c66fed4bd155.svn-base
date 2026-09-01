@@ -1,0 +1,21 @@
+2026-08-30 01:19:25.1566 [ERROR]  [MultiplayerAStar] 读取导航网格失败: D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\bin\Debug\net8.0\NavigationGrid.json, Error=The JSON value could not be converted to System.Byte[]. Path: $.Walkable | LineNumber: 8 | BytePositionInLine: 17.
+   at Fantasy.NavigationGrid.Load(String path) in D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\Navigation\NavigationGrid.cs:line 48
+   at Fantasy.EnemySimulationRunner.LoadNavigationGrid() in D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\Enemy\EnemySimulationRunner.cs:line 48
+   at Fantasy.EnemySimulationRunner.Start(RoomManagerComponent roomManager, Room room) in D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\Enemy\EnemySimulationRunner.cs:line 21
+   at Fantasy.C2G_StartRoomRequestHandler.Run(Session session, C2G_StartRoomRequest request, G2C_StartRoomResponse response, Action reply) in D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\Room\C2G_StartRoomRequestHandler.cs:line 62
+   at Fantasy.C2G_StartRoomRequestHandler.Run(Session session, C2G_StartRoomRequest request, G2C_StartRoomResponse response, Action reply)
+   at Fantasy.Network.Interface.MessageRPC`2.Handle(Session session, UInt32 rpcId, Object message)
+   at Fantasy.Network.Interface.MessageRPC`2.Handle(Session session, UInt32 rpcId, Object message)
+   at Fantasy.Network.Interface.MessageDispatcherComponent.MessageHandler(Session session, Type type, Object message, UInt32 rpcId, UInt32 protocolCode)
+   at Fantasy.Scheduler.OuterMessageScheduler.Scheduler(Session session, APackInfo packInfo)
+   at Fantasy.Scheduler.OuterMessageScheduler.Scheduler(Session session, APackInfo packInfo)
+   at Fantasy.Network.Session.Receive(APackInfo packInfo)
+   at Fantasy.Network.KCP.KCPServerNetworkChannel.Input(ReadOnlyMemory`1 buffer)
+   at Fantasy.Network.KCP.KCPServerNetwork.ReceiveData(KcpHeader header, UInt32 channelId, ReadOnlyMemory`1 buffer, IPEndPoint ipEndPoint)
+   at Fantasy.Network.KCP.KCPServerNetwork.ReceiveSocket()
+   at Fantasy.Network.KCP.KCPServerNetwork.Update()
+   at Fantasy.Entitas.EntityComponent.Update()
+   at Fantasy.Scene.Update()
+   at Fantasy.MultiThreadScheduler.Loop(Scene scene, CancellationToken cancellationToken)
+   at Fantasy.MultiThreadScheduler.<>c__DisplayClass5_0.<Add>b__0()
+

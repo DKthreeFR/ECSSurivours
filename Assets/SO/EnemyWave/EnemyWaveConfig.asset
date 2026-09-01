@@ -14,14 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Waves:
   - EnemyOptions:
+    - EnemyPrefab: {fileID: 4641060526554777857, guid: a9c27e9176475934d8b564b419630e2f, type: 3}
+      Weight: 10
     - EnemyPrefab: {fileID: 4641060526554777857, guid: 4f06e1d8570128c4a99a466e53d3cf79, type: 3}
       Weight: 10
-    EnemyCount: 1000
+    EnemyCount: 5
     BossPrefab: {fileID: 0}
     BossCount: 0
-    SpawnInterval: 0.01
+    SpawnInterval: 2
     WaveClearDelay: 3
-    WaveDuration: 200
+    WaveDuration: 40
     SpawnDistance: 20
     MaxAliveEnemies: 1500
   - EnemyOptions:

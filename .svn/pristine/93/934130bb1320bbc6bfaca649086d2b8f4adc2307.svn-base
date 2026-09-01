@@ -1,0 +1,10 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class CharacterAndWeaponSelectPanel : MonoBehaviour
+{
+  public List<PlayerAuthoring> allPlayers=new List<PlayerAuthoring>();
+  public List<UpgradeCardDefinition> allWeaponCards=new List<UpgradeCardDefinition>();
+
+}

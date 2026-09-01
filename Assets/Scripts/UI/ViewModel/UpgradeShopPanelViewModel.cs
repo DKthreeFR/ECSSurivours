@@ -14,6 +14,7 @@ public sealed class ShopCardViewModel
     public bool IsWeapon { get; }
     public bool IsLocked { get; }
     public bool CanBuy { get; }
+    public bool CanInteract { get; }
 
     public ShopCardViewModel(
         string cardId,
@@ -24,7 +25,8 @@ public sealed class ShopCardViewModel
         int price,
         bool isWeapon,
         bool isLocked,
-        bool canBuy)
+        bool canBuy,
+        bool canInteract = true)
     {
         CardId = cardId ?? string.Empty;
         DisplayName = displayName ?? string.Empty;
@@ -35,6 +37,7 @@ public sealed class ShopCardViewModel
         IsWeapon = isWeapon;
         IsLocked = isLocked;
         CanBuy = canBuy;
+        CanInteract = canInteract;
     }
 }
 
@@ -50,6 +53,8 @@ public sealed class UpgradeShopPanelViewModel : UiViewModelBase
     public IReadOnlyList<Sprite> ItemIcons => itemIcons;
     public int Gold { get; private set; }
     public int RefreshCost { get; private set; }
+    /// <summary>服务端确认后仍显示面板，但禁止购买、刷新、锁定和再次确认。</summary>
+    public bool CanInteract { get; private set; }
     public bool CanRefresh => IsVisible && Gold >= RefreshCost;
 
     public event Action<int> BuyRequested;
@@ -63,13 +68,15 @@ public sealed class UpgradeShopPanelViewModel : UiViewModelBase
         IReadOnlyList<Sprite> newItemIcons,
         int gold,
         int refreshCost,
-        bool visible)
+        bool visible,
+        bool canInteract = true)
     {
         options = newOptions ?? Array.Empty<ShopCardViewModel>();
         weaponIcons = newWeaponIcons ?? Array.Empty<Sprite>();
         itemIcons = newItemIcons ?? Array.Empty<Sprite>();
         Gold = Mathf.Max(0, gold);
         RefreshCost = Mathf.Max(1, refreshCost);
+        CanInteract = canInteract;
 
         if (visible) Show(); else Hide();
         NotifyPropertyChanged(string.Empty);
@@ -77,7 +84,7 @@ public sealed class UpgradeShopPanelViewModel : UiViewModelBase
 
     public void RequestBuy(int index)
     {
-        if (IsVisible && index >= 0 && index < options.Count && options[index].CanBuy)
+        if (IsVisible && CanInteract && index >= 0 && index < options.Count && options[index].CanBuy)
         {
             BuyRequested?.Invoke(index);
         }
@@ -85,7 +92,7 @@ public sealed class UpgradeShopPanelViewModel : UiViewModelBase
 
     public void RequestLockToggle(int index)
     {
-        if (IsVisible && index >= 0 && index < options.Count)
+        if (IsVisible && CanInteract && index >= 0 && index < options.Count)
         {
             LockToggleRequested?.Invoke(index);
         }
@@ -93,12 +100,12 @@ public sealed class UpgradeShopPanelViewModel : UiViewModelBase
 
     public void RequestRefresh()
     {
-        if (CanRefresh) RefreshRequested?.Invoke();
+        if (CanRefresh && CanInteract) RefreshRequested?.Invoke();
     }
 
     public void RequestContinue()
     {
-        if (IsVisible) ContinueRequested?.Invoke();
+        if (IsVisible && CanInteract) ContinueRequested?.Invoke();
     }
 
     public override void Dispose()

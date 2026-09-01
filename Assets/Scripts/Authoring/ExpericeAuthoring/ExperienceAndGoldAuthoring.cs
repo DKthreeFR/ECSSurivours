@@ -81,6 +81,11 @@ public partial struct ExperienceDropSpawnSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var identity) && identity.IsValid)
+        {
+            return;
+        }
+
         var ecbSystem = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>();
         var ecb = ecbSystem.CreateCommandBuffer(state.WorldUnmanaged);
 

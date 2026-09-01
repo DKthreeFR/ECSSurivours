@@ -1,0 +1,86 @@
+namespace Fantasy;
+
+/// <summary>
+/// Enemy 模块当前 V1 的服务端配置。
+/// 这些值暂时手动对应 Unity 的 EnemyWaveConfigSO；联机时由服务端决定，客户端不能覆盖。
+/// </summary>
+public static class EnemyConstants
+{
+    /// <summary>敌人生成/广播循环频率。10 Hz 足够支撑本阶段的生成验证。</summary>
+    public const int TickRate = 10;
+
+    public const long TickIntervalMilliseconds = 1000 / TickRate;
+
+    /// <summary>固定 Tick 的秒数，移动和生成计时统一使用这一份换算结果。</summary>
+    public const float TickIntervalSeconds = 1f / TickRate;
+
+    /// <summary>敌人服务端移动速度，单位为世界单位/秒。</summary>
+    public const float MoveSpeed = 3f;
+
+    /// <summary>
+    /// 远程敌人的保持距离。
+    /// 当前对应 YuanChengEnemy.prefab 的 StoppingDistance=5；普通敌人和 Boss 不使用此值。
+    /// </summary>
+    public const float RangedStoppingDistance = 5f;
+
+    public const float NormalContactDamage = 30f;
+    public const float NormalContactCooldown = 1f;
+    public const float RangedAttackDamage = 30f;
+    public const float RangedAttackRange = 10f;
+    public const float RangedAttackCooldown = 1.5f;
+    public const float RangedProjectileSpeed = 8f;
+    public const float RangedProjectileLifetime = 8f;
+    public const float BossContactDamage = 40f;
+    public const float BossContactCooldown = 1f;
+    public const float BossBarrageDamage = 15f;
+    public const float BossBarrageCooldown = 3f;
+    public const int BossBarrageBulletCount = 8;
+    public const float BossProjectileSpeed = 8f;
+    public const float BossProjectileLifetime = 8f;
+
+    /// <summary>
+    /// 敌人服务端分离半径。当前 Enemy.prefab 的胶囊半径约为 0.5，
+    /// 服务端没有 Unity Physics，因此用水平圆形占位近似碰撞范围。
+    /// </summary>
+    public const float EnemyCollisionRadius = 0.5f;
+
+    /// <summary>玩家服务端分离半径，当前与玩家胶囊半径约 0.5 对应。</summary>
+    public const float PlayerCollisionRadius = 0.5f;
+
+    /// <summary>敌人与玩家中心之间允许的最小水平距离。</summary>
+    public const float EnemyPlayerSeparationDistance = EnemyCollisionRadius + PlayerCollisionRadius;
+
+    /// <summary>两个敌人中心之间允许的最小水平距离。</summary>
+    public const float EnemyEnemySeparationDistance = EnemyCollisionRadius * 2f;
+
+    /// <summary>普通敌人的最大生命值。</summary>
+    public const int NormalMaxHp = 100;
+
+    /// <summary>远程敌人的最大生命值。</summary>
+    public const int RangedMaxHp = 50;
+
+    /// <summary>Boss 的最大生命值。</summary>
+    public const int BossMaxHp = 100;
+
+    /// <summary>根据服务端敌人类型返回最大生命值。</summary>
+    public static int GetMaxHp(int enemyType)
+    {
+        return enemyType switch
+        {
+            EnemyTypes.Ranged => RangedMaxHp,
+            EnemyTypes.Boss => BossMaxHp,
+            _ => NormalMaxHp
+        };
+    }
+
+    /// <summary>第一阶段只生成第一波，后续再接入完整波次切换。</summary>
+    public static readonly EnemyWaveRule[] Waves =
+    {
+        new(EnemyTypes.Normal, Count: 5, Interval: 2f, Distance: 20f),
+        new(EnemyTypes.Ranged, Count: 7, Interval: 0.9f, Distance: 20f),
+        new(EnemyTypes.Boss, Count: 1, Interval: 0.8f, Distance: 20f),
+    };
+}
+
+/// <summary>服务端一波敌人的最小生成规则。</summary>
+public readonly record struct EnemyWaveRule(int Type, int Count, float Interval, float Distance);

@@ -392,6 +392,13 @@ public partial struct PlayerUpgradeOptionGenerationSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        // 联机属性卡由服务端生成；本地系统只保留给单机使用，避免客户端自行抽出另一套结果。
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var networkIdentity) &&
+            networkIdentity.IsValid)
+        {
+            return;
+        }
+
         if (!SystemAPI.TryGetSingletonEntity<PlayerTag>(out var playerEntity))
         {
             return;
@@ -465,6 +472,13 @@ public partial struct PlayerUpgradeSelectionSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        // 联机选择通过 C2G_SelectUpgradeCardRequest 由服务端校验和应用。
+        if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var networkIdentity) &&
+            networkIdentity.IsValid)
+        {
+            return;
+        }
+
         if (!SystemAPI.TryGetSingletonEntity<PlayerTag>(out var playerEntity))
         {
             return;

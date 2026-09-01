@@ -11,6 +11,7 @@ public sealed class BossStatusBridge : MonoBehaviour
     private BossStatusViewModel viewModel;
     private World world;
     private EntityQuery bossQuery;
+    private EntityQuery networkBossQuery;
     private bool queryCreated;
 
     private void Awake()
@@ -30,12 +31,62 @@ public sealed class BossStatusBridge : MonoBehaviour
         }
 
         var entityManager = world.EntityManager;
-        var foundAliveBoss = false;
-        var bossEntities = bossQuery.ToEntityArray(Allocator.Temp);
+        var foundAliveBoss = TryShowNetworkBoss(entityManager);
+        if (!foundAliveBoss)
+        {
+            foundAliveBoss = TryShowSinglePlayerBoss(entityManager);
+        }
 
+        if (!foundAliveBoss)
+        {
+            viewModel.HideBoss();
+        }
+    }
+
+    /// <summary>
+    /// 显示由联机快照创建的 Boss。
+    /// 联机 Boss 使用 NetworkEnemyHealth 保存服务端权威血量，不能读取单机血量组件。
+    /// </summary>
+    private bool TryShowNetworkBoss(EntityManager entityManager)
+    {
+        var bossEntities = networkBossQuery.ToEntityArray(Allocator.Temp);
         try
         {
-            // 当前 UI 展示第一只存活 Boss；BossCount 大于 1 时仍可继续扩展为多 Boss 列表。
+            foreach (var bossEntity in bossEntities)
+            {
+                if (!entityManager.Exists(bossEntity))
+                {
+                    continue;
+                }
+
+                var identity = entityManager.GetComponentData<NetworkEnemyIdentity>(bossEntity);
+                var health = entityManager.GetComponentData<NetworkEnemyHealth>(bossEntity);
+                if (identity.EnemyType != NetworkEnemyTypes.Boss || health.CurrentHp <= 0)
+                {
+                    continue;
+                }
+
+                var bossData = entityManager.GetComponentData<BossOneData>(bossEntity);
+                viewModel.ShowBoss(bossData.BossName.ToString(), health.CurrentHp, health.MaxHp);
+                return true;
+            }
+        }
+        finally
+        {
+            bossEntities.Dispose();
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 显示单机 ECS 中的 Boss，保留原有 CharacterCurrentHp 血量来源。
+    /// </summary>
+    private bool TryShowSinglePlayerBoss(EntityManager entityManager)
+    {
+        var bossEntities = bossQuery.ToEntityArray(Allocator.Temp);
+        try
+        {
             foreach (var bossEntity in bossEntities)
             {
                 if (!entityManager.Exists(bossEntity))
@@ -48,8 +99,7 @@ public sealed class BossStatusBridge : MonoBehaviour
                 var maxHp = entityManager.GetComponentData<CharacterMaxHp>(bossEntity);
 
                 viewModel.ShowBoss(bossData.BossName.ToString(), currentHp.Value, maxHp.Value);
-                foundAliveBoss = true;
-                break;
+                return true;
             }
         }
         finally
@@ -57,11 +107,7 @@ public sealed class BossStatusBridge : MonoBehaviour
             bossEntities.Dispose();
         }
 
-        if (!foundAliveBoss)
-        {
-            // CharacterDead 是可启用组件；已死亡 Boss 会被 Exclude 查询排除。
-            viewModel.HideBoss();
-        }
+        return false;
     }
 
     private bool TryInitializeQuery()
@@ -85,6 +131,11 @@ public sealed class BossStatusBridge : MonoBehaviour
                 ComponentType.ReadOnly<CharacterCurrentHp>(),
                 ComponentType.ReadOnly<CharacterMaxHp>(),
                 ComponentType.Exclude<CharacterDead>());
+            networkBossQuery = world.EntityManager.CreateEntityQuery(
+                ComponentType.ReadOnly<BossOneData>(),
+                ComponentType.ReadOnly<NetworkEnemyTag>(),
+                ComponentType.ReadOnly<NetworkEnemyIdentity>(),
+                ComponentType.ReadOnly<NetworkEnemyHealth>());
             queryCreated = true;
         }
 
@@ -100,6 +151,7 @@ public sealed class BossStatusBridge : MonoBehaviour
         if (queryCreated && world != null && world.IsCreated)
         {
             bossQuery.Dispose();
+            networkBossQuery.Dispose();
         }
 
         queryCreated = false;

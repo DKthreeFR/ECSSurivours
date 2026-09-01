@@ -1,0 +1,195 @@
+namespace Fantasy;
+
+/// <summary>保存敌人路径，并让服务端敌人沿 A* 路径移动。</summary>
+public static class EnemyNavigationSimulation
+{
+    private const int ProjectionRadius = 8;
+    private static readonly Dictionary<long, PathState> Paths = new();
+
+    /// <summary>使用 A* 更新房间内所有敌人。</summary>
+    public static void Move(Room room, NavigationGrid grid)
+    {
+        if (room.Enemies.Count == 0 || room.Members.Count == 0)
+        {
+            return;
+        }
+
+        var step = EnemyConstants.MoveSpeed * EnemyConstants.TickIntervalSeconds;
+        foreach (var enemy in room.Enemies.Values)
+        {
+            if (!EnemyTargeting.TryFindNearestLivingPlayer(room, enemy, out var target, out var distance))
+            {
+                continue;
+            }
+
+            // A* 开启时不能再穿过障碍；没有合法路径就原地等待下一次重算。
+            if (!TryGetPath(enemy, target, grid, out var pathState))
+            {
+                continue;
+            }
+
+            if (enemy.TypeId == EnemyTypes.Ranged)
+            {
+                MoveRanged(enemy, target, distance, pathState, grid, step);
+            }
+            else
+            {
+                MoveTowardsNextNode(enemy, pathState, grid, step);
+            }
+        }
+    }
+
+    /// <summary>敌人死亡或移除时清理对应缓存。</summary>
+    public static void Remove(long enemyId) => Paths.Remove(enemyId);
+
+    /// <summary>返回敌人当前路径及起始下标，供快照同步使用，避免复制剩余列表。</summary>
+    public static bool TryGetRemainingPath(long enemyId, out List<NavigationCell> nodes,
+        out int startIndex)
+    {
+        if (Paths.TryGetValue(enemyId, out var state) && state.HasPath &&
+            state.NextNode < state.Nodes.Count)
+        {
+            nodes = state.Nodes;
+            startIndex = state.NextNode;
+            return true;
+        }
+
+        nodes = null!;
+        startIndex = 0;
+        return false;
+    }
+
+    /// <summary>清理整个房间的路径缓存。</summary>
+    public static void Clear(Room room)
+    {
+        foreach (var enemy in room.Enemies.Values)
+        {
+            Paths.Remove(enemy.Id);
+        }
+    }
+
+    private static bool TryGetPath(Enemy enemy, RoomPlayer target, NavigationGrid grid,
+        out PathState state)
+    {
+        if (!Paths.TryGetValue(enemy.Id, out state!))
+        {
+            state = new PathState();
+            Paths.Add(enemy.Id, state);
+        }
+
+        var startPosition = grid.WorldToCell(enemy.PositionX, enemy.PositionZ);
+        var targetPosition = grid.WorldToCell(target.PositionX, target.PositionZ);
+        var start = FindNearestWalkable(grid, new NavigationCell(startPosition.X, startPosition.Z));
+        var targetCell = FindNearestWalkable(grid, new NavigationCell(targetPosition.X, targetPosition.Z));
+        if (!start.HasValue || !targetCell.HasValue)
+        {
+            state.HasPath = false;
+            return false;
+        }
+
+        state.RepathTimer -= EnemyConstants.TickIntervalSeconds;
+        var targetChanged = state.TargetCell != targetCell.Value;
+        var needsRepath = state.HasPath
+            ? targetChanged || state.RepathTimer <= 0f || state.Nodes.Count == 0
+            : state.RepathTimer <= 0f;
+        if (!needsRepath)
+        {
+            return true;
+        }
+
+        state.RepathTimer = EnemyConstants.AStarRepathInterval;
+        state.TargetCell = targetCell.Value;
+        state.NextNode = 1;
+        List<NavigationCell> nodes;
+        state.HasPath = AStarPathfinder.TryFindPath(grid, start.Value, targetCell.Value, out nodes);
+        state.Nodes = nodes;
+        return state.HasPath;
+    }
+
+    private static void MoveTowardsNextNode(Enemy enemy, PathState state,
+        NavigationGrid grid, float step)
+    {
+        while (state.NextNode < state.Nodes.Count)
+        {
+            var node = grid.CellToWorld(state.Nodes[state.NextNode].X, state.Nodes[state.NextNode].Z);
+            var dx = node.X - enemy.PositionX;
+            var dz = node.Z - enemy.PositionZ;
+            var distance = MathF.Sqrt(dx * dx + dz * dz);
+            if (distance > EnemyConstants.AStarWaypointArrivalDistance)
+            {
+                MoveTowards(enemy, dx, dz, distance, MathF.Min(step, distance));
+                return;
+            }
+
+            state.NextNode++;
+        }
+    }
+
+    private static void MoveRanged(Enemy enemy, RoomPlayer target, float distance,
+        PathState state, NavigationGrid grid, float step)
+    {
+        if (distance > EnemyConstants.RangedStoppingDistance + step)
+        {
+            MoveTowardsNextNode(enemy, state, grid, step);
+            return;
+        }
+
+        // 保留旧逻辑：远程敌人过近时后退，维持攻击距离。
+        if (distance < EnemyConstants.RangedStoppingDistance - step)
+        {
+            var dx = enemy.PositionX - target.PositionX;
+            var dz = enemy.PositionZ - target.PositionZ;
+            var length = MathF.Sqrt(dx * dx + dz * dz);
+            if (length > 0.0001f)
+            {
+                MoveTowards(enemy, dx, dz, length, step);
+            }
+        }
+    }
+
+    private static void MoveTowards(Enemy enemy, float dx, float dz,
+        float distance, float amount)
+    {
+        enemy.RotationY = MathF.Atan2(dx, dz);
+        enemy.PositionX += dx / distance * amount;
+        enemy.PositionZ += dz / distance * amount;
+    }
+
+    private static NavigationCell? FindNearestWalkable(NavigationGrid grid, NavigationCell origin)
+    {
+        if (grid.IsWalkable(origin.X, origin.Z))
+        {
+            return origin;
+        }
+
+        for (var radius = 1; radius <= ProjectionRadius; radius++)
+        {
+            for (var x = origin.X - radius; x <= origin.X + radius; x++)
+            {
+                for (var z = origin.Z - radius; z <= origin.Z + radius; z++)
+                {
+                    if (Math.Max(Math.Abs(x - origin.X), Math.Abs(z - origin.Z)) != radius)
+                    {
+                        continue;
+                    }
+
+                    if (grid.IsWalkable(x, z))
+                    {
+                        return new NavigationCell(x, z);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private sealed class PathState
+    {
+        public List<NavigationCell> Nodes { get; set; } = new();
+        public NavigationCell TargetCell { get; set; }
+        public int NextNode { get; set; }
+        public float RepathTimer { get; set; }
+        public bool HasPath { get; set; }
+    }
+}

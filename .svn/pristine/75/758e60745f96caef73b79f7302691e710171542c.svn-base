@@ -1,0 +1,9 @@
+2026-08-28 19:07:37.2015 [WARN]  [PlayerInput] Input ignored: SessionId=897229010678054912, reason=Session is not in a valid room
+2026-08-28 19:15:15.3765 [WARN]  [PlayerInput] Input ignored: SessionId=897235143891353600, reason=Session is not in a valid room
+2026-08-28 19:15:19.7400 [WARN]  [PlayerInput] Input ignored: SessionId=897234834653708288, reason=Session is not in a valid room
+2026-08-28 19:15:34.2257 [WARN]  [Room] Start rejected: SessionId=897234834653708288, ErrorCode=10012
+2026-08-28 19:56:42.2345 [WARN]  [PlayerInput] Input ignored: SessionId=897279948990185472, reason=Session is not in a valid room
+2026-08-28 19:56:49.4289 [WARN]  [PlayerInput] Input ignored: SessionId=897279777191493632, reason=Session is not in a valid room
+2026-08-28 19:58:01.4880 [WARN]  [PlayerInput] Input ignored: SessionId=897281254660243456, reason=Session is not in a valid room
+2026-08-28 19:58:06.0228 [WARN]  [PlayerInput] Input ignored: SessionId=897281271840112640, reason=Session is not in a valid room
+2026-08-28 19:58:19.1871 [WARN]  [Room] Start rejected: SessionId=897281271840112640, ErrorCode=10012

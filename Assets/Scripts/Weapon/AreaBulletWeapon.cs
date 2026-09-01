@@ -10,6 +10,7 @@ using UnityEngine;
 // 玩家身上的领域武器运行时数据。
 public struct AreaBulletWeapon : IComponentData
 {
+    public FixedString64Bytes WeaponId;
     public Entity AreaPrefab;
     public int AttackDamage;
     public float AttackCooldown;
@@ -100,18 +101,31 @@ public partial struct AreaBulletWeaponSystem : ISystem
                 {
                     var enemyEntity = overlapHit.Entity;
                     if (!state.EntityManager.Exists(enemyEntity) ||
-                        !state.EntityManager.HasComponent<EnemyTag>(enemyEntity) ||
-                        !state.EntityManager.HasBuffer<DamageThisFrame>(enemyEntity) ||
                         !damagedEnemies.Add(enemyEntity))
                     {
                         continue;
                     }
 
-                    var damageBuffer = state.EntityManager.GetBuffer<DamageThisFrame>(enemyEntity);
-                    damageBuffer.Add(new DamageThisFrame
+                    if (state.EntityManager.HasComponent<NetworkEnemyTag>(enemyEntity) &&
+                        state.EntityManager.HasComponent<NetworkEnemyIdentity>(enemyEntity) &&
+                        state.EntityManager.HasBuffer<NetworkEnemyHitIntent>(playerEntity))
                     {
-                        Value = weapon.AttackDamage,
-                    });
+                        // 联机时提交 EnemyId 和当前稳定 WeaponId；不能由客户端在网络敌人上写本地生命或伤害。
+                        state.EntityManager.GetBuffer<NetworkEnemyHitIntent>(playerEntity)
+                            .Add(new NetworkEnemyHitIntent
+                            {
+                                EnemyId = state.EntityManager
+                                    .GetComponentData<NetworkEnemyIdentity>(enemyEntity).EnemyId,
+                                WeaponId = weapon.WeaponId,
+                            });
+                    }
+                    else if (state.EntityManager.HasComponent<EnemyTag>(enemyEntity) &&
+                             state.EntityManager.HasBuffer<DamageThisFrame>(enemyEntity))
+                    {
+                        // 单机敌人维持原本本地伤害逻辑。
+                        state.EntityManager.GetBuffer<DamageThisFrame>(enemyEntity).Add(
+                            new DamageThisFrame { Value = weapon.AttackDamage });
+                    }
                 }
             }
 

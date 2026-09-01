@@ -1,0 +1,688 @@
+#if FANTASY_UNITY
+using System;
+using System.Collections.Generic;
+using Fantasy;
+using Fantasy.Async;
+using Fantasy.Network;
+using UnityEngine;
+
+/// <summary>
+/// Fantasy 客户端网络管理器。
+/// 当前仍保留最小 RPC 测试，但管理器本身负责跨场景持有 KCP Session 和房间身份。
+/// </summary>
+public sealed class FantasyNetworkManager : MonoBehaviour
+{
+    /// <summary>
+    /// 当前客户端唯一的 Fantasy 网络管理器。
+    /// 其他模块通过它读取 Session 和房间身份，不需要在场景之间传递网络对象引用。
+    /// </summary>
+    public static FantasyNetworkManager Instance { get; private set; }
+
+    // 关闭 Domain Reload 时，场景对象可能保留，但静态引用会在新一轮 Play Mode 中重新初始化。
+    private static bool resetPending;
+
+    /// <summary>
+    /// 注册唯一网络管理器并让它跨场景存在。
+    /// 重复对象只销毁自身，不能关闭仍由单例使用的 Fantasy Runtime。
+    /// </summary>
+    private void Awake()
+    {
+        if (!Register())
+        {
+            return;
+        }
+
+        DontDestroyOnLoad(gameObject);
+        EnsureInput();
+    }
+
+    /// <summary>
+    /// 确保持久化网络对象拥有独立的本地输入发送器。
+    /// 输入发送器必须和网络管理器一起跨场景存在，否则进入 GameScene 后客户端只会本地移动，
+    /// 服务端永远收不到 C2G_PlayerInputMessage。
+    /// </summary>
+    private void EnsureInput()
+    {
+        if (GetComponent<FantasyNetworkPlayerInputSender>() == null)
+        {
+            gameObject.AddComponent<FantasyNetworkPlayerInputSender>();
+        }
+
+        // 正式武器把命中目标写入 ECS Buffer；发送器负责把这些纯数据转成 Fantasy 消息。
+        // 它和输入发送器一样必须跨场景存在，避免切换到 GameScene 后丢失网络适配器。
+        if (GetComponent<NetworkEnemyHitSender>() == null)
+        {
+            gameObject.AddComponent<NetworkEnemyHitSender>();
+        }
+    }
+
+    /// <summary>
+    /// 将当前对象登记为单例；该方法也会被 AfterSceneLoad 调用，以兼容关闭 Scene Reload 的情况。
+    /// </summary>
+    private bool Register()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+            return true;
+        }
+
+        if (Instance == this)
+        {
+            return true;
+        }
+
+        Destroy(gameObject);
+        return false;
+    }
+
+    [Header("服务器地址")]
+    [SerializeField] private string remoteIP = "127.0.0.1";
+    [SerializeField] private int remotePort = 20000;
+    [SerializeField] private FantasyRuntime.NetworkProtocolType protocol = FantasyRuntime.NetworkProtocolType.KCP;
+
+    [Header("连接设置")]
+    [SerializeField] private bool connectOnStart = true;
+    [SerializeField] private int connectTimeout = 5000;
+    [SerializeField] private bool enableReceiveMessageJsonLog;
+
+    [Header("心跳设置")]
+    [SerializeField] private bool enableHeartbeat = true;
+    [SerializeField] private int heartbeatInterval = 2000;
+    [SerializeField] private int heartbeatTimeOut = 30000;
+    [SerializeField] private int heartbeatTimeOutInterval = 5000;
+    [SerializeField] private int maxPingSamples = 4;
+
+    [Header("RPC 测试")]
+    [SerializeField] private string testTag = "Unity RPC test";
+
+    private Session session;
+    private bool isConnecting;
+    private bool testSent;
+    private readonly List<NetworkRoomMemberSnapshot> members = new();
+    private readonly List<NetworkPlayerPositionSnapshot> positions = new();
+    private readonly List<NetworkEnemySnapshot> enemies = new();
+    private readonly NetworkLocalInputHistory inputHistory = new();
+    private float nextPositionLogTime;
+    private float nextPredictionLogTime;
+    private float nextEnemyLogTime;
+
+    /// <summary>
+    /// 只有收到连接成功回调后才会返回 true。
+    /// 这和“已经创建了 Session 对象”是两个不同阶段。
+    /// </summary>
+    public bool IsConnected { get; private set; }
+
+    /// <summary>
+    /// 连接请求已发起但尚未收到成功回调时为 true。
+    /// ECS Bridge 只读取此值，不保存或操作 Session。
+    /// </summary>
+    public bool IsConnecting => isConnecting;
+
+    public int RemotePort => remotePort;
+
+    public Session Session => session;
+
+    /// <summary>
+    /// 判断消息携带的 Session 是否仍是当前 Play Mode 使用的连接。
+    /// 关闭并重新进入 Play Mode 时，旧连接的回调或排队消息可能比新连接晚到；
+    /// 这些消息不能再修改新连接的房间状态。
+    /// </summary>
+    /// <param name="candidate">消息处理器收到消息时携带的 Session。</param>
+    /// <returns>Session 仍属于当前连接时返回 true。</returns>
+    public bool IsCurrentSession(Session candidate)
+    {
+        return candidate != null && !candidate.IsDisposed &&
+               session != null && !session.IsDisposed &&
+               candidate.Id == session.Id;
+    }
+
+    /// <summary>
+    /// 判断房间广播是否属于当前连接已经确认加入的房间。
+    /// RoomId 和 RoomPlayerId 都必须匹配，避免旧房间状态在重连时污染客户端。
+    /// </summary>
+    /// <param name="roomId">广播中的服务端 RoomId。</param>
+    /// <param name="players">广播中的房间成员快照。</param>
+    /// <returns>广播确认属于当前房间和当前成员时返回 true。</returns>
+    public bool IsCurrentRoom(long roomId, IReadOnlyList<RoomPlayerState> players)
+    {
+        if (RoomId == 0 || RoomPlayerId == 0 || RoomId != roomId || players == null)
+        {
+            return false;
+        }
+
+        foreach (var player in players)
+        {
+            if (player != null && player.RoomPlayerId == RoomPlayerId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 服务端确认的当前房间 ID，在场景切换时由持久化网络管理器保留。
+    /// </summary>
+    public long RoomId { get; private set; }
+
+    /// <summary>
+    /// 服务端为当前连接分配的临时房间成员 ID，在场景切换时由持久化网络管理器保留。
+    /// </summary>
+    public long RoomPlayerId { get; private set; }
+
+    /// <summary>
+    /// 最近一次收到的服务端房间阶段。
+    /// </summary>
+    public int RoomState { get; private set; }
+
+    /// <summary>
+    /// 当前房间成员的客户端纯数据快照，供场景切换后生成本地/远端 ECS 玩家使用。
+    /// 集合中的数据来自服务端广播，不保存对象池消息本身。
+    /// </summary>
+    public IReadOnlyList<NetworkRoomMemberSnapshot> RoomMembers => members;
+
+    /// <summary>
+    /// 最近一次收到的服务端玩家位置快照，供 Movement 模块和 ECS Bridge 读取。
+    /// 集合中的数据是客户端复制的纯值，不是 Fantasy 对象池消息。
+    /// </summary>
+    public IReadOnlyList<NetworkPlayerPositionSnapshot> PlayerPositions => positions;
+
+    /// <summary>
+    /// 最近一次服务端敌人快照，供 FantasyNetworkEcsBridge 复制到 ECS。
+    /// </summary>
+    public IReadOnlyList<NetworkEnemySnapshot> Enemies => enemies;
+
+    /// <summary>最近一次敌人快照对应的服务端 Enemy Tick。</summary>
+    public long EnemyServerTick { get; private set; }
+
+    /// <summary>
+    /// 最近一份位置快照对应的服务端模拟 Tick。
+    /// </summary>
+    public long ServerTick { get; private set; }
+
+    /// <summary>服务端最近确认到的本地输入序号；尚未确认时为 -1。</summary>
+    public long ConfirmedInputTick => inputHistory.LastConfirmedInputTick;
+
+    /// <summary>
+    /// 将尚未被服务端确认的输入复制给 ECS Bridge，供本地回滚系统重放。
+    /// 网络管理器仍然是输入历史的所有者，ECS 只读取这一帧的纯值副本。
+    /// </summary>
+    /// <param name="target">接收输入副本的列表。</param>
+    public void CopyPendingInputs(List<NetworkLocalInputSample> target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        inputHistory.CopyPendingInputs(target);
+    }
+
+    /// <summary>
+    /// 保存服务端在创建或加入房间时确认的身份快照。
+    /// </summary>
+    /// <param name="roomId">服务端确认的房间 ID。</param>
+    /// <param name="roomPlayerId">服务端分配给当前连接的临时房间成员 ID。</param>
+    public void SetIdentity(long roomId, long roomPlayerId)
+    {
+        if (RoomId != roomId || RoomPlayerId != roomPlayerId)
+        {
+            ResetRoom();
+        }
+
+        RoomId = roomId;
+        RoomPlayerId = roomPlayerId;
+    }
+
+    /// <summary>
+    /// 记录刚刚发送给服务端的本地输入。
+    /// 发送器和预测系统共享这个入口，保证未来重放的数据与实际发出的协议字段一致。
+    /// </summary>
+    /// <param name="inputTick">客户端输入序号。</param>
+    /// <param name="moveX">移动 X 分量。</param>
+    /// <param name="moveZ">移动 Z 分量。</param>
+    public void RecordInput(long inputTick, float moveX, float moveZ)
+    {
+        inputHistory.TryRecord(inputTick, moveX, moveZ);
+    }
+
+    /// <summary>
+    /// 复制服务端广播的成员列表，避免跨场景保存 Fantasy 对象池消息或网络对象引用。
+    /// </summary>
+    /// <param name="players">当前房间成员的服务端公开状态。</param>
+    public void SetMembers(IReadOnlyList<RoomPlayerState> players)
+    {
+        members.Clear();
+
+        if (players == null)
+        {
+            return;
+        }
+
+        foreach (var player in players)
+        {
+            if (player == null)
+            {
+                continue;
+            }
+
+            members.Add(new NetworkRoomMemberSnapshot(
+                player.RoomPlayerId,
+                player.IsReady,
+                player.IsOwner,
+                player.CharacterId,
+                player.WeaponId,
+                player.IsLoadoutReady));
+        }
+    }
+
+    /// <summary>
+    /// 保存最近一次收到的服务端房间阶段，供场景和 ECS 桥接读取。
+    /// </summary>
+    /// <param name="roomState">协议中的房间阶段值。</param>
+    public void SetState(int roomState)
+    {
+        RoomState = roomState;
+    }
+
+    /// <summary>
+    /// 清空只属于当前房间的网络快照和预测缓存。
+    /// 创建/加入新房间、断线或连接失败时都必须执行，避免上一局的位置和输入进入下一局。
+    /// </summary>
+    private void ResetRoom()
+    {
+        RoomId = 0;
+        RoomPlayerId = 0;
+        RoomState = 0;
+        ServerTick = 0;
+        EnemyServerTick = 0;
+        members.Clear();
+        positions.Clear();
+        enemies.Clear();
+        inputHistory.Reset();
+        nextPositionLogTime = 0f;
+        nextPredictionLogTime = 0f;
+        nextEnemyLogTime = 0f;
+    }
+
+    /// <summary>
+    /// 复制服务端位置快照，加入到NetWoorkManager中的currentPlayerPositions，相当于更新所有玩家位置，并丢弃可能晚到的旧服务端 Tick。
+    /// </summary>
+    /// <param name="players">消息中的服务端玩家位置。</param>
+    /// <param name="serverTick">生成消息时的服务端模拟 Tick。</param>
+    public void SetPositions(IReadOnlyList<PlayerPositionState> players, long serverTick)
+    {
+        if (serverTick < ServerTick)
+        {
+            return;
+        }
+
+        positions.Clear();
+        ServerTick = serverTick;
+
+        if (players != null)
+        {
+            foreach (var player in players)
+            {
+                if (player == null || player.RoomPlayerId == 0)
+                {
+                    continue;
+                }
+
+                positions.Add(new NetworkPlayerPositionSnapshot(
+                    player.RoomPlayerId,
+                    player.PositionX,
+                    player.PositionY,
+                    player.PositionZ,
+                    player.LastProcessedInputTick));
+            }
+        }
+
+        ObserveLocalInputConfirmation(serverTick);
+
+        // 服务端默认 30 Hz；日志只每秒输出一次，避免控制台被每个 Tick 刷满。
+        if (Time.unscaledTime < nextPositionLogTime)
+        {
+            return;
+        }
+
+        nextPositionLogTime = Time.unscaledTime + 1f;
+        var summary = string.Empty;
+        foreach (var player in positions)
+        {
+            summary +=
+                $"[RoomPlayerId={player.RoomPlayerId}, " +
+                $"Position=({player.PositionX:F2},{player.PositionY:F2},{player.PositionZ:F2}), " +
+                $"ProcessedInputTick={player.LastProcessedInputTick}] ";
+        }
+
+        Debug.Log(
+            $"[FantasyNetMovement] 收到服务端位置快照: ServerTick={ServerTick}, " +
+            $"Players={positions.Count}, {summary}");
+    }
+
+    /// <summary>
+    /// 复制服务端敌人快照。
+    /// 快照是“当前仍存在的全部敌人”，因此清空再写入可以自然表示敌人被服务端移除。
+    /// </summary>
+    public void SetEnemies(IReadOnlyList<EnemyState> states, long serverTick)
+    {
+      // 忽略旧服务端 Tick 的敌人快照，避免重复处理。
+        if (serverTick < EnemyServerTick)
+        {
+            return;
+        }
+
+        enemies.Clear();
+        EnemyServerTick = serverTick;
+
+        if (states != null)
+        {
+            foreach (var state in states)
+            {
+                if (state == null || state.EnemyId == 0)
+                {
+                    continue;
+                }
+
+                enemies.Add(new NetworkEnemySnapshot(
+                    state.EnemyId,
+                    state.EnemyType,
+                    state.PositionX,
+                    state.PositionY,
+                    state.PositionZ,
+                    state.RotationY,
+                    state.MaxHp,
+                    state.CurrentHp));
+            }
+        }
+
+        if (Time.unscaledTime < nextEnemyLogTime)
+        {
+            return;
+        }
+
+        nextEnemyLogTime = Time.unscaledTime + 1f;
+        var summary = string.Empty;
+        foreach (var enemy in enemies)
+        {
+            summary += $"[EnemyId={enemy.EnemyId}, Hp={enemy.CurrentHp}/{enemy.MaxHp}] ";
+        }
+
+        Debug.Log(
+            $"[FantasyNetEnemy] 收到服务端敌人快照: ServerTick={EnemyServerTick}, " +
+            $"Enemies={enemies.Count}, {summary}");
+    }
+
+    /// <summary>
+    /// 从完整位置快照中找到本地成员，并消费服务端返回的输入确认号。
+    /// 当前只删除已确认记录和打印诊断，不修改本地 ECS Transform；这样可以先验证确认链路，
+    /// 再在下一步加入有明确边界的状态校正与输入重放。
+    /// </summary>
+    /// <param name="serverTick">产生这份位置快照的服务端 Tick。</param>
+    private void ObserveLocalInputConfirmation(long serverTick)
+    {
+        if (RoomPlayerId == 0)
+        {
+            return;
+        }
+
+        NetworkPlayerPositionSnapshot localSnapshot = null;
+        foreach (var player in positions)
+        {
+            if (player.RoomPlayerId == RoomPlayerId)
+            {
+                localSnapshot = player;
+                break;
+            }
+        }
+
+        if (localSnapshot == null)
+        {
+            return;
+        }
+
+        var removedCount = inputHistory.ConfirmThrough(
+            localSnapshot.LastProcessedInputTick);
+
+        if (Time.unscaledTime < nextPredictionLogTime)
+        {
+            return;
+        }
+
+        nextPredictionLogTime = Time.unscaledTime + 1f;
+        Debug.Log(
+            $"[FantasyNetPrediction] 输入确认观察: ServerTick={serverTick}, " +
+            $"ConfirmedInputTick={inputHistory.LastConfirmedInputTick}, " +
+            $"Removed={removedCount}, PendingInputs={inputHistory.PendingCount}, " +
+            $"ServerPosition=({localSnapshot.PositionX:F2},{localSnapshot.PositionZ:F2})");
+    }
+
+    /// <summary>
+    /// 在每次进入 Play Mode 的最早阶段清理 Fantasy 的静态 Runtime。
+    /// 开启 Domain Reload 时静态字段本来会重置；关闭它时不会，因此这里显式释放上一轮的 Scene、Session 和回调，并确保失焦时仍保持网络循环。
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRuntime()
+    {
+        Application.runInBackground = true;
+        Instance = null;
+        resetPending = true;
+        Runtime.OnDestroy();
+    }
+
+    /// <summary>
+    /// 场景准备完成后重新初始化所有连接测试对象。
+    /// 即使项目关闭了 Scene Reload，Unity 仍会执行这个运行时初始化入口，从而补上不会再次触发的 MonoBehaviour.Start 生命周期。
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void StartManagers()
+    {
+        foreach (var manager in UnityEngine.Object.FindObjectsByType<FantasyNetworkManager>(
+                     FindObjectsInactive.Exclude,
+                     FindObjectsSortMode.None))
+        {
+            if (!manager.Register())
+            {
+                continue;
+            }
+
+            // 关闭 Scene Reload 时，旧的持久化对象不会再次执行 Awake。
+            // 每次进入 Play Mode 都重新确认网络适配器存在，避免输入或武器命中意图没有发送出口。
+            manager.EnsureInput();
+
+            if (resetPending || (!manager.IsConnected && !manager.IsConnecting))
+            {
+                manager.ResetAndStart();
+            }
+        }
+
+        resetPending = false;
+    }
+
+    /// <summary>
+    /// 兼容普通 Play Mode 生命周期的启动入口。
+    /// 当 Scene Reload 开启时 Start 会正常执行；关闭时静态启动入口已先完成同一工作，isConnecting 会阻止重复连接。
+    /// </summary>
+    private void Start()
+    {
+        // AfterSceneLoad 会在新一轮 Play Mode 中完成旧实例重置；在此之前不要启动旧连接。
+        if (resetPending)
+        {
+            return;
+        }
+
+        if (connectOnStart)
+        {
+            ConnectAsync().Coroutine();
+        }
+    }
+
+    /// <summary>
+    /// 由 Inspector 按钮或其他测试代码手动启动一次全新连接。
+    /// 断线后的旧静态 Scene 不能复用，因此在尚未连接时先清理它，再创建新的 Fantasy Session。
+    /// </summary>
+    public void Connect()
+    {
+        if (isConnecting || IsConnected)
+        {
+            return;
+        }
+
+        Runtime.OnDestroy();
+        ResetConnection();
+        ConnectAsync().Coroutine();
+    }
+
+    /// <summary>
+    /// 为当前 Play Mode 重置残留的实例字段，并按 Inspector 配置决定是否自动连接。
+    /// 这个方法由静态启动入口调用，解决关闭 Domain Reload 与 Scene Reload 后脚本对象和字段跨 Play Mode 保留的问题。
+    /// </summary>
+    private void ResetAndStart()
+    {
+        ResetConnection();
+
+        if (connectOnStart && isActiveAndEnabled)
+        {
+            ConnectAsync().Coroutine();
+        }
+    }
+
+    /// <summary>
+    /// 清空只属于当前 MonoBehaviour 实例的连接快照。
+    /// 这是关闭 Scene Reload 时重新进入 Play Mode 所需的最小状态重置；Fantasy 的静态资源已由启动入口释放。
+    /// </summary>
+    private void ResetConnection()
+    {
+        session = null;
+        isConnecting = false;
+        IsConnected = false;
+        testSent = false;
+        ResetRoom();
+    }
+
+    /// <summary>
+    /// 启动一次异步连接。
+    /// Fantasy 负责底层 KCP 握手、心跳和 Session 创建；本脚本只维护 Unity 侧可读的状态。
+    /// </summary>
+    private async FTask ConnectAsync()
+    {
+        if (isConnecting || IsConnected)
+        {
+            return;
+        }
+
+        isConnecting = true;
+        IsConnected = false;
+
+        try
+        {
+            session = await Runtime.Connect(
+                remoteIP,
+                remotePort,
+                protocol,
+                false,
+                connectTimeout,
+                enableHeartbeat,
+                heartbeatInterval,
+                heartbeatTimeOut,
+                heartbeatTimeOutInterval,
+                maxPingSamples,
+                OnConnectComplete,
+                OnConnectFail,
+                OnConnectDisconnect,
+                enableReceiveMessageJsonLog);
+
+            Debug.Log($"[FantasyNetTest] 连接请求已创建: {remoteIP}:{remotePort}, 协议={protocol}");
+        }
+        catch (Exception exception)
+        {
+            isConnecting = false;
+            Debug.LogError($"[FantasyNetTest] 创建连接失败: {exception}");
+        }
+    }
+
+    /// <summary>
+    /// Fantasy 在 KCP 握手完成后调用此回调。
+    /// 心跳组件已经在框架内部先创建完成，因此此时才把状态标为 Connected 并发送测试 RPC。
+    /// </summary>
+    private void OnConnectComplete()
+    {
+        isConnecting = false;
+        IsConnected = true;
+        Debug.Log($"[FantasyNetTest] 连接成功: {remoteIP}:{remotePort}, 协议={protocol}");
+        SendTest().Coroutine();
+    }
+
+    /// <summary>
+    /// 连接完成后只发送一次 RPC，用来验证客户端请求、服务端 Handler 和服务端响应三段链路。
+    /// </summary>
+    private async FTask SendTest()
+    {
+        if (testSent || session == null || session.IsDisposed)
+        {
+            return;
+        }
+
+        testSent = true;
+        var currentSession = session;
+
+        try
+        {
+            using var response = await currentSession.C2G_TestRequest(testTag);
+            Debug.Log($"[FantasyNetTest] 收到测试响应: Tag={response.Tag}, ErrorCode={response.ErrorCode}");
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError($"[FantasyNetTest] 测试请求失败: {exception}");
+        }
+    }
+
+    /// <summary>
+    /// Fantasy 在握手失败或连接超时时调用此回调。
+    /// 失败不等同于断开：它表示这次连接从未进入 Connected 状态，因此只重置连接中的标记。
+    /// </summary>
+    private void OnConnectFail()
+    {
+        isConnecting = false;
+        IsConnected = false;
+        ResetRoom();
+        Debug.LogError($"[FantasyNetTest] 连接失败: {remoteIP}:{remotePort}");
+    }
+
+    /// <summary>
+    /// Fantasy 在服务器主动断开或客户端心跳超时时调用此回调。
+    /// 本阶段不自动重连，先把断开事实清晰暴露给 ECS 和 Console，避免隐藏网络故障。
+    /// </summary>
+    private void OnConnectDisconnect()
+    {
+        isConnecting = false;
+        IsConnected = false;
+        testSent = false;
+        ResetRoom();
+        Debug.Log("[FantasyNetTest] 连接已断开");
+    }
+
+    /// <summary>
+    /// 场景对象销毁时停止诊断日志并释放 Fantasy 的静态资源。
+    /// 开启 Scene Reload 时 Unity 会调用这里；关闭时则由 SubsystemRegistration 完成同等的静态清理。
+    /// </summary>
+    private void OnDestroy()
+    {
+        // 重复对象被销毁时不能影响真正的单例和它持有的网络连接。
+        if (Instance != this)
+        {
+            return;
+        }
+
+        Instance = null;
+        isConnecting = false;
+        IsConnected = false;
+        session = null;
+        ResetRoom();
+        Runtime.OnDestroy();
+    }
+}
+#endif

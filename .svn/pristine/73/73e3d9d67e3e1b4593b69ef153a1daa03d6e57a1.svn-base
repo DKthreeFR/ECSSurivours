@@ -1,0 +1,24 @@
+2026-08-21 23:05:33.8357 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-21 23:05:33.8871 [INFO]  Current inner network protocol:TCP
+2026-08-21 23:05:33.8871 [INFO]  Max Message Size(byte):1048560
+2026-08-21 23:05:33.8871 [INFO]  Current session idle timeout:60000
+2026-08-21 23:05:33.8871 [INFO]  Session-check interval:5000 
+2026-08-21 23:05:33.9041 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-21 23:05:34.8377 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-21 23:05:35.0274 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-21 23:05:35.0274 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-21 23:05:53.0871 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-21 23:06:02.5032 [INFO]  [Room] Created: RoomId=887085328717053952, OwnerPlayerId=887085328717053953, Name=Room1, MaxPlayers=2

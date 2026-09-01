@@ -1,0 +1,29 @@
+2026-08-22 14:35:40.8217 [INFO]  
+
+==========================================================================
+ 
+  ███████╗ █████╗ ███╗   ██╗████████╗ █████╗  ██████╗ ██╗   ██╗
+  ██╔════╝██╔══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔════╝ ╚██╗ ██╔╝
+  █████╗  ███████║██╔██╗ ██║   ██║   ███████║╚█████╗   ╚████╔╝ 
+  ██╔══╝  ██╔══██║██║╚██╗██║   ██║   ██╔══██║╚════██║   ╚██╔╝  
+  ██║     ██║  ██║██║ ╚████║   ██║   ██║  ██║██████╔╝    ██║   
+  ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝╚═════╝     ╚═╝   
+                                                            
+ Version : Fantasy 2026.1.1001 Official version
+==========================================================================
+
+2026-08-22 14:35:40.9433 [INFO]  Current inner network protocol:TCP
+2026-08-22 14:35:40.9433 [INFO]  Max Message Size(byte):1048560
+2026-08-22 14:35:40.9433 [INFO]  Current session idle timeout:60000
+2026-08-22 14:35:40.9433 [INFO]  Session-check interval:5000 
+2026-08-22 14:35:40.9713 [INFO]  Runtime configuration loaded from local Fantasy.config.
+2026-08-22 14:35:42.0375 [INFO]  SceneConfigId = 1001 networkTarget = Inner TCPServer Listen 127.0.0.1:11002
+2026-08-22 14:35:42.3668 [INFO]  SceneConfigId = 1001 networkTarget = Outer KCPServer Listen 127.0.0.1:20000
+2026-08-22 14:35:42.3739 [INFO]  Process:1 Startup Complete SceneCount:1
+2026-08-22 14:36:04.9244 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-22 14:37:19.0351 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-22 14:37:38.8865 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-22 14:37:42.2307 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
+2026-08-22 14:38:51.8272 [INFO]  [Room] Created: RoomId=888046868815413248, OwnerPlayerId=888046868815413249, Name=Room1, MaxPlayers=2
+2026-08-22 14:39:05.8685 [INFO]  [Room] Joined: RoomId=888046868815413248, PlayerId=888047109333581824, CurrentPlayers=2/2
+2026-08-22 14:39:15.6112 [INFO]  [Room] Ready updated: RoomId=888046868815413248, PlayerId=888046868815413249, IsReady=True, ReadyPlayers=1

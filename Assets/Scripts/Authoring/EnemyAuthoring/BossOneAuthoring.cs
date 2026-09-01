@@ -63,6 +63,8 @@ public class BossOneAuthoring : MonoBehaviour
             }
 
             AddComponent<EnemyTag>(entity);
+            // Boss 的移动进入单机 A* 查询；EnemyAttackSystem 和弹幕系统仍独立运行。
+            AddComponent<SinglePlayerAStarMeleeTag>(entity);
             AddComponent(entity, new EnemyAttackData
             {
                 attackDamageValue = math.max(0f, authoring.ContactDamage),

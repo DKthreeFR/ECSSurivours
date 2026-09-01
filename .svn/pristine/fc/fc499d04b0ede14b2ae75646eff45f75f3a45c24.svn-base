@@ -1,0 +1,55 @@
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.UI;
+
+// MainScene 的开始按钮。
+// 按钮只表达“进入游戏”的 UI 意图，具体场景包和加载方式由 MyScenenManager 负责。
+public sealed class MainPanel : MonoBehaviour
+{
+    [SerializeField] private Button startButton;
+    [SerializeField] private Button DuoRenButton;
+
+    private bool isLoading;
+
+    private void Awake()
+    {
+        startButton ??= transform.Find("BtnStart").GetComponent<Button>();
+        startButton?.onClick.AddListener(OnStartClicked);
+    }
+
+    private void OnDestroy()
+    {
+        startButton?.onClick.RemoveListener(OnStartClicked);
+    }
+
+    private void OnStartClicked()
+    {
+        if (!isLoading)
+        {
+            StartGameAsync().Forget();
+        }
+    }
+
+    /// <summary>
+    /// 执行主界面开始按钮的 UI 流程。
+    /// 场景地址、资源初始化等待和实际加载都由 MyScenenManager 处理，本脚本只负责按钮状态。
+    /// </summary>
+    private async UniTaskVoid StartGameAsync()
+    {
+        isLoading = true;
+        if (startButton != null) startButton.interactable = false;
+
+        try
+        {
+            await MyScenenManager.GetOrCreate().LoadGameSceneAsync();
+        }
+        finally
+        {
+            isLoading = false;
+            if (startButton != null && gameObject.scene.IsValid())
+            {
+                startButton.interactable = true;
+            }
+        }
+    }
+}

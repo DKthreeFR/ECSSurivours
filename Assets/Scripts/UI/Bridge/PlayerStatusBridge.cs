@@ -27,10 +27,10 @@ public sealed class PlayerStatusBridge : MonoBehaviour
             return;
         }
 
-        // 玩家实体由 SubScene 烘焙和运行时加载决定，尚未出现时等待下一帧。
-        // TryGetSingletonEntity 同时覆盖“没有玩家”和“玩家实体数量异常”两种情况，
-        // 避免 GetSingletonEntity 在 HUD 更新过程中直接抛出异常。
-        if (!playerQuery.TryGetSingletonEntity<PlayerTag>(out var playerEntity))
+        // 只查找运行时真正生成的本地玩家。
+        // PlayerTag 是预制体上的玩法标记，加载/切场景期间可能短暂出现在多个实体上；
+        // LocalPlayerTag 才是 PlayerSpawnSystem 给当前客户端实例加上的唯一身份标记。
+        if (!playerQuery.TryGetSingletonEntity<LocalPlayerTag>(out var playerEntity))
         {
             return;
         }
@@ -78,7 +78,7 @@ public sealed class PlayerStatusBridge : MonoBehaviour
         if (!queryCreated)
         {
             playerQuery = world.EntityManager.CreateEntityQuery(
-                ComponentType.ReadOnly<PlayerTag>());
+                ComponentType.ReadOnly<LocalPlayerTag>());
             queryCreated = true;
         }
 
