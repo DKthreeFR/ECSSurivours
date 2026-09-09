@@ -2,6 +2,7 @@
   "packages": [
     "UIPrefab",
     "Scene",
-    "Character"
+    "Character",
+    "Code"
   ]
 }

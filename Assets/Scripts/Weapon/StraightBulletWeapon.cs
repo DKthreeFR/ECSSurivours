@@ -33,9 +33,16 @@ public partial struct StraightBulletWeaponSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        // 重开/离开场景时不能再让旧玩家引用即将被卸载的 SubScene 子弹预制体。
+        if (PlayerSpawnSystem.RuntimeCleanupRequested)
+        {
+            return;
+        }
+
         var elapsedTime = SystemAPI.Time.ElapsedTime;
-        var ecbSystem = SystemAPI.GetSingleton<BeginInitializationEntityCommandBufferSystem.Singleton>();
-        var ecb = ecbSystem.CreateCommandBuffer(state.WorldUnmanaged);
+        // 子弹生成不需要延迟到下一帧初始化阶段。当前帧 Playback 可以避免场景切换
+        // 以后，旧 ECB 仍携带已经由 SubScene 卸载的 BulletPrefab Entity。
+        var ecb = new EntityCommandBuffer(state.WorldUpdateAllocator);
         var physicsWorldSingleton = SystemAPI.GetSingleton<PhysicsWorldSingleton>();
 
         foreach (var (cooldown, weapon, transform, playerEntity) in
@@ -44,6 +51,14 @@ public partial struct StraightBulletWeaponSystem : ISystem
                 .WithNone<CharacterDead>()
                 .WithEntityAccess())
         {
+            if (weapon.BulletPrefab == Entity.Null ||
+                !state.EntityManager.Exists(weapon.BulletPrefab) ||
+                !state.EntityManager.HasComponent<LocalTransform>(weapon.BulletPrefab))
+            {
+                // SubScene 仍在加载，或正在卸载时，等待下一帧重新读取有效预制体。
+                continue;
+            }
+
             if (cooldown.ValueRO.Value > elapsedTime)
             {
                 continue;
@@ -113,6 +128,8 @@ public partial struct StraightBulletWeaponSystem : ISystem
 
             cooldown.ValueRW.Value = (float)(elapsedTime + weapon.CoolDownTime);
         }
+
+        ecb.Playback(state.EntityManager);
     }
 }
 #endregion

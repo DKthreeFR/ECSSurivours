@@ -16,34 +16,34 @@ MonoBehaviour:
   - EnemyOptions:
     - EnemyPrefab: {fileID: 4641060526554777857, guid: a9c27e9176475934d8b564b419630e2f, type: 3}
       Weight: 10
-    - EnemyPrefab: {fileID: 4641060526554777857, guid: 4f06e1d8570128c4a99a466e53d3cf79, type: 3}
-      Weight: 10
-    EnemyCount: 5
+    EnemyCount: 3000
     BossPrefab: {fileID: 0}
     BossCount: 0
-    SpawnInterval: 2
+    SpawnInterval: 0.05
     WaveClearDelay: 3
-    WaveDuration: 40
+    WaveDuration: 60
     SpawnDistance: 20
-    MaxAliveEnemies: 1500
+    MaxAliveEnemies: 0
   - EnemyOptions:
     - EnemyPrefab: {fileID: 4641060526554777857, guid: a9c27e9176475934d8b564b419630e2f, type: 3}
-      Weight: 1
-    EnemyCount: 7
+      Weight: 10
+    - EnemyPrefab: {fileID: 4641060526554777857, guid: 4f06e1d8570128c4a99a466e53d3cf79, type: 3}
+      Weight: 10
+    EnemyCount: 2500
     BossPrefab: {fileID: 0}
     BossCount: 0
-    SpawnInterval: 0.9
+    SpawnInterval: 0.05
     WaveClearDelay: 3
-    WaveDuration: 10
+    WaveDuration: 60
     SpawnDistance: 20
-    MaxAliveEnemies: 50
+    MaxAliveEnemies: 0
   - EnemyOptions: []
     EnemyCount: 0
     BossPrefab: {fileID: 4641060526554777857, guid: ba62b3dad4be51e468d74da5d450e182, type: 3}
     BossCount: 1
     SpawnInterval: 0.8
     WaveClearDelay: 3
-    WaveDuration: 40
+    WaveDuration: 200
     SpawnDistance: 20
     MaxAliveEnemies: 50
   RepeatLastWave: 0

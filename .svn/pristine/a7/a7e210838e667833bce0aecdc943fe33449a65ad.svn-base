@@ -1,3 +1,0 @@
-2026-08-31 15:25:18.0479 [WARN]  [Combat] Hit rejected: RoomId=901453677949353984, RoomPlayerId=901453677949353985, EnemyId=901453729488961536, WeaponId=StraightBulletWeapon, Range=7.0, reason=Out of range
-2026-08-31 15:25:22.0507 [WARN]  [Combat] Hit rejected: RoomId=901453677949353984, RoomPlayerId=901453677949353985, EnemyId=901453729488961536, WeaponId=StraightBulletWeapon, Range=7.0, reason=Out of range
-2026-08-31 15:30:25.4476 [WARN]  [Combat] Hit rejected: RoomId=901458934989324288, RoomPlayerId=901458934989324289, EnemyId=901459003708801024, WeaponId=StraightBulletWeapon, Range=7.0, reason=Out of range

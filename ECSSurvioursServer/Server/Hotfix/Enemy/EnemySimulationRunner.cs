@@ -105,8 +105,9 @@ public static class EnemySimulationRunner
             player.Gold = RoomPlayer.InitialMatchGold;
             player.Experience = 0f;
             player.Level = 1;
-            player.NextLevelExperience = 5f;
-            player.ExperiencePerLevel = 5f;
+            //重置初始化房间内玩家升级所需要的基础经验值
+            player.NextLevelExperience = 130f;
+            player.ExperiencePerLevel = 130f;
             // ResetRoom 是每局的统一入口，运行属性也必须在这里恢复，
             // 否则上一局商店购买的加成会被带入新一局。
             player.MoveSpeed = MovementConstants.PlayerMoveSpeed;

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 // UI 面板的稳定标识，避免用 GameObject 名称或具体预制体引用作为业务键。
 //
 // 懒加载器用它作为字典 key。这样即使以后替换面板预制体，
@@ -35,4 +36,5 @@ public enum UiPanelId
     Restart,
     Friends,
     Chat,
+    Init,
 }

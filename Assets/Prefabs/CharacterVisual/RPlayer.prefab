@@ -201,8 +201,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: DKThree
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 63ad30776f320524c8a06df3314cc4af, type: 2}
-  m_sharedMaterial: {fileID: 3104864608883009354, guid: 63ad30776f320524c8a06df3314cc4af, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 469e951c18379f04b80036d7ff8faa76, type: 2}
+  m_sharedMaterial: {fileID: 3104864608883009354, guid: 469e951c18379f04b80036d7ff8faa76, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

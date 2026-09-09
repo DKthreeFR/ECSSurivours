@@ -6,6 +6,6 @@ namespace Fantasy;
 /// </summary>
 public static class PlayerHealthConstants
 {
-    public const int MaxHp = 100;
+    public const int MaxHp = 200;
     public const float RespawnDelaySeconds = 3f;
 }

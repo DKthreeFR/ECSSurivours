@@ -201,7 +201,8 @@ public sealed class PlayerSpawnAuthoring : MonoBehaviour
             options.Add(new PlayerPrefabOption
             {
                 CharacterId = characterId,
-                PrefabReference = new EntityPrefabReference(playerCorePrefab),
+                // 某些 Entities 编译上下文不会暴露 GameObject 构造函数，显式使用资源 GUID 更稳定。
+                PrefabReference = new EntityPrefabReference(GetPrefabGuid(playerCorePrefab)),
             });
             loadStates.Add(new PlayerPrefabLoadState
             {
@@ -209,6 +210,27 @@ public sealed class PlayerSpawnAuthoring : MonoBehaviour
                 PrefabRoot = Entity.Null,
                 IsRequested = false,
             });
+        }
+
+        /// <summary>
+        /// 从 ECS 预制体资源路径取得 GUID，供 EntityPrefabReference 使用。
+        /// Baker 只在 Unity 编辑器中执行，因此 AssetDatabase 不会进入运行时包。
+        /// </summary>
+        private static Unity.Entities.Hash128 GetPrefabGuid(GameObject prefab)
+        {
+#if UNITY_EDITOR
+            var assetPath = UnityEditor.AssetDatabase.GetAssetPath(prefab);
+            if (string.IsNullOrWhiteSpace(assetPath))
+            {
+                return default;
+            }
+
+            // AssetDatabase 返回 UnityEditor.GUID，转换成 Entities 所需的 Hash128。
+            return new Unity.Entities.Hash128(
+                UnityEditor.AssetDatabase.AssetPathToGUID(assetPath));
+#else
+            return default;
+#endif
         }
 
         /// <summary>把武器卡的 SO 参数转成可放进 ECS Buffer 的结构体。</summary>

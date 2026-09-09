@@ -78,7 +78,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 5
   rotationSharpness: 8
-  maxHp: 100
+  maxHp: 200
   dissolveDuration: 0.8
 --- !u!114 &131521266791040877
 MonoBehaviour:
@@ -160,5 +160,5 @@ MonoBehaviour:
   AttractionRadius: 5
   PickupRadius: 0.6
   AttractionSpeed: 8
-  FirstLevelExperience: 5
-  ExperiencePerLevel: 5
+  FirstLevelExperience: 130
+  ExperiencePerLevel: 130

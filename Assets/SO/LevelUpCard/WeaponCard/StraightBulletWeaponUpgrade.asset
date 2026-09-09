@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6eaa3e64b34e23849ab45f169ae20b46, type: 3}
   m_Name: StraightBulletWeaponUpgrade
   m_EditorClassIdentifier: 
-  CooldownReduction: 0.2
+  CooldownReduction: 0.02
   DetectionSizeBonus: 5
   BulletMoveSpeedBonus: 10
   BulletAttackDamageBonus: 50

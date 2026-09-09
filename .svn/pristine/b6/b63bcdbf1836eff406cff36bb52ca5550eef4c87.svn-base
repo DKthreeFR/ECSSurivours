@@ -1,5 +1,0 @@
-2026-08-28 18:25:39.6069 [WARN]  [Combat] Hit rejected: RoomId=897185219191504896, RoomPlayerId=897185219191504897, EnemyId=897186627940777984, WeaponId=StraightBulletWeapon, Range=7.0, reason=Out of range
-2026-08-28 18:27:26.2474 [WARN]  [Room] Start rejected: SessionId=897188311567958016, ErrorCode=10012
-2026-08-28 18:46:04.3260 [WARN]  [Room] Start rejected: SessionId=897207071985106944, ErrorCode=10012
-2026-08-28 18:49:07.3031 [WARN]  [PlayerInput] Input ignored: SessionId=897210061282344960, reason=Session is not in a valid room
-2026-08-28 18:49:17.3341 [WARN]  [PlayerInput] Input ignored: SessionId=897210456419336192, reason=Session is not in a valid room

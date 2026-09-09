@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TMPro;
 
 // 全局 UI 框架入口：统一负责面板懒加载、缓存、显示和隐藏。
 // 面板业务状态仍由各自 Bridge/View 负责，UIManager 不直接查询 ECS。
@@ -18,12 +19,18 @@ public sealed class UIManager : MonoBehaviour
     private const string ScenePackageName = "Scene";
     private const string GameSceneAddress = "GameScene";
     private const string CharacterSelectSceneAddress = "CharacterSelectScene";
+    private const string GlobalCanvasAddress = "GlobalCanvas";
+
+    [Header("初始化面板预制体 面板直接持有以便在YooAsset初始化时就加载")]public GameObject InitPanelPrefab;
+    public Canvas InitCanvas;
 
     // 面板 ID 到 YooAsset 地址的映射。
     // 业务代码只使用 UiPanelId，不直接依赖资源文件名，后续替换预制体时只需修改这里。
     private static readonly Dictionary<UiPanelId, string> PanelAddresses =
         new Dictionary<UiPanelId, string>
         {
+            // 主菜单与全局 Canvas 一样来自 UIPrefab，不能再引用 MainScene 内的对象。
+            { UiPanelId.MainMenu, "MainPanel" },
             { UiPanelId.Login, "LoginPanel" },
             { UiPanelId.Register, "RegisterPanel" },
             { UiPanelId.Lobby, "LobbyPanel" },
@@ -39,6 +46,7 @@ public sealed class UIManager : MonoBehaviour
             { UiPanelId.Restart, "RestartPanel" },
             { UiPanelId.Friends, "FriendsPanel" },
             { UiPanelId.Chat, "ChatPanel" },
+            { UiPanelId.Init, "InitPanel" },
         };
 
     // 商店和属性升级面板使用的子资源地址。商店面板和属性升级面板加载自己的卡牌就直接通过UIManager这个寻址字段
@@ -50,6 +58,10 @@ public sealed class UIManager : MonoBehaviour
 
     [Header("持久化 UI 根节点（为空时自动创建 Overlay Canvas）")]
     [SerializeField] private Transform runtimeUiRoot;
+
+    // GlobalCanvas 必须在 UIPrefab 包可用后才创建。初始化未完成时，所有面板请求
+    // 都等待这个根节点，避免重新引入场景内的临时 Canvas 作为父节点。
+    private bool persistentUiInitializationFinished;
 
 
     // 面板实例缓存：Key 是稳定的面板 ID，Value 是已经实例化到 runtimeUiRoot 下的对象。
@@ -65,6 +77,11 @@ public sealed class UIManager : MonoBehaviour
     // 防止同一个面板在异步加载尚未完成时被重复请求，避免重复实例化。
     private readonly HashSet<UiPanelId> loadingPanels = new HashSet<UiPanelId>();
 
+    // GetPanelAsync 也会被初始化流程、网络回调等代码直接调用，不一定经过
+    // ShowPanelAsync 的 loadingPanels。因此首次创建中的面板需要共享同一个结果。
+    private readonly Dictionary<UiPanelId, UniTaskCompletionSource<GameObject>> panelCreationWaiters =
+        new Dictionary<UiPanelId, UniTaskCompletionSource<GameObject>>();
+
     // 面板对应的 ECS-to-UI Bridge。
     // UIManager 只负责创建和配置 Bridge，具体 ECS 数据读取仍由 Bridge 自己完成。
     private UpgradeAttrPanelBridge upgradeAttrPanelBridge;
@@ -73,6 +90,7 @@ public sealed class UIManager : MonoBehaviour
     private RestartPanelBridge restartPanelBridge;
     private EventSystem persistentEventSystem;
     private Button gameSettingsButton;
+    private FriendsUiRuntimeAdapter friendsUiRuntimeAdapter;
 
     private void Awake()
     {
@@ -85,16 +103,29 @@ public sealed class UIManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        YooAssetManager.BeforeShutdown += PrepareForYooAssetShutdown;
+        friendsUiRuntimeAdapter = new FriendsUiRuntimeAdapter(this);
+        FriendsRuntime.SetUi(friendsUiRuntimeAdapter);
 
         // 先准备 UI 运行环境，再允许其他系统请求懒加载面板。
         EnsureEventSystemIsPersistent();
-        EnsureRuntimeUiRoot();
-        RegisterMainMenuPanel();
         EnsureDeathPanelBridge();
         EnsureRestartPanelBridge();
 
+        // GlobalCanvas 与 MainPanel 均已移入 UIPrefab：资源系统就绪后再实例化，
+        // 使跨场景常驻 UI 持有 UIPrefab 中的字体和材质，而非 MainScene 的依赖资源。
+        InitializePersistentUiAsync().Forget();
+
+        // 初始化面板属于 UI 自己的职责，避免 AssetLauncher 反向依赖 UIManager 所在程序集。
+        if (InitPanelPrefab != null )
+        {
+            ShowInitPanel();
+        }
+
         // 场景切换时隐藏低频面板，避免从 GameScene 返回 MainScene 后残留旧界面。
         SceneManager.sceneLoaded += OnSceneLoaded;
+
+
     }
 
     // 统一显示入口：调用方不需要关心面板是否已经加载。
@@ -112,6 +143,16 @@ public sealed class UIManager : MonoBehaviour
             panel.SetActive(false);
         }
     }
+    public void ShowInitPanel()
+  {
+    InitPanelPrefab.SetActive(true);
+  }
+  public void HideInitPanel()
+  {
+    InitPanelPrefab.SetActive(false);
+  }
+
+
 
     // 获取面板实例。
     // 与 ShowPanel 的区别是：该方法返回异步结果，适合 DeathPanel Bridge 这类
@@ -125,24 +166,54 @@ public sealed class UIManager : MonoBehaviour
             return cachedPanel;
         }
 
+        if (!await WaitForRuntimeUiRootAsync())
+        {
+            Debug.LogError($"持久化 UI 根节点初始化失败，无法显示面板：{panelId}");
+            return null;
+        }
+
         if (!PanelAddresses.TryGetValue(panelId, out var address))
         {
             Debug.LogWarning($"UI 面板 {panelId} 没有配置 YooAsset 地址。");
             return null;
         }
 
-        // 缓存中没有面板时，才从 YooAsset 加载面板预制体。
-        var prefab = await LoadUiAssetAsync<GameObject>(address);
-        if (prefab == null || runtimeUiRoot == null)
+        // 资源加载会跨越多帧。此时另一个入口（例如场景加载回调）也可能请求
+        // MainMenu；它必须等待当前创建结果，而不能再次加载和 Instantiate。
+        if (panelCreationWaiters.TryGetValue(panelId, out var existingWaiter))
         {
-            return null;
+            return await existingWaiter.Task;
         }
 
-        // 将面板统一挂到持久化 Overlay Canvas 下，面板不依赖具体游戏场景的 Canvas。
-        var panel = Instantiate(prefab, runtimeUiRoot, false);
-        panel.SetActive(true);
-        panelCache[panelId] = panel;
-        return panel;
+        var creationWaiter = new UniTaskCompletionSource<GameObject>();
+        panelCreationWaiters.Add(panelId, creationWaiter);
+        try
+        {
+            // 缓存中没有面板时，才从 YooAsset 加载面板预制体。
+            var prefab = await LoadUiAssetAsync<GameObject>(address);
+            if (prefab == null || runtimeUiRoot == null)
+            {
+                creationWaiter.TrySetResult(null);
+                return null;
+            }
+
+            // 将面板统一挂到持久化 Overlay Canvas 下，面板不依赖具体游戏场景的 Canvas。
+            var panel = Instantiate(prefab, runtimeUiRoot, false);
+            panel.SetActive(true);
+            panelCache[panelId] = panel;
+            creationWaiter.TrySetResult(panel);
+            return panel;
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception);
+            creationWaiter.TrySetResult(null);
+            return null;
+        }
+        finally
+        {
+            panelCreationWaiters.Remove(panelId);
+        }
     }
 
     // 统一 UI 子资源获取入口。
@@ -216,10 +287,12 @@ public sealed class UIManager : MonoBehaviour
                     }
                     break;
                 case UiPanelId.Friends:
-                    if (panel.GetComponent<FriendsPanel>() == null) panel.AddComponent<FriendsPanel>();
+                //面板脚本是热更新内容，不能为UIManager所直接引用
                     break;
                 case UiPanelId.Chat:
-                    if (panel.GetComponent<ChatPanel>() == null) panel.AddComponent<ChatPanel>();
+                    break;
+                case UiPanelId.Init:
+                    if (panel.GetComponent<InitPanel>() == null) panel.AddComponent<InitPanel>();
                     break;
             }
 
@@ -283,51 +356,86 @@ public sealed class UIManager : MonoBehaviour
         return asset;
     }
 #region 确保UIManager正常初始化的Ensure方法
-    private void EnsureRuntimeUiRoot()
+    /// <summary>
+    /// 从 UIPrefab 创建唯一的跨场景 UI 根节点及主菜单。
+    /// 不能使用 MainScene 中的 Canvas，否则场景卸载后 TMP 字体/材质引用会失效。
+    /// </summary>
+    private async UniTaskVoid InitializePersistentUiAsync()
     {
-        // 如果 MainScene 已手动配置根节点，则直接复用；否则动态创建全屏 Overlay Canvas。
-        if (runtimeUiRoot != null)
+        try
         {
-            runtimeUiRoot.gameObject.SetActive(true);
-            return;
-        }
+            await UniTask.WaitUntil(() => AssetLauncher.IsReady || AssetLauncher.IsFailed);
+            if (AssetLauncher.IsFailed)
+            {
+                Debug.LogError("资源系统启动失败，无法创建持久化 GlobalCanvas。");
+                return;
+            }
 
-        var canvasObject = new GameObject(
-            "PersistentUIOverlay",
-            typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        canvasObject.transform.SetParent(transform, false);
-        var canvas = canvasObject.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        // 使用较高层级，保证低频弹窗显示在 GameScene 的 HUD 之上。
-        canvas.sortingOrder = 100;
-        var scaler = canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
-        runtimeUiRoot = canvasObject.transform;
+            var globalCanvasPrefab = await LoadUiAssetAsync<GameObject>(GlobalCanvasAddress);
+            if (globalCanvasPrefab == null)
+            {
+                Debug.LogError($"UI 根节点加载失败：{UiPackageName}/{GlobalCanvasAddress}");
+                return;
+            }
+
+            var globalCanvas = Instantiate(globalCanvasPrefab);
+            // GlobalCanvas 是单例组件。如果另一个场景对象错误地挂载了同一个组件，
+            // 新实例会在 Awake 中被安排销毁。Destroy 在帧末才真正完成，不能只用
+            // globalCanvas == null 判断，必须确认它成功成为了唯一实例。
+            var globalCanvasComponent = globalCanvas != null
+                ? globalCanvas.GetComponent<GlobalCanvas>()
+                : null;
+            if (globalCanvas == null || globalCanvasComponent == null ||
+                GlobalCanvas.Instance != globalCanvasComponent)
+            {
+                Debug.LogError("GlobalCanvas 实例化后被销毁。请确认启动场景及其它场景中没有额外的 GlobalCanvas 组件。");
+                if (globalCanvas != null)
+                {
+                    Destroy(globalCanvas);
+                }
+                return;
+            }
+
+            runtimeUiRoot = globalCanvas.transform;
+
+            // GlobalCanvas 组件也会执行 DontDestroyOnLoad；这里显式声明生命周期，
+            // 即使以后预制体上的脚本被误删，UI 根节点也不会退回场景生命周期。
+            DontDestroyOnLoad(globalCanvas);
+
+            var mainPanel = await GetPanelAsync(UiPanelId.MainMenu);
+            if (mainPanel == null)
+            {
+                Debug.LogError("MainPanel 加载失败，主菜单不会显示。");
+                return;
+            }
+
+            if (SceneManager.GetActiveScene().name == "MainScene")
+            {
+                mainPanel.SetActive(true);
+            }
+            else
+            {
+                mainPanel.SetActive(false);
+            }
+        }
+        finally
+        {
+            persistentUiInitializationFinished = true;
+        }
     }
 
     /// <summary>
-    /// 将 GlobalCanvas 下已经存在的 MainPanel 注册到统一面板缓存。
-    /// 它不需要再制作一份 YooAsset 预制体，但仍可被 UIManager 显示和隐藏。
+    /// 启动期间其他系统可能先请求面板；统一等待从 YooAsset 创建的 GlobalCanvas。
     /// </summary>
-    private void RegisterMainMenuPanel()
+    private async UniTask<bool> WaitForRuntimeUiRootAsync()
     {
-        if (runtimeUiRoot == null)
+        if (runtimeUiRoot != null)
         {
-            return;
+            return true;
         }
 
-        var mainPanel = runtimeUiRoot.Find("MainPanel");
-        if (mainPanel != null)
-        {
-            panelCache[UiPanelId.MainMenu] = mainPanel.gameObject;
-        }
-        else
-        {
-            Debug.LogWarning("UIManager 在 GlobalCanvas 下没有找到 MainPanel。");
-        }
+        await UniTask.WaitUntil(() => runtimeUiRoot != null || persistentUiInitializationFinished);
+        return runtimeUiRoot != null;
     }
 
     private void EnsureEventSystemIsPersistent()
@@ -359,18 +467,34 @@ public sealed class UIManager : MonoBehaviour
     // YooAsset 使用 Single 模式加载，旧 GameScene 和其中的 ECS 世界会随之销毁。
     public static async UniTask RestartGameAsync()
     {
-        // 动态玩家不属于 GameScene SubScene，必须在加载下一局前主动销毁。
-        // 否则旧玩家会保留失效的 CameraTarget，并阻止新一局生成本地玩家。
-        PlayerSpawnSystem.DestroyRuntimePlayers();
+        // 场景卸载会使 SubScene 中的预制体 Entity 立刻失效。先阻止动态玩家/武器
+        // 继续为旧世界排队 ECB，等待本帧和下一帧初始化阶段的 ECB 都播放完成后，
+        // 才销毁运行时玩家并加载新场景。
+        //
+        // 直接在按钮回调中销毁玩家并 LoadScene，会让 StraightBulletWeaponSystem 已经
+        // 记录的 Instantiate 命令在 SubScene 卸载后播放，从而在 Player 中触发 Burst 崩溃。
+        PlayerSpawnSystem.BeginRuntimeCleanup();
 
-        await UniTask.WaitUntil(() => AssetLauncher.IsReady || AssetLauncher.IsFailed);
-        if (AssetLauncher.IsFailed)
+        try
         {
-            Debug.LogError("资源系统启动失败，无法重新开始游戏。");
-            return;
-        }
+            await UniTask.NextFrame(PlayerLoopTiming.LastPostLateUpdate);
+            PlayerSpawnSystem.DestroyRuntimePlayers();
 
-        await YooAssetManager.LoadSceneAsync(ScenePackageName, GameSceneAddress);
+            await UniTask.WaitUntil(() => AssetLauncher.IsReady || AssetLauncher.IsFailed);
+            if (AssetLauncher.IsFailed)
+            {
+                Debug.LogError("资源系统启动失败，无法重新开始游戏。");
+                return;
+            }
+
+            await YooAssetManager.LoadSceneAsync(ScenePackageName, GameSceneAddress);
+        }
+        finally
+        {
+            // 新 GameScene 的 SubScene 会在场景加载后异步就绪；解除标记后，
+            // PlayerSpawnSystem 会自然等待预制体引用可用再生成下一局玩家。
+            PlayerSpawnSystem.EndRuntimeCleanup();
+        }
     }
 #endregion
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -483,11 +607,48 @@ public sealed class UIManager : MonoBehaviour
         // YooAsset 的原始资源由资源系统管理，这里只清空本地引用缓存。
         SceneManager.sceneLoaded -= OnSceneLoaded;
         gameSettingsButton?.onClick.RemoveListener(ShowSettingsPanel);
+        YooAssetManager.BeforeShutdown -= PrepareForYooAssetShutdown;
         if (Instance == this) Instance = null;
+        FriendsRuntime.ClearUi(friendsUiRuntimeAdapter);
+        friendsUiRuntimeAdapter = null;
+
+        PrepareForYooAssetShutdown();
+    }
+
+    /// <summary>
+    /// YooAsset 释放前统一停用并销毁 UI。
+    /// 先 SetActive(false) 触发 TMP 的 OnDisable，再 Destroy，避免材质已释放后才触发回调。
+    /// </summary>
+    private void PrepareForYooAssetShutdown()
+    {
+        // HUD、GlobalCanvas 等 UI 不一定由 panelCache 创建；先统一停用所有运行时 TMP 子网格，
+        // 让 TMP 在材质仍然有效时完成 OnDisable，避免 YooAsset 释放字体材质后再访问它。
+        foreach (var subMesh in Resources.FindObjectsOfTypeAll<TMP_SubMeshUI>())
+        {
+            if (subMesh != null && subMesh.gameObject.scene.IsValid())
+            {
+                subMesh.gameObject.SetActive(false);
+            }
+        }
+
+        var initPanel = InitPanelPrefab;
+        InitPanelPrefab = null;
+        if (initPanel != null && initPanel.scene.IsValid())
+        {
+            initPanel.SetActive(false);
+            Destroy(initPanel);
+        }
+
+        foreach (var panel in panelCache.Values)
+        {
+            if (panel != null) panel.SetActive(false);
+        }
+
         foreach (var panel in panelCache.Values)
         {
             if (panel != null) Destroy(panel);
         }
+
         panelCache.Clear();
         assetCache.Clear();
     }

@@ -25,7 +25,31 @@
 # endif
 #endif
 
+#if (UNITY_VERSION >= 202229) && (UNITY_VERSION < 202310)
+ #define sampler_MainLightShadowmapTexture sampler_LinearClampCompare
+ #define sampler_AdditionalLightsShadowmapTexture sampler_LinearClampCompare
+#endif
 
+#if USE_FORWARD_PLUS && defined(LIGHTMAP_ON) && defined(LIGHTMAP_SHADOW_MIXING)
+#define FORWARD_PLUS_SUBTRACTIVE_LIGHT_CHECK if (_AdditionalLightsColor[lightIndex].a > 0.0h) continue;
+#else
+#define FORWARD_PLUS_SUBTRACTIVE_LIGHT_CHECK
+#endif
+
+#if USE_FORWARD_PLUS
+    #define UTS_LIGHT_LOOP_BEGIN(lightCount) { \
+    uint lightIndex; \
+    ClusterIterator _urp_internal_clusterIterator = ClusterInit(inputData.normalizedScreenSpaceUV, i.posWorld.xyz, 0); \
+    [loop] while (ClusterNext(_urp_internal_clusterIterator, lightIndex)) { \
+        lightIndex += URP_FP_DIRECTIONAL_LIGHTS_COUNT; \
+        FORWARD_PLUS_SUBTRACTIVE_LIGHT_CHECK
+    #define UTS_LIGHT_LOOP_END } }
+#else
+    #define UTS_LIGHT_LOOP_BEGIN(lightCount) \
+    for (uint loopCounter = 0u; loopCounter < lightCount; ++loopCounter) {
+
+    #define UTS_LIGHT_LOOP_END }
+#endif
 
              
 
@@ -78,7 +102,7 @@
                 outSurfaceData.occlusion = SampleOcclusion(uv);
                 outSurfaceData.emission = SampleEmission(uv, _EmissionColor.rgb, TEXTURE2D_ARGS(_EmissionMap, sampler_EmissionMap));
             }
-            half3 GlobalIlluminationUTS(BRDFData brdfData, half3 bakedGI, half occlusion, half3 normalWS, half3 viewDirectionWS)
+            half3 GlobalIlluminationUTS_Deprecated_Deprecated(BRDFData brdfData, half3 bakedGI, half occlusion, half3 normalWS, half3 viewDirectionWS)
             {
                 half3 reflectVector = reflect(-viewDirectionWS, normalWS);
                 half fresnelTerm = Pow4(1.0 - saturate(dot(normalWS, viewDirectionWS)));
@@ -88,7 +112,44 @@
 
                 return EnvironmentBRDF(brdfData, indirectDiffuse, indirectSpecular, fresnelTerm);
             }
+            half3 GlobalIlluminationUTS(BRDFData brdfData, half3 bakedGI, half occlusion, half3 normalWS, half3 viewDirectionWS, float3 positionWS, float2 normalizedScreenSpaceUV)
+            {
+                half3 reflectVector = reflect(-viewDirectionWS, normalWS);
+                half fresnelTerm = Pow4(1.0 - saturate(dot(normalWS, viewDirectionWS)));
 
+                half3 indirectDiffuse = bakedGI * occlusion;
+#if USE_FORWARD_PLUS
+                half3 irradiance = CalculateIrradianceFromReflectionProbes(reflectVector, positionWS, brdfData.perceptualRoughness, normalizedScreenSpaceUV);
+                half3 indirectSpecular = irradiance * occlusion;
+#else
+                half3 indirectSpecular = GlossyEnvironmentReflection(reflectVector, brdfData.perceptualRoughness, occlusion);
+#endif
+                return EnvironmentBRDF(brdfData, indirectDiffuse, indirectSpecular, fresnelTerm);     
+            }
+#if UNITY_VERSION >= 202120
+            void ApplyDecalToSurfaceDataUTS(float4 positionCS, inout float3 albedo, inout SurfaceData surfaceData, inout float3 normalWS)
+            {
+                #ifdef _SPECULAR_SETUP
+                    half metallic = 0;
+                    ApplyDecal(positionCS,
+                        albedo,
+                        surfaceData.specular,
+                        normalWS,
+                        metallic,
+                        surfaceData.occlusion,
+                        surfaceData.smoothness);
+                #else
+                    half3 specular = 0;
+                    ApplyDecal(positionCS,
+                        albedo,
+                        specular,
+                        normalWS,
+                        surfaceData.metallic,
+                        surfaceData.occlusion,
+                        surfaceData.smoothness);
+                #endif
+            }
+#endif
             struct VertexInput {
                 float4 vertex : POSITION;
                 float3 normal : NORMAL;
@@ -176,6 +237,9 @@
                 float    distanceAttenuation;
                 float    shadowAttenuation;
                 int      type;
+#ifdef _LIGHT_LAYERS
+                uint     layerMask;
+#endif
             };
 
             ///////////////////////////////////////////////////////////////////////////////
@@ -195,6 +259,8 @@
 #elif defined(_MAIN_LIGHT_SHADOWS_SCREEN)
                 return SampleScreenSpaceShadowmap(shadowCoord);
 #endif
+
+
                 return SampleShadowmap(TEXTURE2D_ARGS(_MainLightShadowmapTexture, sampler_MainLightShadowmapTexture), shadowCoord, shadowSamplingData, shadowParams, false);
             }
 
@@ -242,8 +308,16 @@
             {
                 UtsLight light;
                 light.direction = _MainLightPosition.xyz;
+#if USE_FORWARD_PLUS
+                #if defined(LIGHTMAP_ON)
+                    light.distanceAttenuation = _MainLightColor.a;
+                #else
+                    light.distanceAttenuation = 1.0;
+                #endif
+#else
                 // unity_LightData.z is 1 when not culled by the culling mask, otherwise 0.
                 light.distanceAttenuation = unity_LightData.z;
+#endif
 #if defined(LIGHTMAP_ON) || defined(_MIXED_LIGHTING_SUBTRACTIVE)
                 // unity_ProbesOcclusion.x is the mixed light probe occlusion data
                 light.distanceAttenuation *= unity_ProbesOcclusion.x;
@@ -251,6 +325,9 @@
                 light.shadowAttenuation = 1.0;
                 light.color = _MainLightColor.rgb;
                 light.type = _MainLightPosition.w;
+#ifdef _LIGHT_LAYERS
+                light.layerMask = _MainLightLayerMask;
+#endif
                 return light;
             }
 
@@ -270,12 +347,18 @@
                 half3 color = _AdditionalLightsBuffer[perObjectLightIndex].color.rgb;
                 half4 distanceAndSpotAttenuation = _AdditionalLightsBuffer[perObjectLightIndex].attenuation;
                 half4 spotDirection = _AdditionalLightsBuffer[perObjectLightIndex].spotDirection;
+    #ifdef _LIGHT_LAYERS
+                uint lightLayerMask = _AdditionalLightsBuffer[perObjectLightIndex].layerMask;
+    #endif
                 half4 lightOcclusionProbeInfo = _AdditionalLightsBuffer[perObjectLightIndex].occlusionProbeChannels;
 #else
                 float4 lightPositionWS = _AdditionalLightsPosition[perObjectLightIndex];
                 half3 color = _AdditionalLightsColor[perObjectLightIndex].rgb;
                 half4 distanceAndSpotAttenuation = _AdditionalLightsAttenuation[perObjectLightIndex];
                 half4 spotDirection = _AdditionalLightsSpotDir[perObjectLightIndex];
+    #ifdef _LIGHT_LAYERS
+                uint lightLayerMask = asuint(_AdditionalLightsLayerMasks[perObjectLightIndex]);
+    #endif
                 half4 lightOcclusionProbeInfo = _AdditionalLightsOcclusionProbes[perObjectLightIndex];
 #endif
 
@@ -293,6 +376,9 @@
                 light.shadowAttenuation = AdditionalLightRealtimeShadowUTS(perObjectLightIndex, positionWS, positionCS);
                 light.color = color;
                 light.type = lightPositionWS.w;
+#ifdef _LIGHT_LAYERS
+                light.layerMask = lightLayerMask;
+#endif
 
                 // In case we're using light probes, we can sample the attenuation from the `unity_ProbesOcclusion`
 #if defined(LIGHTMAP_ON) || defined(_MIXED_LIGHTING_SUBTRACTIVE)
@@ -317,13 +403,29 @@
 // index to a perObjectLightIndex
             UtsLight GetAdditionalUtsLight(uint i, float3 positionWS,float4 positionCS)
             {
+#if USE_FORWARD_PLUS
+                int perObjectLightIndex = i;
+#else
                 int perObjectLightIndex = GetPerObjectLightIndex(i);
+#endif
                 return GetAdditionalPerObjectUtsLight(perObjectLightIndex, positionWS, positionCS);
             }
 
-            half3 GetLightColor(UtsLight light)
+            half3 GetLightColor(
+                UtsLight light
+            #ifdef _LIGHT_LAYERS
+                , uint meshRenderingLayers
+            #endif
+            )
             {
-                return light.color * light.distanceAttenuation;
+                half3 lightColor = 0;
+            #ifdef _LIGHT_LAYERS
+                if (IsMatchingLightLayer(light.layerMask, meshRenderingLayers))
+            #endif
+            {
+                    lightColor = light.color * light.distanceAttenuation;
+                }
+                return lightColor;
             }
 
 
@@ -390,9 +492,9 @@
                 o.uv1 = v.texcoord1;
 #endif
                 o.normalDir = UnityObjectToWorldNormal(v.normal);
-                o.tangentDir = normalize( mul( unity_ObjectToWorld, float4( v.tangent.xyz, 0.0 ) ).xyz );
+                o.tangentDir = normalize( mul( GetObjectToWorldMatrix(), float4( v.tangent.xyz, 0.0 ) ).xyz );
                 o.bitangentDir = normalize(cross(o.normalDir, o.tangentDir) * v.tangent.w);
-                o.posWorld = mul(unity_ObjectToWorld, v.vertex);
+                o.posWorld = mul(GetObjectToWorldMatrix(), v.vertex);
 
                 o.pos = UnityObjectToClipPos( v.vertex );
                 //v.2.0.7 Detection of the inside the mirror (right or left-handed) o.mirrorFlag = -1 then "inside the mirror".
@@ -407,7 +509,13 @@
                 half fogFactor = ComputeFogFactor(positionCS.z);
 
                 OUTPUT_LIGHTMAP_UV(v.lightmapUV, unity_LightmapST, o.lightmapUV);
-#if UNITY_VERSION >= 202310
+#if UNITY_VERSION >= 60000009
+                // https://github.com/Unity-Technologies/Graphics/commit/74b1fdc26cee492e8af7358116076806bdf5b4cc
+                float4 probeOcclusionUnused;
+                OUTPUT_SH4(positionWS, o.normalDir.xyz, GetWorldSpaceNormalizeViewDir(positionWS), o.vertexSH, probeOcclusionUnused);
+#elif UNITY_VERSION >= 202317
+                OUTPUT_SH4(positionWS, o.normalDir.xyz, GetWorldSpaceNormalizeViewDir(positionWS), o.vertexSH);
+#elif UNITY_VERSION >= 202310
                 OUTPUT_SH(positionWS, o.normalDir.xyz, GetWorldSpaceNormalizeViewDir(positionWS), o.vertexSH);
 #else
                 OUTPUT_SH(o.normalDir.xyz, o.vertexSH);
@@ -447,12 +555,27 @@
 
 #endif //#if defined(_SHADINGGRADEMAP)
 
-            float4 frag(VertexOutput i, fixed facing : VFACE) : SV_TARGET
+            void frag(
+                VertexOutput i
+                , fixed facing : VFACE
+                , out float4 finalRGBA : SV_Target0
+#ifdef _WRITE_RENDERING_LAYERS
+                , out float4 outRenderingLayers : SV_Target1
+#endif
+            )
             {
 #if defined(_SHADINGGRADEMAP)
-                    return fragShadingGradeMap(i, facing);
+                    fragShadingGradeMap(i, facing, finalRGBA
+                        #ifdef _WRITE_RENDERING_LAYERS
+                            ,outRenderingLayers
+                        #endif
+                    );
 #else
-                    return fragDoubleShadeFeather(i, facing);
+                    fragDoubleShadeFeather(i, facing, finalRGBA
+                        #ifdef _WRITE_RENDERING_LAYERS
+                            ,outRenderingLayers
+                        #endif
+                    );
 #endif
 
             }

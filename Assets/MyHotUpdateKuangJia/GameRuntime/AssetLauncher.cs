@@ -33,7 +33,6 @@ public class AssetLauncher : MonoBehaviour
   // 这样场景中误放的重复启动器被销毁时，不会提前关闭全局 YooAsset。
   private bool ownsRuntime;
 
-
   //热更新代码相关
   private static Dictionary<string,TextAsset> s_assetDatas = new Dictionary<string,TextAsset>();
   private static List<string> AOTMetaAssemblyFiles{get;} = new List<string>(){"mscorlib.dll","System.dll","System.Core.dll","UnityEngine.CoreModule.dll"};
@@ -68,6 +67,7 @@ public class AssetLauncher : MonoBehaviour
     YooAssetManager.hostServerIP = hostServerIP + ":" + hostServerPort;
     YooAssetManager.appName = Application.productName;
     YooAssetManager.appVersion = Application.version;
+
     Launcher(playMode).Forget();
     DontDestroyOnLoad(gameObject);
   }
@@ -86,6 +86,9 @@ public class AssetLauncher : MonoBehaviour
   }
   public async UniTaskVoid Launcher(EPlayMode playMode)
   {
+    // 每次启动都从一份新的汇总状态开始，避免重复进入 PlayMode 沿用旧进度。
+    YooAssetManager.ResetUpdateProgress();
+
     #region 默认包初始化以及下载
     //初始化资源系统 和 初始化默认包
     var initOperation = await YooAssetManager.Initialize(playMode);
@@ -96,6 +99,7 @@ public class AssetLauncher : MonoBehaviour
     else
     {
       Debug.LogError($"包初始化失败:{initOperation.Error}");
+          YooAssetManager.FailUpdate(initOperation.Error);
           IsFailed = true;
           return;
     }
@@ -108,6 +112,7 @@ public class AssetLauncher : MonoBehaviour
     else
     {
       Debug.LogError($"请求资源版本号失败:{versionOperation.Error}");
+      YooAssetManager.FailUpdate(versionOperation.Error);
       IsFailed = true;
       return;
     }
@@ -132,6 +137,7 @@ public class AssetLauncher : MonoBehaviour
       else
       {
         Debug.LogError($"更新资源失败:{updateOperation.Error}");
+        YooAssetManager.FailUpdate(updateOperation.Error);
         IsFailed = true;
         return;
       }
@@ -146,6 +152,7 @@ public class AssetLauncher : MonoBehaviour
     if (packageNames == null)
     {
      Debug.LogError("读取热更新包配置失败，停止启动流程");
+      YooAssetManager.FailUpdate("PackageUpdateConfig 读取失败");
       IsFailed = true;
       return;
     }
@@ -161,6 +168,7 @@ public class AssetLauncher : MonoBehaviour
    else
    {
     Debug.LogError($"批量初始化其他包失败");
+    YooAssetManager.FailUpdate("批量初始化资源包失败");
     IsFailed = true;
     return;
    }
@@ -173,6 +181,7 @@ public class AssetLauncher : MonoBehaviour
    else
    {
     Debug.LogError($"批量请求资源版本号失败");
+    YooAssetManager.FailUpdate("批量请求资源版本号失败");
     IsFailed = true;
     return;
    }
@@ -194,6 +203,7 @@ public class AssetLauncher : MonoBehaviour
       Debug.Log($"批量下载资源成功");
         if (!await LoadOptionalHotUpdateCode(packageNames))
         {
+          YooAssetManager.FailUpdate("热更新程序集加载失败");
           IsFailed = true;
           return;
         }
@@ -201,6 +211,7 @@ public class AssetLauncher : MonoBehaviour
    else
    {
     Debug.LogError($"批量下载资源失败");
+    YooAssetManager.FailUpdate("批量下载资源失败");
     IsFailed = true;
     return;
    }
@@ -210,6 +221,7 @@ public class AssetLauncher : MonoBehaviour
     Debug.Log($"没有要下载的资源");
     if (!await LoadOptionalHotUpdateCode(packageNames))
     {
+      YooAssetManager.FailUpdate("热更新程序集加载失败");
       IsFailed = true;
       return;
     }
@@ -224,6 +236,7 @@ public class AssetLauncher : MonoBehaviour
    }
 
    IsReady = true;
+   YooAssetManager.CompleteUpdate();
    Debug.Log("YooAsset 资源系统启动完成");
 
   }

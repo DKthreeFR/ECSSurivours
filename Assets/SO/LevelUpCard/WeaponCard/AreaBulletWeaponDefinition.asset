@@ -15,5 +15,5 @@ MonoBehaviour:
   WeaponId: AreaBulletWeapon
   BulletAuthoring: {fileID: -291830472913847502, guid: a8b21c448b3ffe54ea020f311141d295, type: 3}
   AttackDamage: 100
-  AttackCooldown: 1
+  AttackCooldown: 0.2
   AttackRange: 5

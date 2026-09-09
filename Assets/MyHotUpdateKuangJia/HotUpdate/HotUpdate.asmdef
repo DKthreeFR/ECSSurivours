@@ -3,7 +3,11 @@
     "rootNamespace": "",
     "references": [
         "GUID:f51ebe6a0ceec4240a699833d6309b23",
-        "GUID:f5a4c6e69085f5245985208160883403"
+        "GUID:f5a4c6e69085f5245985208160883403",
+        "GUID:0b7224b83ba514121aa026f3857f820a",
+        "GUID:6055be8ebefd69e48b49212b09b47b2f",
+        "GUID:2bafac87e7f4b9b418d9448d219b01ab",
+        "GUID:7b60e1a7e5cb6f449bb73f9bfb95e229"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

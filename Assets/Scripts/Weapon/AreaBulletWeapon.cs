@@ -39,6 +39,12 @@ public partial struct AreaBulletWeaponSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        // 场景重开期间禁止旧玩家再实例化领域预制体或写入战斗状态。
+        if (PlayerSpawnSystem.RuntimeCleanupRequested)
+        {
+            return;
+        }
+
         var elapsedTime = SystemAPI.Time.ElapsedTime;
         var playerPhysics = SystemAPI.GetSingleton<PhysicsWorldSingleton>();
         var ecb = new EntityCommandBuffer(state.WorldUpdateAllocator);

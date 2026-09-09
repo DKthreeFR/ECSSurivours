@@ -45,7 +45,7 @@ public static class EnemyConstants
     public const float RangedAttackCooldown = 1.5f;
     public const float RangedProjectileSpeed = 8f;
     public const float RangedProjectileLifetime = 8f;
-    public const float BossContactDamage = 2f;
+    public const float BossContactDamage = 30f;
     public const float BossContactCooldown = 1f;
     public const float BossBarrageDamage = 2f;
     public const float BossBarrageCooldown = 3f;
@@ -69,13 +69,13 @@ public static class EnemyConstants
     public const float EnemyEnemySeparationDistance = EnemyCollisionRadius * 2f;
 
     /// <summary>普通敌人的最大生命值。</summary>
-    public const int NormalMaxHp = 100;
+    public const int NormalMaxHp = 10;
 
     /// <summary>远程敌人的最大生命值。</summary>
-    public const int RangedMaxHp = 50;
+    public const int RangedMaxHp = 70;
 
     /// <summary>Boss 的最大生命值。</summary>
-    public const int BossMaxHp = 100;
+    public const int BossMaxHp = 10000;
 
     /// <summary>根据服务端敌人类型返回最大生命值。</summary>
     public static int GetMaxHp(int enemyType)
@@ -106,24 +106,24 @@ public static class EnemyConstants
         // 每波的普通敌人从 Options 按权重随机选择；Boss 单独由 BossCount 控制。
         new(
             Options: new[] { new EnemySpawnOption(EnemyTypes.Normal, Weight: 10) },
-            EnemyCount: 10,
+            EnemyCount: 3000,
             BossType: EnemyTypes.Boss,
             BossCount: 0,
-            SpawnInterval: 2f,
+            SpawnInterval: 0.01f,
             WaveClearDelay: 0f,
-            WaveDuration: 200f,
+            WaveDuration: 60f,
             SpawnDistance: 20f,
-            MaxAliveEnemies: 50),
+            MaxAliveEnemies: 10000),
         new(
-            Options: new[] { new EnemySpawnOption(EnemyTypes.Ranged, Weight: 10) },
-            EnemyCount: 7,
+            Options: new[] { new EnemySpawnOption(EnemyTypes.Ranged, Weight: 10),new EnemySpawnOption(EnemyTypes.Normal,Weight:10) },
+            EnemyCount: 2500,
             BossType: EnemyTypes.Boss,
             BossCount: 0,
-            SpawnInterval: 0.9f,
+            SpawnInterval: 0.01f,
             WaveClearDelay: 0f,
-            WaveDuration: 10f,
+            WaveDuration: 60f,
             SpawnDistance: 20f,
-            MaxAliveEnemies: 50),
+            MaxAliveEnemies: 10000),
         new(
             Options: Array.Empty<EnemySpawnOption>(),
             EnemyCount: 0,
@@ -131,7 +131,7 @@ public static class EnemyConstants
             BossCount: 1,
             SpawnInterval: 0.8f,
             WaveClearDelay: 0f,
-            WaveDuration: 40f,
+            WaveDuration: 200f,
             SpawnDistance: 20f,
             MaxAliveEnemies: 50),
     };

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: AreaBulletWeaponUpgrade
   m_EditorClassIdentifier: 
   AttackDamageBonus: 10
-  CooldownReduction: 0.1
+  CooldownReduction: 0.02
   RangeBonus: 1

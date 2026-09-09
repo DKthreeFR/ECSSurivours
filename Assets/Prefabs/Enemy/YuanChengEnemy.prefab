@@ -130,7 +130,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 3
   rotationSharpness: 8
-  maxHp: 100
+  maxHp: 70
   dissolveDuration: 0.8
 --- !u!136 &4304675484930627258
 CapsuleCollider:
@@ -168,7 +168,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ExpBallPrefab: {fileID: 3917000816117627171, guid: 1f0c15e400f96d84380feee45380df94, type: 3}
-  ExpValue: 10
+  ExpValue: 2
   GoldCoinPrefab: {fileID: 3917000816117627171, guid: 0403f38a265b2394aa18897fd75fb84e, type: 3}
   GoldValue: 2
 --- !u!114 &844722678930401742
@@ -184,7 +184,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   BulletPrefab: {fileID: 425505051310166613, guid: c629971a3dbe9a0488f38b39e32cf486, type: 3}
-  AttackDamage: 0
+  AttackDamage: 2
   AttackCooldown: 1.5
   AttackRange: 10
   StoppingDistance: 5

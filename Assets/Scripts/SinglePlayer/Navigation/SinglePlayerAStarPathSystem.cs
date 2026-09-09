@@ -31,7 +31,7 @@ public partial struct SinglePlayerAStarPathSystem : ISystem
     // 防止起点和目标不可达时搜索无限循环。
     private const int MaxSearchIterations = 20000;
     // 把一帧内的搜索工作分批提交，避免敌人同时生成造成主线程尖峰。
-    private const int MaxRequestsPerFrame = 8;
+    private const int MaxRequestsPerFrame = 80;
 
     private NativeArray<int> costs;
     private NativeArray<int> cameFrom;

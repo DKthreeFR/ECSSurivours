@@ -4759,3 +4759,39 @@ Unity 报错 `CS0246: SceneSystemGroup could not be found`。`SceneSystemGroup` 
 - `RoomManagerComponent` 统一维护服务端人数边界，创建房间时保存请求通过校验的最大人数。
 - 房间列表、加入校验、房间状态广播和房间面板继续读取服务端保存的 `Room.MaxPlayerCount`，多房间人数上限不再写死为 2。
 - 未启动服务端；服务端解决方案编译通过，0 个警告、0 个错误。
+
+## 2026-09-01 - 好友与聊天热更新制作方向
+
+- 新增 `Doc/FriendsChat_HotUpdate_Direction.md`，规划第一套正式客户端热更新 Demo：好友聊天系统 1.1。
+- 文档明确首包固定边界、`HotUpdate.dll` 候选 UI 逻辑、`UIPrefab` 热更新资源、固定网络数据桥、未读红点规则、发布步骤和双客户端验收清单。
+- 本次仅完成方案与文档整理，未迁移脚本、未修改 Fantasy 协议、未改动服务端或现有好友聊天功能。
+
+## 2026-09-01 - YooAsset 整体更新进度状态
+
+- `YooAssetManager` 新增 `UpdateProgress`、`UpdateStage`、`CurrentUpdateProgress` 和 `UpdateProgressChanged`，对外汇总所有资源包的下载阶段、当前包、总字节数、已下载字节数、文件数和整体百分比。
+- 汇总按字节数计算，不对不同大小的资源包做简单平均；保留原有 YooAsset 下载回调，旧调用方无需修改。
+- `AssetLauncher` 在初始化、版本检查、下载、失败和完成节点更新状态；下载完成后只有在可选热更新 DLL 也加载成功时才报告 `Completed`。
+- `GameRuntime.csproj` 构建通过；保留项目现有 UniTask 分析器的 1 条警告，无新增错误。
+
+## 2026-09-01 - 修复 PlayerCore ECS 预制体 GUID 构造
+
+- 修复 `PlayerSpawnAuthoring` 使用 `new EntityPrefabReference(GameObject)` 在 YooAsset 打包编译上下文中找不到重载的问题。
+- Baker 现在通过 `AssetDatabase.GetAssetPath` 和 `GUIDFromAssetPath` 显式构造 `EntityPrefabReference(Hash128)`，仍然保留 PlayerCore 的 ECS 预制体烘焙与运行时加载流程。
+- 未将 PlayerCore 改为普通 YooAsset GameObject 资源，也未改变角色视觉预制体流程。
+
+## 2026-09-09 - 修复 GameScene 重开时的 SubScene Entity 生命周期崩溃
+
+- 检查 `GameScene.unity` 序列化内容，确认其 SubScene 引用未丢失，仍指向 `Assets/Scenes/MySubScene/EntityScene.unity`。
+- Player 日志中的实际崩溃来自 `StraightBulletWeaponSystem`：旧场景的 SubScene 已卸载后，`BeginInitializationEntityCommandBufferSystem` 仍尝试用旧的子弹预制体 Entity 执行 `Instantiate`。
+- `UIManager.RestartGameAsync` 现在复用离开场景流程的安全时序：先请求运行时清理、等待 `LastPostLateUpdate`、销毁动态玩家、加载新场景，最后解除清理标记。
+- 直线武器改为当前帧 ECB Playback，并在使用 BulletPrefab 前检查 Entity 与 `LocalTransform` 是否仍存在；环绕和领域武器在清理期间也停止运行。
+- 尚待在 Editor Play Mode 与 Windows Player 中完整回归验证；本次没有修改 SubScene 文件、YooAsset Collector、协议或服务端。
+
+## 2026-09-09 - 修复联机重开后本地武器、道具与战斗实体残留
+
+- 问题表现：联机全员确认重新开始后，远端玩家会正确移除上一局获得的环绕武器、领域和背包表现；本地玩家却保留旧武器/道具图标和部分实体。
+- 根因：服务端重开逻辑已经清空 `RoomPlayer.Weapons` 并恢复初始武器，`NetworkRemoteWeaponDisplaySystem` 也会销毁后重建远端显示；但本地 `NetworkLocalWeaponRuntimeSyncSystem` 只将当前服务端武器写入本地玩家，从不删除不在新快照中的旧组件，`PlayerOwnedCard` 也没有跨局重置。
+- 新增以服务端 Wave 生命周期识别新局的本地闸门：仅当同一房间已见胜利/失败结算，随后变为第 1 波进行中时才触发；初次进房不触发，且等待非空初始武器快照避免短暂清空。
+- 重置时先完成已跟踪 ECS Job，再销毁本地直线子弹、环绕物、领域，移除旧武器/冷却组件，清空待发送命中与开火意图，并清空 `PlayerOwnedCard` 后按服务端当前初始武器重新登记背包记录。
+- 为避免道具属性继续留在本地，首次生成时保存玩家基础生命、移速、拾取与复活状态，重开时恢复；随后仍由位置/生命快照覆盖服务端权威的生命、金币、经验和拾取状态。
+- `Assembly-CSharp.csproj` 构建通过，0 error；保留项目既有 `NetworkEnemySnapshot.cs` nullable 警告。待双客户端实际完成“购买 → 结算 → 全员重开”回归。

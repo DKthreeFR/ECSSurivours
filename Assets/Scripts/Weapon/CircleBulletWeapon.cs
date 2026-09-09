@@ -41,6 +41,12 @@ public partial struct CircleBulletWeaponSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
+        // 场景重开期间禁止旧玩家再实例化或调整环绕物，避免 ECB 跨 SubScene 卸载。
+        if (PlayerSpawnSystem.RuntimeCleanupRequested)
+        {
+            return;
+        }
+
         var ecb = new EntityCommandBuffer(state.WorldUpdateAllocator);
 
         foreach (var (weapon, references, playerEntity) in

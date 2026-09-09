@@ -1,7 +1,0 @@
-2026-08-22 20:03:06.1990 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
-2026-08-22 20:11:51.5406 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
-2026-08-22 20:12:15.1432 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
-2026-08-22 20:12:29.7513 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
-2026-08-22 20:12:51.2056 [INFO]  [FantasyNetTest] Received C2G_TestRequest: Tag=Unity RPC test
-2026-08-22 20:12:57.1620 [INFO]  [Room] Created: RoomId=888391256473075712, OwnerRoomPlayerId=888391256473075713, Name=Room1, MaxPlayers=2
-2026-08-22 20:13:27.2533 [INFO]  [Room] Joined: RoomId=888391256473075712, RoomPlayerId=888391771869151232, CurrentPlayers=2/2

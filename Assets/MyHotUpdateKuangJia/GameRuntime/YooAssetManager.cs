@@ -9,6 +9,55 @@ using UnityEngine.SceneManagement;
 //现在是打包后需要手动移动到资源服务器 打首包时可以开启copy到SA文件夹 后面就不用了 后面每次新打包要移动过去
 public static class YooAssetManager
 {
+  /// <summary>
+  /// 资源启动/更新流程的阶段。
+  /// </summary>
+  public enum UpdateStage
+  {
+    None,
+    Initializing,
+    CheckingVersion,
+    PreparingDownload,
+    Downloading,
+    Completed,
+    Failed
+  }
+
+  /// <summary>
+  /// 对外提供的整体更新状态。所有字节数都是跨资源包汇总后的结果。
+  /// </summary>
+  public readonly struct UpdateProgress
+  {
+    public UpdateStage Stage { get; }
+    public string CurrentPackageName { get; }
+    public long DownloadedBytes { get; }
+    public long TotalDownloadBytes { get; }
+    public int CompletedDownloadCount { get; }
+    public int TotalDownloadCount { get; }
+    public float Progress { get; }
+    public string ErrorMessage { get; }
+
+    public UpdateProgress(
+      UpdateStage stage,
+      string currentPackageName,
+      long downloadedBytes,
+      long totalDownloadBytes,
+      int completedDownloadCount,
+      int totalDownloadCount,
+      float progress,
+      string errorMessage)
+    {
+      Stage = stage;
+      CurrentPackageName = currentPackageName;
+      DownloadedBytes = downloadedBytes;
+      TotalDownloadBytes = totalDownloadBytes;
+      CompletedDownloadCount = completedDownloadCount;
+      TotalDownloadCount = totalDownloadCount;
+      Progress = progress;
+      ErrorMessage = errorMessage;
+    }
+  }
+
    public static string hostServerIP = "127.0.0.1";
   public static string appName = Application.productName;
   public static string appVersion = Application.version;
@@ -23,6 +72,29 @@ public static class YooAssetManager
   private static bool shutdownInProgress;
   private static UniTaskCompletionSource shutdownCompletionSource;
 
+  /// <summary>
+  /// 当前整体更新状态。没有下载任务时 Progress 会是 1。
+  /// </summary>
+  public static UpdateProgress CurrentUpdateProgress { get; private set; }
+
+  /// <summary>
+  /// 整体状态变化事件。UI、日志或启动页可以订阅，不需要修改下载流程。
+  /// </summary>
+  public static event Action<UpdateProgress> UpdateProgressChanged;
+
+  /// <summary>
+  /// 释放 YooAsset 资源前触发。UI 可以在材质被释放前先停用自己的 TMP 控件。
+  /// </summary>
+  public static event Action BeforeShutdown;
+
+  private static bool shutdownNotificationSent;
+
+  // 每个包独立保存总量和当前量，避免把不同大小的包简单平均。
+  private static readonly Dictionary<string, long> packageTotalBytes = new Dictionary<string, long>();
+  private static readonly Dictionary<string, long> packageDownloadedBytes = new Dictionary<string, long>();
+  private static readonly Dictionary<string, int> packageTotalCounts = new Dictionary<string, int>();
+  private static readonly Dictionary<string, int> packageDownloadedCounts = new Dictionary<string, int>();
+
   public static bool IsPackageInitialized(string packageName)
   {
       return !string.IsNullOrWhiteSpace(packageName) && initializedPackages.Contains(packageName);
@@ -32,6 +104,10 @@ public static class YooAssetManager
   // 进入新一轮 PlayMode 前清理旧包状态，避免旧句柄被误认为仍然有效。
   public static void ResetForNewRuntime()
   {
+    // 关闭 Domain Reload 时，上一轮运行的 UI 可能仍在销毁过程中。
+    // 先通知它们停用 TMP，再清掉旧的 YooAsset 驱动。
+    NotifyBeforeShutdown();
+
     if (YooAssets.IsInitialized)
     {
       // 这是进入新一轮 PlayMode 前的同步兜底。
@@ -48,6 +124,154 @@ public static class YooAssetManager
     packageVersionDic.Clear();
     downloaderDic.Clear();
     sceneLoading = false;
+    shutdownInProgress = false;
+    shutdownCompletionSource = null;
+    shutdownNotificationSent = false;
+    BeforeShutdown = null;
+    ResetUpdateProgress();
+  }
+
+  private static void NotifyBeforeShutdown()
+  {
+    if (shutdownNotificationSent)
+    {
+      return;
+    }
+
+    shutdownNotificationSent = true;
+    try
+    {
+      BeforeShutdown?.Invoke();
+    }
+    catch (Exception exception)
+    {
+      // UI 清理失败不能阻止资源系统继续释放，保留异常供 Console 定位。
+      Debug.LogException(exception);
+    }
+  }
+
+  /// <summary>
+  /// 在新一轮资源启动前清空上一轮的汇总数据。
+  /// </summary>
+  public static void ResetUpdateProgress()
+  {
+    packageTotalBytes.Clear();
+    packageDownloadedBytes.Clear();
+    packageTotalCounts.Clear();
+    packageDownloadedCounts.Clear();
+    totalDownloadCount = 0;
+    totalDownloadBytes = 0;
+    CurrentUpdateProgress = new UpdateProgress(
+      UpdateStage.None, string.Empty, 0, 0, 0, 0, 0f, string.Empty);
+  }
+
+  /// <summary>
+  /// 更新非下载阶段的状态，例如初始化、检查版本和准备下载。
+  /// </summary>
+  public static void SetUpdateStage(UpdateStage stage, string currentPackageName = "", string errorMessage = "")
+  {
+    PublishUpdateProgress(stage, currentPackageName, errorMessage);
+  }
+
+  /// <summary>
+  /// 标记资源启动流程已完成。
+  /// </summary>
+  public static void CompleteUpdate()
+  {
+    PublishUpdateProgress(UpdateStage.Completed, string.Empty, string.Empty, forceComplete: true);
+  }
+
+  /// <summary>
+  /// 标记资源启动流程失败，并保留错误信息供界面显示。
+  /// </summary>
+  public static void FailUpdate(string errorMessage)
+  {
+    PublishUpdateProgress(UpdateStage.Failed, CurrentUpdateProgress.CurrentPackageName, errorMessage);
+  }
+
+  private static void PublishUpdateProgress(
+    UpdateStage stage,
+    string currentPackageName,
+    string errorMessage,
+    bool forceComplete = false)
+  {
+    long downloadedBytes = 0;
+    long aggregateTotalBytes = 0;
+    int completedCount = 0;
+    int aggregateTotalCount = 0;
+
+    foreach (var pair in packageTotalBytes)
+    {
+      aggregateTotalBytes += pair.Value;
+      if (packageDownloadedBytes.TryGetValue(pair.Key, out long downloaded))
+      {
+        downloadedBytes += Math.Min(downloaded, pair.Value);
+      }
+    }
+
+    foreach (var pair in packageTotalCounts)
+    {
+      aggregateTotalCount += pair.Value;
+      if (packageDownloadedCounts.TryGetValue(pair.Key, out int downloaded))
+      {
+        completedCount += Math.Min(downloaded, pair.Value);
+      }
+    }
+
+    if (forceComplete)
+    {
+      downloadedBytes = aggregateTotalBytes;
+      completedCount = aggregateTotalCount;
+    }
+
+    float progress = aggregateTotalBytes > 0
+      ? Mathf.Clamp01((float)downloadedBytes / aggregateTotalBytes)
+      : (stage == UpdateStage.Completed ? 1f : 0f);
+
+    totalDownloadBytes = aggregateTotalBytes;
+    totalDownloadCount = aggregateTotalCount;
+    CurrentUpdateProgress = new UpdateProgress(
+      stage,
+      currentPackageName ?? string.Empty,
+      downloadedBytes,
+      aggregateTotalBytes,
+      completedCount,
+      aggregateTotalCount,
+      progress,
+      errorMessage ?? string.Empty);
+
+    try
+    {
+      UpdateProgressChanged?.Invoke(CurrentUpdateProgress);
+    }
+    catch (Exception exception)
+    {
+      // 订阅者是表现层，不能因为 UI 回调异常中断资源下载。
+      Debug.LogException(exception);
+    }
+  }
+
+  private static void RegisterPackageDownloadInfo(string packageName, ResourceDownloaderOperation downloader)
+  {
+    packageTotalBytes[packageName] = downloader.TotalDownloadBytes;
+    packageDownloadedBytes[packageName] = 0;
+    packageTotalCounts[packageName] = downloader.TotalDownloadCount;
+    packageDownloadedCounts[packageName] = 0;
+    PublishUpdateProgress(UpdateStage.PreparingDownload, packageName, string.Empty);
+  }
+
+  private static void ReportPackageProgress(DownloadProgressChangedEventArgs args)
+  {
+    packageDownloadedBytes[args.PackageName] = args.CurrentDownloadBytes;
+    packageDownloadedCounts[args.PackageName] = args.CurrentDownloadCount;
+    PublishUpdateProgress(UpdateStage.Downloading, args.PackageName, string.Empty);
+  }
+
+  private static void CompletePackageDownload(string packageName, ResourceDownloaderOperation downloader)
+  {
+    packageDownloadedBytes[packageName] = downloader.TotalDownloadBytes;
+    packageDownloadedCounts[packageName] = downloader.TotalDownloadCount;
+    PublishUpdateProgress(UpdateStage.Downloading, packageName, string.Empty);
   }
 
   /// <summary>
@@ -55,7 +279,7 @@ public static class YooAssetManager
   /// </summary>
   /// <remarks>
   /// 资源包销毁本身是 YooAsset 的异步操作。等待它完成后再销毁 YooAsset 总驱动，
-  /// 并额外等待两帧，可以给文件流、场景句柄和 Unity 原生资源足够的收尾时间，
+  /// 并额外等待一帧，可以给文件流、场景句柄和 Unity 原生资源足够的收尾时间，
   /// 降低下一次 PlayMode 或 ParrelSync 编辑器启动时的文件占用冲突。
   /// </remarks>
   public static async UniTask ShutdownAsync()
@@ -75,6 +299,14 @@ public static class YooAssetManager
 
     try
     {
+      // 先让 UI 释放对 TMP 材质、字体资源的使用，再进入异步包销毁流程。
+      NotifyBeforeShutdown();
+
+      // AssetLauncher 的 OnDestroy 可能早于 UIManager 执行。
+      // 先让本帧所有 UI 对象完成 OnDisable/OnDestroy，再释放 YooAsset 材质和字体资源，
+      // 避免 TMP_SubMeshUI 在 OnDisable 中访问已经被销毁的 Material。
+      await UniTask.NextFrame();
+
       if (YooAssets.IsInitialized)
       {
         ResourcePackage[] packages = new List<ResourcePackage>(YooAssets.GetPackages()).ToArray();
@@ -110,9 +342,10 @@ public static class YooAssetManager
         YooAssets.Destroy();
       }
 
-      // YooAssets.Destroy 会释放文件系统和驱动，但 Unity 原生对象的销毁通常要到后续帧才完成。
-      await UniTask.NextFrame();
-      await Resources.UnloadUnusedAssets();
+      // YooAssets.Destroy 会释放文件系统和驱动。
+      // 退出 PlayMode 时不要主动调用 Resources.UnloadUnusedAssets：
+      // 它可能在 TMP 的最后一次 OnDisable 之前回收字体材质，造成 MissingReferenceException。
+      // Unity 编辑器/应用退出时会自行回收未使用资源。
       await UniTask.NextFrame();
     }
     finally
@@ -142,6 +375,7 @@ public static class YooAssetManager
   {
     // 初始化资源系统
     Debug.Log("初始化资源系统");
+    SetUpdateStage(UpdateStage.Initializing);
     YooAssets.Initialize();
 
     // 创建默认的资源包
@@ -307,6 +541,7 @@ public static async UniTask<RequestPackageVersionOperation> RequestPackageVersio
     // var package = YooAssets.GetPackage("DefaultPackage");
     // var versionOperation = package.RequestPackageVersionAsync();
     Debug.Log("请求资源版本号");
+    SetUpdateStage(UpdateStage.CheckingVersion, packageName);
     var versionOperation = YooAssets.GetPackage(packageName).RequestPackageVersionAsync();
 
     await versionOperation;
@@ -401,6 +636,7 @@ public static long GetDownLoadInfo(string packageName = DefaultPackageName)
     var downloader = YooAssets.GetPackage(packageName).CreateResourceDownloader(new ResourceDownloaderOptions(downloadingMaxNum, failedTryAgain));
     //将对应包的dowloader加入字典
     downloaderDic[packageName] = downloader;
+    RegisterPackageDownloadInfo(packageName, downloader);
     //没有需要下载的资源
     if (downloader.TotalDownloadCount == 0)
     {        
@@ -436,13 +672,27 @@ public static long GetDownLoadInfo(string packageName = DefaultPackageName)
     if(downloader.TotalDownloadBytes == 0)
     {
         Debug.Log($"没有需要下载的资源:{packageName}");
+         CompletePackageDownload(packageName, downloader);
          return downloader;
     }
     //注册回调方法
-    downloader.DownloadCompleted += onDownloadCompletedFunction; //当下载器结束（无论成功或失败）
-    downloader.DownloadError += onDownloadErrorFunction; //当下载器发生错误
-    downloader.DownloadProgressChanged += onDownloadProgressChangedFunction; //当下载进度发生变化
-    downloader.DownloadFileStarted += onDownloadFileStartedFunction; //当开始下载某个文件
+    if (onDownloadCompletedFunction != null)
+    {
+      downloader.DownloadCompleted += onDownloadCompletedFunction; //当下载器结束（无论成功或失败）
+    }
+    if (onDownloadErrorFunction != null)
+    {
+      downloader.DownloadError += onDownloadErrorFunction; //当下载器发生错误
+    }
+    downloader.DownloadProgressChanged += ReportPackageProgress;
+    if (onDownloadProgressChangedFunction != null)
+    {
+      downloader.DownloadProgressChanged += onDownloadProgressChangedFunction; //当下载进度发生变化
+    }
+    if (onDownloadFileStartedFunction != null)
+    {
+      downloader.DownloadFileStarted += onDownloadFileStartedFunction; //当开始下载某个文件
+    }
 
     //开启下载
     downloader.StartDownload();
@@ -451,11 +701,11 @@ public static long GetDownLoadInfo(string packageName = DefaultPackageName)
     //检测下载结果
     if (downloader.Status == EOperationStatus.Succeeded)
     {
-        //下载成功
+        CompletePackageDownload(packageName, downloader);
     }
     else
     {
-        //下载失败
+        FailUpdate(downloader.Error);
     }
     return downloader;
   }
@@ -467,6 +717,7 @@ public static long GetDownLoadInfo(string packageName = DefaultPackageName)
     Action<DownloadFileStartedEventArgs> onDownloadFileStartedFunction,
     string[] packageNames)
   {
+    SetUpdateStage(UpdateStage.Downloading);
     bool isSuccess = true;
     ResourceDownloaderOperation downloader = null;
     foreach (var packageName in packageNames)
@@ -480,6 +731,7 @@ public static long GetDownLoadInfo(string packageName = DefaultPackageName)
       if (downloader.TotalDownloadBytes == 0)
       {
         Debug.Log($"资源包没有需要下载的内容:{packageName}");
+        CompletePackageDownload(packageName, downloader);
         continue;
       }
 
@@ -487,11 +739,12 @@ public static long GetDownLoadInfo(string packageName = DefaultPackageName)
       if(downloader.Status != EOperationStatus.Succeeded)
       {
         Debug.Log($"资源包{packageName}下载失败:{downloader.Error}");
+        FailUpdate(downloader.Error);
         isSuccess = false;
         break;
       }
     }
-    //返回一个bool让外面知道是否下载成功
+    // 下载完成后由 AssetLauncher 在 DLL 加载和其他启动步骤完成时统一标记 Completed。
     return isSuccess;
   }
 #endregion

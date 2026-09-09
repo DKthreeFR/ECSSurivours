@@ -131,7 +131,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 5
   rotationSharpness: 8
-  maxHp: 100
+  maxHp: 200
   dissolveDuration: 0.8
 --- !u!114 &131521266791040877
 MonoBehaviour:
@@ -146,7 +146,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CharacterId: Player
-  PlayerName: "\u73A9\u5BB6\u4E00\u53F7"
+  PlayerName: "\u89D2\u8272A"
   PlayerIcon: {fileID: 21300000, guid: 30fa56e4070dd3945b6d4942c9a017c1, type: 3}
   RespawnInvulnerabilityDuration: 2
   MaxRespawnCount: 1
@@ -213,8 +213,8 @@ MonoBehaviour:
   AttractionRadius: 5
   PickupRadius: 0.6
   AttractionSpeed: 8
-  FirstLevelExperience: 5
-  ExperiencePerLevel: 5
+  FirstLevelExperience: 130
+  ExperiencePerLevel: 130
 --- !u!1 &6943408272447931456
 GameObject:
   m_ObjectHideFlags: 0

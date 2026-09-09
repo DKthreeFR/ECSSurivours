@@ -1,12 +1,9 @@
-using System.IO;
-using System.Collections;
-using System.Collections.Generic;
+
 using UnityEngine;
 using Unity.Entities;
 using Unity.Transforms;
 using Unity.Mathematics;
 using Unity.Burst;
-using UnityEditor.Build.Pipeline.Interfaces;
 using Unity.Physics;
 using Unity.Collections;
 using Unity.Physics.Systems;

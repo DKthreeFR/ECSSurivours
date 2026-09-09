@@ -1,5 +1,44 @@
 # ECS SurvivorsLike 开发状态
 
+## 联机重开本地武器与道具残留修复（2026-09-09）
+
+- [x] 定位本地/远端表现不一致：服务端重开后会清空 `RoomPlayer.Weapons` 并恢复初始武器；远端显示系统按完整快照销毁旧实体，本地玩家实体则跨局保留，原同步逻辑只添加/覆盖武器，未移除已失效组件和 `PlayerOwnedCard` 记录。
+- [x] `NetworkLocalWeaponRuntimeSyncSystem` 现在只在同一房间已见结算状态、随后收到“第 1 波进行中”时认定新局；首次进房不会误触发，并会等待完整初始武器快照后执行清理。
+- [x] 新局清理会销毁本地旧直线子弹、环绕物和领域实体，清空命中/开火意图与背包图标记录，移除旧武器/冷却组件，并根据当前服务端快照重新应用初始武器。
+- [x] 首次生成时捕获各角色基础生命、移速、拾取和复活状态；联机重开后恢复这些值，避免道具属性残留。`Assembly-CSharp.csproj` 构建通过（0 error；项目既有 1 条 nullable 警告）。
+- [ ] 待双客户端回归：两名玩家均购买额外武器与道具后完成对局、全员确认重开，确认本地与远端都只保留初始武器/图标，且新局开场没有旧子弹、领域或环绕物命中日志。
+
+## GameScene 重开与 SubScene 生命周期修复（2026-09-09）
+
+- [x] 核对 `GameScene.unity` 的 `MoonEntityScene`：其 `_SceneAsset` 仍稳定引用 `Assets/Scenes/MySubScene/EntityScene.unity`，GUID 为 `3b82306903565884b9ec14509ac87430`；当前不是序列化引用丢失。
+- [x] 根据 Player.log 定位打包崩溃：`StraightBulletWeaponSystem` 使用 `BeginInitializationEntityCommandBufferSystem` 延迟实例化子弹，场景卸载后 ECB 仍引用已销毁的 SubScene 预制体 Entity，最终触发 Burst `ArgumentException`。
+- [x] 重开流程现在先进入运行时清理状态，等待 ECB 播放后再清理动态玩家并以 YooAsset 重载 `GameScene`；新场景加载完成后解除清理状态。
+- [x] 三种本地武器在清理期停止创建/更新；直线子弹改为当前帧 Playback，并验证子弹预制体 Entity 仍有效后才实例化。
+- [ ] 待 Unity Editor 与 Windows Player 回归：完成一局后点击重新开始，确认无 `StraightBulletWeaponSystem`、`EntityCommandBuffer` 或已销毁 Entity 异常；GameScene 的 SubScene 自动加载后再生成玩家与导航网格。
+
+## YooAsset 整体更新进度（2026-09-01）
+
+- [x] `YooAssetManager` 对外提供跨资源包的整体更新状态和 `UpdateProgressChanged` 事件。
+- [x] 状态包含初始化/版本检查/准备下载/下载中/完成/失败阶段、当前包名、总/已下载字节数、总/已完成文件数和 `0～1` 整体进度。
+- [x] `AssetLauncher` 已接入阶段、失败和完成状态；完成状态包含可选 HybridCLR DLL 加载结果。
+- [x] 保留原有 YooAsset 下载回调，未修改 Fantasy 协议和服务端。
+- [x] `GameRuntime.csproj` 构建通过；项目原有 UniTask 分析器警告仍存在。
+- [ ] 后续新增更新 UI，订阅 `YooAssetManager.UpdateProgressChanged` 显示进度条和阶段文本。
+
+## PlayerCore ECS 预制体打包兼容（2026-09-01）
+
+- [x] 修复 `PlayerSpawnAuthoring.cs` 中 `GameObject` 到 `EntityPrefabReference` 的构造错误。
+- [x] 通过 Asset GUID 显式构造 ECS 预制体引用，兼容 YooAsset 打包触发的编译上下文。
+- [ ] 在 Unity 中重新烘焙 `EntityScene`，再执行 YooAsset 打包验证 PlayerCore 引用有效。
+
+## 计划：好友与聊天客户端热更新 Demo（2026-09-01）
+
+- [x] 明确第一套热更新目标为“好友聊天系统 1.1”：在线排序、未读红点、聊天打开后清除未读与更新后的 UI 资源。
+- [x] 明确固定首包边界：YooAsset/HybridCLR 启动、UIManager 基础接口、Fantasy 协议与 Handler、FantasyNetworkManager、服务端逻辑和 ECS 核心不迁移。
+- [x] 明确热更新边界：FriendsPart 的纯 UI 表现与交互编排迁入 `HotUpdate.dll`；面板、好友项、聊天行和红点资源放入 `UIPrefab` 包。
+- [x] 编写完整制作方向、数据流、发布和验收清单：`Doc/FriendsChat_HotUpdate_Direction.md`。
+- [ ] 后续开始实施时：将 `Code` 包纳入更新清单，建立固定 Friends 数据桥和 HotUpdate 稳定入口，再逐步迁移 FriendsPart UI 代码。
+
 ## V1 大厅、房间与离房流程整理
 
 - [x] 客户端网络请求统一复用当前 Session 有效性检查。

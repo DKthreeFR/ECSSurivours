@@ -34,6 +34,8 @@ public sealed class FantasyNetworkManager : MonoBehaviour
         }
 
         DontDestroyOnLoad(gameObject);
+        friendsRuntimeAdapter = new FantasyFriendsRuntimeAdapter(this);
+        FriendsRuntime.SetService(friendsRuntimeAdapter);
         EnsureInput();
     }
 
@@ -110,6 +112,7 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     [SerializeField] private string testTag = "Unity RPC test";
 
     private Session session;
+    private FantasyFriendsRuntimeAdapter friendsRuntimeAdapter;
     private bool isConnecting;
     private bool testSent;
     private readonly List<NetworkRoomMemberSnapshot> members = new();
@@ -1413,6 +1416,8 @@ public sealed class FantasyNetworkManager : MonoBehaviour
         }
 
         Instance = null;
+        FriendsRuntime.ClearService(friendsRuntimeAdapter);
+        friendsRuntimeAdapter = null;
         isConnecting = false;
         IsConnected = false;
         session = null;

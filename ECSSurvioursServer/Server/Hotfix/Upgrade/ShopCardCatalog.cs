@@ -56,20 +56,20 @@ public static class ShopCardCatalog
         switch (weaponId)
         {
             case "StraightBulletWeapon":
-                state.Cooldown = 1f;
+                state.Cooldown = 0.1f;
                 state.DetectionSize = 7f;
                 state.BulletMoveSpeed = 10f;
                 state.AttackDamage = 50;
                 return true;
             case "CircleBulletWeapon":
                 state.AttackDamage = 50;
-                state.RotationSpeed = 180f;
+                state.RotationSpeed = 360f;
                 state.OrbitDistance = 2f;
                 state.OrbitCount = 2;
                 return true;
             case "AreaBulletWeapon":
                 state.AttackDamage = 100;
-                state.Cooldown = 1f;
+                state.Cooldown = 0.1f;
                 state.AttackRange = 5f;
                 return true;
             default:
@@ -89,7 +89,7 @@ public static class ShopCardCatalog
         switch (state.WeaponId)
         {
             case "StraightBulletWeapon":
-                state.Cooldown = MathF.Max(0f, state.Cooldown - 0.2f);
+                state.Cooldown = MathF.Max(0f, state.Cooldown - 0.02f);
                 state.DetectionSize = MathF.Max(0f, state.DetectionSize + 5f);
                 state.BulletMoveSpeed = MathF.Max(0f, state.BulletMoveSpeed + 10f);
                 state.AttackDamage = Math.Max(0, state.AttackDamage + 50);
@@ -101,7 +101,7 @@ public static class ShopCardCatalog
                 break;
             case "AreaBulletWeapon":
                 state.AttackDamage = Math.Max(0, state.AttackDamage + 10);
-                state.Cooldown = MathF.Max(0f, state.Cooldown - 0.1f);
+                state.Cooldown = MathF.Max(0f, state.Cooldown - 0.02f);
                 state.AttackRange = MathF.Max(0f, state.AttackRange + 1f);
                 break;
             default:

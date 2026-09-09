@@ -1,5 +1,79 @@
 # Changelog
 
+## [0.11.0-preview] - 2024-12-11
+
+### Changed:
+* api: change the accessor of internal test classes to internal
+* api: change the accessor of UTS3MaterialHeaderScope to internal
+* api: change the accessor of UTS3MaterialHeaderScopeList to internal
+* api: change the accessor of UTS3MaterialEditorExtension and MaterialEditorExtension to internal
+* docs: update Unity Editor Compatibility
+* deps:  use com.unity.film-internal-utilities@0.19.2-preview
+
+### Removed:
+* api: remove unused empty UniversalToonShaderInfo class
+
+## [0.10.2-preview] - 2024-08-20
+### Fixed:
+* Plane objects can not be chosen from their front face in SceneViews.
+* Wrong include path for Linux systems.
+
+## [0.10.1-preview] - 2024-07-08
+### Fixed:
+* URP Shader Eroors on newer then Unity 6000.0.9.
+* HDRP Shder Erorrs on Unity 6. (Thanks to riina)
+* SceneView Flickers when Light probe on HDRP shaders.
+
+
+## [0.10.0-preview] - 2024-04-14
+### Updated:
+* URP shader is compatible with DOTS instancing. (Thanks to Hum9183)
+### Fixed:
+* Base Map/1st Shade Map/2nd Shade Map missing Tiling & Offset values are applied to Clipping Masks.
+* Undoing/Redoing Tiling & Offset won't be reflected on the screen until slection is changed.(Thanks to Hum9183)
+
+## [0.9.7-preview] - 2024-03-20
+### Updated
+* URP Shader is comaptible with Light Layer.   (Thanks to Hum9183)
+* Fixed:Base Map/1st Shade Map/2nd Shade Map missing Tiling & Offset controls for all the render pipelines. (Thanks to Hum9183)
+
+## [0.9.6-preview] - 2023-09-24
+### Updated
+* URP Shader is comaptible with DECAL.	(Thanks to Hum9183Hum9183)
+* Installation manual is suitable for new than Unity 2021.
+### Fixed:
+* A invalid reqnder queue when when Clipping is "On" or "Clip Transparency". (Thanks to TakeshiMiyakawaCR)
+
+## [0.9.5-preview] - 2023-08-25
+### Fixed
+* A URP Shader error when using newer than 2023.1.3.
+* A Null Reference Exception error with HDRP tesslation shader.
+
+## [0.9.4-preview] - 2023-05-01
+* Added a exlanation for URP line issue  into Kown Issues.
+
+## [0.9.3-preview] - 2023-04-18
+* Deleted warnings when creating materials with URP and Built-in shaders.
+
+## [0.9.2-preview] - 2023-04-12
+### Fixed
+* URP shader doesn't recieve shadows in player builds.
+
+## [0.9.1-preview] - 2023-03-30
+### Fixed
+* Some wrong information for shader path in docs.
+* Errors caused by mishandling for analytics.
+
+## [0.9.0-preview] - 2023-03-16
+### Updated
+* Minimum Unity version is 2020.3.45, 2021.3.19,2022.2.11.
+* Compatiblity with Universal RP Forward+.
+
+## [0.8.5-preview] - 2023-02-13
+### Fixed:
+* Some wrong information in docs.
+
+
 ## [0.8.4-preview] - 2023-01-19
 ### Updated:
 * Shaders are compatible with some console platforms.

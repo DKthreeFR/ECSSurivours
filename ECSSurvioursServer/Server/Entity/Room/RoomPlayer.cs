@@ -104,10 +104,10 @@ public sealed class RoomPlayer : Entity
     public float Experience;
 
     /// <summary>下一次升级所需经验阈值。</summary>
-    public float NextLevelExperience = 5f;
+    public float NextLevelExperience = 130f;
 
     /// <summary>每次升级后增加的经验阈值。</summary>
-    public float ExperiencePerLevel = 5f;
+    public float ExperiencePerLevel = 130f;
 
     /// <summary>服务端权威玩家等级。</summary>
     public int Level = 1;

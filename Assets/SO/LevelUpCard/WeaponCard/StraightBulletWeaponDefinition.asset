@@ -16,5 +16,5 @@ MonoBehaviour:
   BulletAuthoring: {fileID: -4225350552007265719, guid: 68457a142d56e4544923f66bbd74434d, type: 3}
   BulletMoveSpeed: 10
   BulletAttackDamage: 50
-  WeaponCooldown: 1
+  WeaponCooldown: 0.1
   WeaponDetectionSize: 7
