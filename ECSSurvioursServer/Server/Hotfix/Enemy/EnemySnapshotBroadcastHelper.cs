@@ -32,6 +32,11 @@ public static class EnemySnapshotBroadcastHelper
                 message.Projectiles.Add(CreateProjectileState(projectile));
             }
 
+            foreach (var killedEnemyId in room.PendingKilledEnemyIds)
+            {
+                message.KilledEnemyIds.Add(killedEnemyId);
+            }
+
             try
             {
                 session.Send(message);
@@ -41,6 +46,8 @@ public static class EnemySnapshotBroadcastHelper
                 message.Dispose();
             }
         }
+
+        room.PendingKilledEnemyIds.Clear();
     }
 
     /// <summary>把服务端 Enemy 实体复制成对象池消息中的一个状态项。</summary>

@@ -11,12 +11,12 @@ public sealed class UpgradeAttrPanelBridge : MonoBehaviour
     [SerializeField] private UpgradeAttrPanelView view;
 
     private UpgradeAttrPanelViewModel viewModel;
-    private World world;
-    private EntityQuery playerQuery;
-    private bool queryCreated;
+    private readonly UiPlayerQuery<PlayerTag> playerLookup = new();
+    private World world => playerLookup.World;
     private bool networkSelectionInProgress;
     private bool networkRefreshInProgress;
-    private int lastNetworkStateSignature;
+    private NetworkUpgradeSnapshot lastNetworkSnapshot;
+    private Entity lastNetworkPlayer;
 
     // 属性卡预制体由 UIManager 从 YooAsset 加载后注入。
     public void Configure(GameObject cardPrefab)
@@ -94,21 +94,12 @@ public sealed class UpgradeAttrPanelBridge : MonoBehaviour
             return;
         }
 
-        var signature = snapshot.WaveNumber * 31 + (snapshot.IsOpen ? 1 : 0);
-        signature = signature * 31 + snapshot.Gold;
-        signature = signature * 31 + snapshot.RefreshCost;
-        signature = signature * 31 + snapshot.RefreshCount;
-        foreach (var option in snapshot.Options)
-        {
-            signature = signature * 31 + option.CardId.GetHashCode();
-        }
-        if (signature == lastNetworkStateSignature)
-        {
-            return;
-        }
+        if (!TryGetPlayer(out var player) ||
+            (ReferenceEquals(snapshot, lastNetworkSnapshot) && player == lastNetworkPlayer)) return;
 
-        lastNetworkStateSignature = signature;
         RefreshFromNetwork(snapshot);
+        lastNetworkSnapshot = snapshot;
+        lastNetworkPlayer = player;
     }
 
     private void RefreshCards()
@@ -265,7 +256,7 @@ public sealed class UpgradeAttrPanelBridge : MonoBehaviour
                 world.EntityManager.SetComponentData(playerEntity, gold);
             }
 
-            lastNetworkStateSignature = int.MinValue;
+            lastNetworkSnapshot = null;
         }
         finally
         {
@@ -370,24 +361,7 @@ public sealed class UpgradeAttrPanelBridge : MonoBehaviour
         return manager != null && manager.RoomId != 0 && snapshot != null;
     }
 
-    private bool TryGetPlayer(out Entity playerEntity)
-    {
-        playerEntity = Entity.Null;
-        if (world == null || !world.IsCreated)
-        {
-            world = World.DefaultGameObjectInjectionWorld;
-            if (world == null || !world.IsCreated)
-            {
-                return false;
-            }
-
-            playerQuery = world.EntityManager.CreateEntityQuery(
-                ComponentType.ReadOnly<PlayerTag>());
-            queryCreated = true;
-        }
-
-        return playerQuery.TryGetSingletonEntity<PlayerTag>(out playerEntity);
-    }
+    private bool TryGetPlayer(out Entity playerEntity) => playerLookup.TryGet(out playerEntity);
 
     private static string GetCardName(UpgradeCardOption option)
     {
@@ -419,11 +393,6 @@ public sealed class UpgradeAttrPanelBridge : MonoBehaviour
 
         view?.Unbind();
         viewModel?.Dispose();
-        if (queryCreated && world != null && world.IsCreated)
-        {
-            playerQuery.Dispose();
-        }
-
-        queryCreated = false;
+        playerLookup.Dispose();
     }
 }

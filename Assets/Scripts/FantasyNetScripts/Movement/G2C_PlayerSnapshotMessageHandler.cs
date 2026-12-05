@@ -29,6 +29,7 @@ public sealed class G2C_PlayerSnapshotMessageHandler : Message<G2C_PlayerSnapsho
         }
 
         // 旧房间的延迟消息不能覆盖当前房间的位置数据。
+        //确认这个快照属于当前房间
         if (networkManager.RoomId == 0 || networkManager.RoomId != message.RoomId)
         {
             Debug.LogWarning(

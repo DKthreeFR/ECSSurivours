@@ -46,4 +46,16 @@ public struct AreaBulletWeaponCardConfig : IComponentData
     public float CooldownReduction;
     public float RangeBonus;
 }
+// 霰弹枪的基础数值与再次购买增量。
+public struct ShotgunWeaponCardConfig : IComponentData
+{
+    public float BaseCooldown;
+    public float BaseDetectionSize;
+    public float BaseMoveSpeed;
+    public int BaseAttackDamage;
+    public float CooldownReduction;
+    public float DetectionSizeBonus;
+    public float BulletMoveSpeedBonus;
+    public int BulletAttackDamageBonus;
+}
 #endregion

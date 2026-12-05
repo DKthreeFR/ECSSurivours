@@ -398,10 +398,12 @@ message PlayerPositionState
 	float PickupRange = 15;
 	// 服务端权威的掉落物吸附速度；客户端本地和远端玩家都使用同一数值。
 	float PickupSpeed = 16;
+	// 服务端权威的当前移动速度。客户端必须用它驱动本地表现和预测重放。
+	float MoveSpeed = 17;
 }
 
 // 服务端向当前房间广播的敌人快照。
-// 客户端只根据这份快照创建、更新和销毁敌人 ECS 实体，不自行决定敌人的生命周期。
+// 客户端根据这份快照创建和更新敌人；权威击杀后可延迟销毁显示实体以播放死亡表现。
 message G2C_EnemySnapshotMessage // IMessage
 {
 	// 快照所属的房间，客户端必须忽略其他房间的消息。
@@ -412,6 +414,8 @@ message G2C_EnemySnapshotMessage // IMessage
 	repeated EnemyState Enemies = 3;
 	// 当前仍然存在的服务端敌人投射物；客户端只用它创建和更新视觉子弹。
 	repeated EnemyProjectileState Projectiles = 4;
+	// 自上一份快照以来，服务端确认被击杀的敌人 ID；客户端据此播放死亡表现。
+	repeated int64 KilledEnemyIds = 5;
 }
 
 // 服务端向房间成员广播的对局生命周期快照。
@@ -626,8 +630,32 @@ message C2G_EnemyHitMessage // IMessage
 {
 	// 服务端生成的本局敌人唯一 ID。
 	int64 EnemyId = 1;
-	// 客户端本地命中时使用的稳定武器 ID；服务端必须与当前 RoomPlayer.WeaponId 比对。
+	// 命中时使用的稳定武器 ID；服务端校验玩家是否拥有这把武器。
 	string WeaponId = 2;
+	// 命中所属房间，防止换房后的迟到消息作用于新房间。
+	int64 RoomId = 3;
+	// 当前客户端递增的命中序号。只过滤重复提交，允许同一 Tick 多次命中同一目标。
+	int64 HitSequence = 4;
+}
+
+// 每 Tick 一批，只发送给造成伤害的玩家本人；事件不能当作最新状态覆盖。
+message G2C_WeaponHitResultMessage // IMessage
+{
+	int64 RoomId = 1;
+	int64 RoomPlayerId = 2;
+	int64 ServerTick = 3;
+	repeated EnemyDamageResult Results = 4;
+}
+
+message EnemyDamageResult
+{
+	int64 HitSequence = 1;
+	int64 EnemyId = 2;
+	// 显示本次攻击的结算伤害，允许超杀，不按剩余血量截断。
+	int32 Damage = 3;
+	float PositionX = 4;
+	float PositionY = 5;
+	float PositionZ = 6;
 }
 
 // 客户端报告一次武器开火意图；服务端会从当前 Session 反查玩家和已确认武器。

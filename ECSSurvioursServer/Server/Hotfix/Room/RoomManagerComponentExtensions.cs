@@ -73,6 +73,14 @@ public static class RoomManagerComponentExtensions
             return false;
         }
 
+        // GameScene 加载由 Playing 状态触发；进入该状态后不再接收新成员。
+        if (room.State == Room.PlayingState)
+        {
+            errorCode = RoomErrorCode.AlreadyStarted;
+            room = null!;
+            return false;
+        }
+
         if (room.Members.Count >= room.MaxPlayerCount)
         {
             errorCode = RoomErrorCode.RoomFull;
@@ -121,9 +129,7 @@ public static class RoomManagerComponentExtensions
         player.InputMoveX = 0f;
         player.InputMoveZ = 0f;
         player.LastReceivedInputTick = -1;
-        player.LastEnemyHitServerTick = -1;
-        player.LastEnemyHitEnemyId = 0;
-        player.LastWeaponFireServerTick = -1;
+        player.LastEnemyHitSequence = 0;
     }
 
     /// <summary>从对象池取出房间后，恢复创建大厅所需的最小初始状态。</summary>
@@ -135,6 +141,7 @@ public static class RoomManagerComponentExtensions
         room.MaxPlayerCount = maxPlayerCount;
         room.OwnerRoomPlayerId = 0;
         room.Members.Clear();
+        RoomDamageSimulation.Clear(room);
         room.UpgradePhase = 0;
         room.UpgradeWaveNumber = 0;
         room.ShopPhase = 0;
@@ -312,6 +319,16 @@ public static class RoomManagerComponentExtensions
             }
         }
 
+        // 在切换到 Playing 前加载一次 Luban 波次配置。配置错误是可预期的部署问题，
+        // 需要拒绝本次开始，而不能先进入 Playing 再让 Tick 中途抛出异常。
+        if (!WaveConfigStore.EnsureLoaded(out var configError))
+        {
+            errorCode = RoomErrorCode.WaveConfigUnavailable;
+            Log.Error($"[Room] Start rejected: wave config unavailable. Error={configError}");
+            room = null!;
+            return false;
+        }
+
         currentPlayer.IsLoadoutReady = true;
         room.State = Room.PlayingState;
         return true;
@@ -445,21 +462,11 @@ public static class RoomManagerComponentExtensions
             member.InputMoveX = 0f;
             member.InputMoveZ = 0f;
             member.LastReceivedInputTick = -1;
-            member.LastEnemyHitServerTick = -1;
-            member.LastEnemyHitEnemyId = 0;
-            member.LastWeaponFireServerTick = -1;
-            member.Weapons.Clear();
-            if (ShopCardCatalog.TryCreateWeapon(member.WeaponId, out var initialWeapon))
-            {
-                member.Weapons.Add(initialWeapon);
-            }
-            member.ResetSettlementState();
-            member.Gold = RoomPlayer.InitialMatchGold;
+            // 成长、金币、武器和结算状态统一由下方 Start → ResetRoom 恢复。
         }
 
-        // Wave 模块会清理敌人并将波次恢复到第 1 波；同时确保服务端循环仍在运行。
-        // 重新开始不仅要恢复敌人循环，也要恢复玩家输入/位置快照循环。
-        // 两个循环是 Scene 级独立定时器，上一局结束时都会被停止，不能只启动 Enemy。
+        // Wave 模块会清理敌人并将波次恢复到第 1 波；同时确保统一服务端时钟仍在运行。
+        // 重新开始需要恢复玩家输入/位置快照循环；敌人随后由同一时钟按 3 Tick 分频执行。
         PlayerMovementSimulationRunner.StartFixedTick(self);
         EnemySimulationRunner.Start(self, room);
         restarted = true;
@@ -524,7 +531,8 @@ public static class RoomManagerComponentExtensions
         {
             self.Rooms.Remove(room.Id);
             // 房间销毁前先释放服务端 Enemy Entity，避免下一次对象池复用时残留上一局敌人。
-            EnemySimulationRunner.ResetRoom(room);
+            EnemySimulationRunner.ClearRoomEnemies(room);
+            EnemySimulationRunner.ClearRoomLoot(room);
             room.Dispose();
             return true;
         }

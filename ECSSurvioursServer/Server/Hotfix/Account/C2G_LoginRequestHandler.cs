@@ -13,6 +13,7 @@ public sealed class C2G_LoginRequestHandler : MessageRPC<C2G_LoginRequest, G2C_L
     {
         var accountName = request.AccountName?.Trim().ToLowerInvariant() ?? string.Empty;
         var password = request.Password ?? string.Empty;
+        //检查是不是可行的账户或密码
         if (!AccountRules.IsValidAccountName(accountName) || !AccountRules.IsValidPassword(password))
         {
             response.ErrorCode = AccountErrorCode.InvalidInput;
@@ -21,6 +22,7 @@ public sealed class C2G_LoginRequestHandler : MessageRPC<C2G_LoginRequest, G2C_L
 
         try
         {
+            //确认账号唯一性
             await AccountRepository.EnsureIndex(session.Scene);
             var account = await AccountRepository.Find(session.Scene, accountName);
             if (account == null)

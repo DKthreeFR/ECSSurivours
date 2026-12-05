@@ -10,9 +10,10 @@ public static class WaveStateBroadcastHelper
     public static void Broadcast(Room room, long serverTick)
     {
         var remainingEnemies = room.RemainingEnemiesToSpawn + room.RemainingBossesToSpawn + room.Enemies.Count;
+        var waveConfig = WaveConfigStore.Current;
         var hasWaveRule = room.EnemyWaveIndex >= 0 &&
-                          room.EnemyWaveIndex < EnemyConstants.Waves.Length;
-        var waveRule = hasWaveRule ? EnemyConstants.Waves[room.EnemyWaveIndex] : default;
+                          room.EnemyWaveIndex < waveConfig.WaveCount;
+        var waveRule = hasWaveRule ? waveConfig.GetWave(room.EnemyWaveIndex) : default;
 
         foreach (var member in room.Members.Values)
         {

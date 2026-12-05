@@ -10,6 +10,7 @@ public sealed class C2G_AddFriendRequestHandler : MessageRPC<C2G_AddFriendReques
     protected override async FTask Run(Session session, C2G_AddFriendRequest request,
         G2C_AddFriendResponse response, Action reply)
     {
+        //查询主动添加方
         var owner = await FriendService.Current(session.Scene, session);
         if (owner == null)
         {
@@ -17,7 +18,8 @@ public sealed class C2G_AddFriendRequestHandler : MessageRPC<C2G_AddFriendReques
             Log.Warning($"[Friends] Add rejected: current account unavailable, SessionId={session.Id}, RequestedAccountId={request.AccountId}");
             return;
         }
-
+        
+        //查询被添加方
         var target = await AccountRepository.FindById(session.Scene, request.AccountId);
         if (target == null)
         {
@@ -28,7 +30,9 @@ public sealed class C2G_AddFriendRequestHandler : MessageRPC<C2G_AddFriendReques
 
         Log.Info($"[Friends] Add request: OwnerId={owner.Id}, TargetId={target.Id}, " +
                  $"OwnerPending={owner.PendingFriendRequestIds.Count}, TargetPending={target.PendingFriendRequestIds.Count}");
+        //不可以添加自己
         if (owner.Id == target.Id) { response.ErrorCode = FriendErrorCode.CannotAddSelf; return; }
+        //判断添加方和被添加方是不是已经是好友关系
         if (FriendService.IsFriend(owner, target.Id))
         {
             // 重复点击已经是好友的目标时按幂等成功处理，不重复写入关系。

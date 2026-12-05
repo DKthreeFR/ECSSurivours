@@ -50,6 +50,5 @@ public sealed class SessionRoomLifecycleSystem : DestroySystem<Session>
 
         // 只要还有一个 Playing 房间，所有房间共用的 Scene 级 30Hz 时钟就必须继续运行。
         PlayerMovementSimulationRunner.StopIfNoPlayingRooms(roomManager);
-        EnemySimulationRunner.StopIfNoPlayingRooms(roomManager);
     }
 }

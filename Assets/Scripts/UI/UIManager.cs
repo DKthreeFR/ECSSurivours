@@ -163,6 +163,7 @@ public sealed class UIManager : MonoBehaviour
         if (panelCache.TryGetValue(panelId, out var cachedPanel) && cachedPanel != null)
         {
             cachedPanel.SetActive(true);
+            BringPanelToFront(cachedPanel);
             return cachedPanel;
         }
 
@@ -200,6 +201,7 @@ public sealed class UIManager : MonoBehaviour
             // 将面板统一挂到持久化 Overlay Canvas 下，面板不依赖具体游戏场景的 Canvas。
             var panel = Instantiate(prefab, runtimeUiRoot, false);
             panel.SetActive(true);
+            BringPanelToFront(panel);
             panelCache[panelId] = panel;
             creationWaiter.TrySetResult(panel);
             return panel;
@@ -355,6 +357,18 @@ public sealed class UIManager : MonoBehaviour
 
         return asset;
     }
+
+    /// <summary>
+    /// 缓存面板再次显示时，也必须重新成为 Canvas 的最后一个同级节点。
+    /// 否则先打开再关闭的 FriendsPanel 会留在后创建的 RoomPanel 下方，虽然已激活却完全被遮住。
+    /// </summary>
+    private static void BringPanelToFront(GameObject panel)
+    {
+        if (panel != null && panel.transform.parent != null)
+        {
+            panel.transform.SetAsLastSibling();
+        }
+    }
 #region 确保UIManager正常初始化的Ensure方法
     /// <summary>
     /// 从 UIPrefab 创建唯一的跨场景 UI 根节点及主菜单。
@@ -401,6 +415,12 @@ public sealed class UIManager : MonoBehaviour
             // GlobalCanvas 组件也会执行 DontDestroyOnLoad；这里显式声明生命周期，
             // 即使以后预制体上的脚本被误删，UI 根节点也不会退回场景生命周期。
             DontDestroyOnLoad(globalCanvas);
+
+            var damageNumbersPrefab = await LoadUiAssetAsync<GameObject>("DamageNumbers");
+            if (damageNumbersPrefab != null)
+                Instantiate(damageNumbersPrefab, runtimeUiRoot).transform.SetAsFirstSibling();
+            else
+                Debug.LogError("伤害飘字预制体加载失败：UIPrefab/DamageNumbers。");
 
             var mainPanel = await GetPanelAsync(UiPanelId.MainMenu);
             if (mainPanel == null)

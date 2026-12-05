@@ -8,7 +8,7 @@
     ".NETCoreApp,Version=v8.0": {
       "Entity/1.0.0": {
         "dependencies": {
-          "Fantasy-Net": "2026.1.1001"
+          "Fantasy-Net": "2026.1.2003"
         },
         "runtime": {
           "Entity.dll": {}
@@ -30,7 +30,7 @@
           }
         }
       },
-      "Fantasy-Net/2026.1.1001": {
+      "Fantasy-Net/2026.1.2003": {
         "dependencies": {
           "CommandLineParser": "2.9.1",
           "MemoryPack.Core": "1.21.4",
@@ -141,12 +141,12 @@
       "path": "dnsclient/1.6.1",
       "hashPath": "dnsclient.1.6.1.nupkg.sha512"
     },
-    "Fantasy-Net/2026.1.1001": {
+    "Fantasy-Net/2026.1.2003": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-g2onzWgLveFJrp1X/XW9AP0BhEHxolMRseGxrbP7dYQ8Q5KSjww4MDZGcHefFv/EQg9l1dniqOCcu646dD7G0w==",
-      "path": "fantasy-net/2026.1.1001",
-      "hashPath": "fantasy-net.2026.1.1001.nupkg.sha512"
+      "sha512": "sha512-4lLOWWYD8hUnfveSlHDWSwC/gfxjoKb2BqyuKavFOfIi5soRC7TVYsq97MG+xor902KdOz+o1+zIqBaR9UyGKA==",
+      "path": "fantasy-net/2026.1.2003",
+      "hashPath": "fantasy-net.2026.1.2003.nupkg.sha512"
     },
     "MemoryPack.Core/1.21.4": {
       "type": "package",

@@ -19,6 +19,34 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     /// </summary>
     public static FantasyNetworkManager Instance { get; private set; }
 
+    private readonly Queue<DamageNumberEvent> damageNumbers = new Queue<DamageNumberEvent>();
+    private long lastDamageSequence;
+    private long minimumDamageTick;
+    public int DamageNumbersVersion { get; private set; }
+
+    public bool TryDequeueDamageNumber(out DamageNumberEvent damage) => damageNumbers.TryDequeue(out damage);
+
+    /// <summary>逐条复制并去重；同一帧收到的多个批次必须全部保留。</summary>
+    public void AddDamageResults(G2C_WeaponHitResultMessage message)
+    {
+        if (RoomId == 0 || RoomId != message.RoomId || RoomPlayerId != message.RoomPlayerId ||
+            message.ServerTick < minimumDamageTick || RoomState != 2) return;
+        foreach (var result in message.Results)
+        {
+            if (result == null || result.HitSequence <= lastDamageSequence || result.Damage <= 0 ||
+                !float.IsFinite(result.PositionX) || !float.IsFinite(result.PositionY) ||
+                !float.IsFinite(result.PositionZ)) continue;
+            lastDamageSequence = result.HitSequence;
+            // 上限只限制表现队列，避免卡顿恢复时积累大量过期数字。
+            if (damageNumbers.Count == 512) damageNumbers.Dequeue();
+            damageNumbers.Enqueue(new DamageNumberEvent
+            {
+                Value = result.Damage,
+                Position = new Unity.Mathematics.float3(result.PositionX, result.PositionY, result.PositionZ)
+            });
+        }
+    }
+
     // 关闭 Domain Reload 时，场景对象可能保留，但静态引用会在新一轮 Play Mode 中重新初始化。
     private static bool resetPending;
 
@@ -118,6 +146,7 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     private readonly List<NetworkRoomMemberSnapshot> members = new();
     private readonly List<NetworkPlayerPositionSnapshot> positions = new();
     private readonly List<NetworkEnemySnapshot> enemies = new();
+    private readonly List<long> killedEnemyIds = new();
     private readonly List<NetworkEnemyProjectileSnapshot> enemyProjectiles = new();
     private readonly List<NetworkLootSnapshot> loot = new();
     private readonly List<NetworkLootPickedSnapshot> lootPicked = new();
@@ -130,6 +159,14 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     private NetworkUpgradeSnapshot upgrade;
     private NetworkShopSnapshot shop;
     private readonly NetworkLocalInputHistory inputHistory = new();
+    public bool IsSettlementInputLocked { get; private set; }
+
+    private void BeginSettlementInputLock()
+    {
+        if (IsSettlementInputLocked) return;
+        IsSettlementInputLocked = true;
+        inputHistory.DiscardPendingInputs();
+    }
     private float nextPositionLogTime;
     private float nextPredictionLogTime;
     private float nextEnemyLogTime;
@@ -270,6 +307,8 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     /// 集合中的数据来自服务端广播，不保存对象池消息本身。
     /// </summary>
     public IReadOnlyList<NetworkRoomMemberSnapshot> RoomMembers => members;
+    // 成员快照和重置都有独立版本，Bridge 无需每帧重新转换名单和武器。
+    public long MembersVersion { get; private set; }
 
     /// <summary>
     /// 最近一次收到的服务端玩家位置快照，供 Movement 模块和 ECS Bridge 读取。
@@ -281,6 +320,7 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     /// 最近一次服务端敌人快照，供 FantasyNetworkEcsBridge 复制到 ECS。
     /// </summary>
     public IReadOnlyList<NetworkEnemySnapshot> Enemies => enemies;
+    public IReadOnlyList<long> KilledEnemyIds => killedEnemyIds;
 
     /// <summary>最近一次服务端敌人投射物快照，供 Enemy 模块显示远端子弹。</summary>
     public IReadOnlyList<NetworkEnemyProjectileSnapshot> EnemyProjectiles => enemyProjectiles;
@@ -707,6 +747,9 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     /// <param name="moveZ">移动 Z 分量。</param>
     public void RecordInput(long inputTick, float moveX, float moveZ)
     {
+      //如果输入目前被锁定（比如结算阶段 ），则不记录输入
+        if (IsSettlementInputLocked) moveX = moveZ = 0f;
+        //记录输入历史
         inputHistory.TryRecord(inputTick, moveX, moveZ);
     }
 
@@ -717,6 +760,7 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     public void SetMembers(IReadOnlyList<RoomPlayerState> players)
     {
         members.Clear();
+        MembersVersion++;
 
         if (players == null)
         {
@@ -771,6 +815,11 @@ public sealed class FantasyNetworkManager : MonoBehaviour
     /// </summary>
     private void ResetRoom()
     {
+        IsSettlementInputLocked = false;
+        damageNumbers.Clear();
+        lastDamageSequence = 0;
+        minimumDamageTick = 0;
+        DamageNumbersVersion++;
         RoomId = 0;
         RoomPlayerId = 0;
         RoomName = string.Empty;
@@ -780,8 +829,10 @@ public sealed class FantasyNetworkManager : MonoBehaviour
         EnemyServerTick = 0;
         LootServerTick = 0;
         members.Clear();
+        MembersVersion++;
         positions.Clear();
         enemies.Clear();
+        killedEnemyIds.Clear();
         enemyProjectiles.Clear();
         loot.Clear();
         lootPicked.Clear();
@@ -835,7 +886,8 @@ public sealed class FantasyNetworkManager : MonoBehaviour
                     player.Level,
                     player.NextLevelExperience,
                     player.PickupRange,
-                    player.PickupSpeed));
+                    player.PickupSpeed,
+                    player.MoveSpeed));
             }
         }
 
@@ -865,10 +917,11 @@ public sealed class FantasyNetworkManager : MonoBehaviour
 
     /// <summary>
     /// 复制服务端敌人快照。
-    /// 快照是“当前仍存在的全部敌人”，因此清空再写入可以自然表示敌人被服务端移除。
+    /// 快照是“当前仍存在的全部敌人”；击杀 ID 额外告诉表现层哪些移除应播放死亡效果。
     /// </summary>
     public void SetEnemies(IReadOnlyList<EnemyState> states,
-        IReadOnlyList<EnemyProjectileState> projectileStates, long serverTick)
+        IReadOnlyList<EnemyProjectileState> projectileStates,
+        IReadOnlyList<long> killedIds, long serverTick)
     {
       // 忽略旧服务端 Tick 的敌人快照，避免重复处理。
         if (serverTick < EnemyServerTick)
@@ -877,8 +930,20 @@ public sealed class FantasyNetworkManager : MonoBehaviour
         }
 
         enemies.Clear();
+        killedEnemyIds.Clear();
         enemyProjectiles.Clear();
         EnemyServerTick = serverTick;
+
+        if (killedIds != null)
+        {
+            foreach (var enemyId in killedIds)
+            {
+                if (enemyId != 0)
+                {
+                    killedEnemyIds.Add(enemyId);
+                }
+            }
+        }
 
         if (states != null)
         {
@@ -994,6 +1059,23 @@ public sealed class FantasyNetworkManager : MonoBehaviour
             return;
         }
 
+        if (wave != null && wave.WaveState != 0 && state.WaveState == 0)
+        {
+            damageNumbers.Clear();
+            minimumDamageTick = state.ServerTick;
+            DamageNumbersVersion++;
+        }
+
+        // 关闭升级面板不能解锁：后面还要进入商店、等待其他成员继续。
+        // 只在服务端确认新一波或新一局开始时解除输入限制。
+        if (IsSettlementInputLocked && state.WaveState == 0 && !state.IsWaveEnded &&
+            (wave == null || wave.WaveState != 0 || wave.IsWaveEnded ||
+             wave.CurrentWaveNumber != state.CurrentWaveNumber))
+        {
+            IsSettlementInputLocked = false;
+            inputHistory.DiscardPendingInputs();
+        }
+
         wave = new NetworkWaveSnapshot(
             state.RoomId,
             state.ServerTick,
@@ -1013,23 +1095,9 @@ public sealed class FantasyNetworkManager : MonoBehaviour
             return;
         }
 
-        var options = new List<NetworkUpgradeOptionSnapshot>();
-        if (state.Options != null)
-        {
-            foreach (var option in state.Options)
-            {
-                if (option == null || string.IsNullOrEmpty(option.CardId))
-                {
-                    continue;
-                }
+        var options = CopyUpgradeOptions(state.Options);
 
-                options.Add(new NetworkUpgradeOptionSnapshot(
-                    option.CardId,
-                    option.EffectType,
-                    option.AttributeType,
-                    option.AttributeValue));
-            }
-        }
+        if (state.IsOpen) BeginSettlementInputLock();
 
         upgrade = new NetworkUpgradeSnapshot(
             state.RoomId,
@@ -1054,20 +1122,7 @@ public sealed class FantasyNetworkManager : MonoBehaviour
             return;
         }
 
-        var options = new List<NetworkUpgradeOptionSnapshot>();
-        foreach (var option in response.Options)
-        {
-            if (option == null || string.IsNullOrEmpty(option.CardId))
-            {
-                continue;
-            }
-
-            options.Add(new NetworkUpgradeOptionSnapshot(
-                option.CardId,
-                option.EffectType,
-                option.AttributeType,
-                option.AttributeValue));
-        }
+        var options = CopyUpgradeOptions(response.Options);
 
         upgrade = new NetworkUpgradeSnapshot(
             upgrade.RoomId,
@@ -1089,19 +1144,9 @@ public sealed class FantasyNetworkManager : MonoBehaviour
             return;
         }
 
-        var options = new List<NetworkShopOptionSnapshot>();
-        if (state.Options != null)
-        {
-            foreach (var option in state.Options)
-            {
-                if (option == null || string.IsNullOrEmpty(option.CardId))
-                {
-                    continue;
-                }
+        var options = CopyShopOptions(state.Options);
 
-                options.Add(new NetworkShopOptionSnapshot(option.CardId, option.EffectType, option.Price, option.IsLocked));
-            }
-        }
+        if (state.IsOpen || state.IsReady) BeginSettlementInputLock();
 
         shop = new NetworkShopSnapshot(
             state.RoomId,
@@ -1127,16 +1172,7 @@ public sealed class FantasyNetworkManager : MonoBehaviour
             return;
         }
 
-        var options = new List<NetworkShopOptionSnapshot>();
-        foreach (var option in response.Options)
-        {
-            if (option == null || string.IsNullOrEmpty(option.CardId))
-            {
-                continue;
-            }
-
-            options.Add(new NetworkShopOptionSnapshot(option.CardId, option.EffectType, option.Price, option.IsLocked));
-        }
+        var options = CopyShopOptions(response.Options);
 
         shop = new NetworkShopSnapshot(
             shop.RoomId,
@@ -1149,6 +1185,27 @@ public sealed class FantasyNetworkManager : MonoBehaviour
             shop.ReadyPlayers,
             shop.TotalPlayers,
             options);
+    }
+
+    private static List<NetworkUpgradeOptionSnapshot> CopyUpgradeOptions(IReadOnlyList<UpgradeCardState> source)
+    {
+        var result = new List<NetworkUpgradeOptionSnapshot>();
+        if (source == null) return result;
+        foreach (var option in source)
+            if (option != null && !string.IsNullOrEmpty(option.CardId))
+                result.Add(new NetworkUpgradeOptionSnapshot(option.CardId, option.EffectType,
+                    option.AttributeType, option.AttributeValue));
+        return result;
+    }
+
+    private static List<NetworkShopOptionSnapshot> CopyShopOptions(IReadOnlyList<ShopCardState> source)
+    {
+        var result = new List<NetworkShopOptionSnapshot>();
+        if (source == null) return result;
+        foreach (var option in source)
+            if (option != null && !string.IsNullOrEmpty(option.CardId))
+                result.Add(new NetworkShopOptionSnapshot(option.CardId, option.EffectType, option.Price, option.IsLocked));
+        return result;
     }
 
     /// <summary>
@@ -1178,10 +1235,11 @@ public sealed class FantasyNetworkManager : MonoBehaviour
         {
             return;
         }
-
+        //确认已处理输入 删除输入队列中已经处理的输入
         var removedCount = inputHistory.ConfirmThrough(
             localSnapshot.LastProcessedInputTick);
 
+        //下方是日志检测1没有太大意义
         if (Time.unscaledTime < nextPredictionLogTime)
         {
             return;

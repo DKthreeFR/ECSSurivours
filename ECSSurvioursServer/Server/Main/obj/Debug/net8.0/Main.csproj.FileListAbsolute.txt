@@ -69,3 +69,6 @@ D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\obj\Debug\n
 D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\obj\Debug\net8.0\Main.genruntimeconfig.cache
 D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\obj\Debug\net8.0\ref\Main.dll
 D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\bin\Debug\net8.0\NavigationGrid.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\bin\Debug\net8.0\Config\enemy_wave.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\bin\Debug\net8.0\Config\enemy_wave_spawn_option.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Main\bin\Debug\net8.0\Config\match_rule.json

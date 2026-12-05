@@ -58,6 +58,9 @@ public sealed class RoomPlayer : Entity
     /// <summary>当前波次属性升级是否已经选择完成。</summary>
     public bool IsUpgradeReady;
 
+    /// <summary>属性选择、商店和等待继续期间禁止移动、吸附与拾取，换波时解除。</summary>
+    public bool IsSettlementInputLocked;
+
     /// <summary>
     /// 当前波次还需要完成的属性选择次数。
     /// 它由经验掉落拾取时递增，选择属性卡后递减；为 0 时直接进入商店。
@@ -170,25 +173,27 @@ public sealed class RoomPlayer : Entity
     public long LastReceivedInputTick = -1;
 
     /// <summary>
-    /// 最近一次成功处理敌人命中的服务端 Tick。
-    /// 与 LastEnemyHitEnemyId 一起限制同一目标同一 Tick 的重复刷包。
+    /// 最近一次接受的客户端命中序号。KCP 按序投递，重复或更旧的提交直接忽略。
+    /// 同一房间重开时保留，允许同一 Tick 的多武器、多子弹命中。
     /// </summary>
-    public long LastEnemyHitServerTick = -1;
-
-    /// <summary>最近一次成功处理的目标 EnemyId。</summary>
-    public long LastEnemyHitEnemyId;
+    public long LastEnemyHitSequence;
 
     /// <summary>
-    /// 最近一次服务端接受该玩家开火事件的 Tick，用于限制同一 Tick 的重复刷包。
+    /// 开始结算时立即锁定移动和拾取，清掉进入面板前的移动方向。
     /// </summary>
-    public long LastWeaponFireServerTick = -1;
+    public void BeginSettlement()
+    {
+        IsSettlementInputLocked = true;
+        InputMoveX = 0f;
+        InputMoveZ = 0f;
+    }
 
     /// <summary>
-    /// 清空本轮属性和商店结算状态。
-    /// 新成员、重新开始和进入下一波都使用同一套初始规则，避免不同入口遗漏某个字段。
+    /// 新成员、重新开始和进入下一波使用相同的结算初始状态，同时解除输入锁定。
     /// </summary>
     public void ResetSettlementState()
     {
+        IsSettlementInputLocked = false;
         IsUpgradeReady = false;
         PendingUpgradeSelections = 0;
         UpgradeOptionCardIds.Clear();
@@ -211,6 +216,8 @@ public sealed class RoomPlayer : Entity
 /// </summary>
 public sealed class RoomWeaponState
 {
+    // 每把武器独立限频，允许同一玩家的直线枪和霰弹枪在同一 Tick 开火。
+    public long LastFireServerTick = -1;
     public string WeaponId = string.Empty;
     public int Level;
     public int AttackDamage;

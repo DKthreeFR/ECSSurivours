@@ -66,6 +66,12 @@ public partial struct NetworkLocalWeaponRuntimeSyncSystem : ISystem
             return;
         }
 
+        if (!pendingMatchReset && lastPlayer == player && lastRoomId == room.RoomId &&
+            lastRoomPlayerId == localIdentity.RoomPlayerId && lastWeaponSignature == signature)
+        {
+            return;
+        }
+
         var snapshots = CreateSnapshots(weapons, localIdentity.RoomPlayerId, weaponCount);
         NetworkWeaponRuntimeApplier.EnsureLocalMatchBaseline(entityManager, player);
 
@@ -74,19 +80,7 @@ public partial struct NetworkLocalWeaponRuntimeSyncSystem : ISystem
             // 服务端已清空上一局结算并恢复初始武器；本地必须先销毁旧子弹、领域、
             // 环绕物和背包记录，不能只把新快照覆盖到旧组件上。
             NetworkWeaponRuntimeApplier.ResetLocalMatch(entityManager, player, snapshots);
-            NetworkWeaponRuntimeApplier.Apply(entityManager, player, snapshots);
             pendingMatchReset = false;
-            lastPlayer = player;
-            lastRoomId = room.RoomId;
-            lastRoomPlayerId = localIdentity.RoomPlayerId;
-            lastWeaponSignature = signature;
-            return;
-        }
-
-        if (lastPlayer == player && lastRoomId == room.RoomId &&
-            lastRoomPlayerId == localIdentity.RoomPlayerId && lastWeaponSignature == signature)
-        {
-            return;
         }
 
         NetworkWeaponRuntimeApplier.Apply(entityManager, player, snapshots);

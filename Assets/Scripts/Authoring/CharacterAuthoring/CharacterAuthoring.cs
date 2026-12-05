@@ -109,6 +109,8 @@ public class CharacterAuthoring : MonoBehaviour
       AddComponent<CharacterCollisionState>(entity);
       AddComponent(entity, new CharacterDissolveAmount { Value = 0f });
       AddComponent(entity, new CharacterDissolveState { Timer = 0f, Duration = authoring.dissolveDuration });
+      AddComponent<CharacterHitFlashState>(entity);
+      AddComponent(entity, new CharacterHitFlashAmount { Value = 0f });
 
       //TODO 如果有子实体 也给子实体加上这个消融(前提是子实体用的也是同样的Shader材质) 使用CharacterDissolveChildInitializationSystem系统实现
 
@@ -164,10 +166,18 @@ public class CharacterAuthoring : MonoBehaviour
     public void OnUpdate(ref SystemState state)
     {
       var deltaTIme = SystemAPI.Time.DeltaTime;
+      var settlementLookup = SystemAPI.GetComponentLookup<PlayerSettlementInputState>(true);
       //CharacterDead组件专用于表示角色死亡 拥有改组件且Enable时则表示死亡 不能再执行移动操作
-      foreach(var (transform,velocity, moveDirection, moveSpeed, rotationSharpness) in SystemAPI.Query<RefRW<LocalTransform>,RefRW<PhysicsVelocity>, CharacterMoveDirection, CharacterMoveSpeed, CharacterRotationSharpness>()
-        .WithNone<CharacterDead>())
+      foreach(var (transform,velocity, moveDirection, moveSpeed, rotationSharpness, entity) in SystemAPI.Query<RefRW<LocalTransform>,RefRW<PhysicsVelocity>, CharacterMoveDirection, CharacterMoveSpeed, CharacterRotationSharpness>()
+        .WithNone<CharacterDead>().WithEntityAccess())
       {
+        if (settlementLookup.HasComponent(entity) && settlementLookup[entity].IsLocked)
+        {
+          velocity.ValueRW.Linear = float3.zero;
+          velocity.ValueRW.Angular = float3.zero;
+          continue;
+        }
+
         //角色移动
         var moveStep3D = moveDirection.Value * moveSpeed.Value; 
         velocity.ValueRW.Linear = new float3(moveStep3D.x,0,moveStep3D.y);
@@ -196,7 +206,14 @@ public class CharacterAuthoring : MonoBehaviour
     [BurstCompile]
   public void OnUpdate(ref SystemState state)
   {
+    // 飘字通过 Lookup 在主线程读取位置，Query 本身只同步血量和伤害 Buffer。
+    // 先等待子弹移动等 Transform 写入，避免多弹丸命中时触发 Job 安全检查。
+    state.EntityManager.CompleteDependencyBeforeRO<LocalTransform>();
     var playerTagLookup = SystemAPI.GetComponentLookup<PlayerTag>(true);
+    var enemyTagLookup = SystemAPI.GetComponentLookup<EnemyTag>(true);
+    var hitFlashLookup = SystemAPI.GetComponentLookup<CharacterHitFlashState>();
+    var hasDamageNumbers = SystemAPI.TryGetSingletonBuffer<DamageNumberEvent>(out var damageNumbers);
+    var transformLookup = SystemAPI.GetComponentLookup<LocalTransform>(true);
     //获取角色身上的无敌状态组件
     var invulnerabilityLookup = SystemAPI.GetComponentLookup<PlayerInvulnerabilityState>(true);
 
@@ -223,12 +240,32 @@ public class CharacterAuthoring : MonoBehaviour
         continue;
       }
 
+      var hpBeforeDamage = currentHp.ValueRO.Value;
       foreach(var damage in damageThisFrame)
       {
         currentHp.ValueRW.Value -= damage.Value;
+        // 单机敌人的每次有效攻击各显示一次，包括同帧多次命中和超杀。
+        if (hasDamageNumbers && hpBeforeDamage > 0f && damage.Value > 0f &&
+            enemyTagLookup.HasComponent(entity) && transformLookup.HasComponent(entity))
+        {
+          damageNumbers.Add(new DamageNumberEvent
+          {
+            Value = damage.Value,
+            Position = transformLookup[entity].Position
+          });
+        }
       }
       //本帧伤害处理完成后清除缓冲
       damageThisFrame.Clear();
+      // 受击表现只由实际扣血触发；致死一击也先闪光，再开始消融。
+      if (enemyTagLookup.HasComponent(entity) && hitFlashLookup.HasComponent(entity) &&
+          hpBeforeDamage > 0f && currentHp.ValueRO.Value < hpBeforeDamage)
+      {
+        hitFlashLookup[entity] = new CharacterHitFlashState
+        {
+          RemainingTime = CharacterHitFlashSettings.DurationSeconds,
+        };
+      }
       if(currentHp.ValueRW.Value <= 0)
       {
         currentHp.ValueRW.Value = 0f;

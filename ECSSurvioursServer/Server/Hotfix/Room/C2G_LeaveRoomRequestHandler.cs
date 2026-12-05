@@ -32,7 +32,6 @@ public sealed class C2G_LeaveRoomRequestHandler : MessageRPC<C2G_LeaveRoomReques
         }
 
         PlayerMovementSimulationRunner.StopIfNoPlayingRooms(manager);
-        EnemySimulationRunner.StopIfNoPlayingRooms(manager);
         Log.Info($"[Room] Member left: RoomId={roomId}, RoomPlayerId={roomPlayerId}, " +
                  $"RemainingPlayers={remainingRoom?.Members.Count ?? 0}");
         await FTask.CompletedTask;

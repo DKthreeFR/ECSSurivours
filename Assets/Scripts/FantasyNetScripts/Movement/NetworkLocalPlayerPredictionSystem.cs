@@ -11,6 +11,7 @@ using Unity.Transforms;
 /// </summary>
 [UpdateInGroup(typeof(SimulationSystemGroup))]
 [UpdateAfter(typeof(PhysicsSystemGroup))]
+[UpdateAfter(typeof(PlayerInputSystem))]
 public partial struct NetworkLocalPlayerPredictionSystem : ISystem
 {
     /// <summary>
@@ -46,6 +47,8 @@ public partial struct NetworkLocalPlayerPredictionSystem : ISystem
 
         var positions = state.EntityManager.GetBuffer<NetworkPlayerPosition>(positionEntity);
         var pendingInputs = state.EntityManager.GetBuffer<NetworkLocalInput>(predictionEntity);
+        if (SystemAPI.TryGetSingleton<PlayerSettlementInputState>(out var settlement) && settlement.IsLocked)
+            pendingInputs.Clear();
         var applied = false;
 
         foreach (var (transform, velocity, networkPlayer) in
@@ -58,8 +61,9 @@ public partial struct NetworkLocalPlayerPredictionSystem : ISystem
             {
                 continue;
             }
-
+            //当前位置
             var currentPosition = transform.ValueRO.Position;
+            //权威位置
             var authoritativePosition = serverPosition.Position;
             // 服务端当前只模拟水平面，保留本地实体的 Y，避免把表现层高度误当成服务端地面坐标。
             authoritativePosition.y = currentPosition.y;
@@ -67,9 +71,11 @@ public partial struct NetworkLocalPlayerPredictionSystem : ISystem
             // 先在临时变量中重放尚未确认的输入。
             // 这个结果才是“客户端收到该快照后理论上应该处于的位置”。
             // 不能直接拿当前服务端原始位置和本地位置比较，否则网络延迟本身会被误判为预测错误。
+            //重放后位置 初始先以权威位置为起点经过下方计算重放后的位置
             var reconciledPosition = authoritativePosition;
             var replayedInputCount = 0;
             var lastMoveDirection = float2.zero;
+            //重放未确认输入
             foreach (var input in pendingInputs)
             {
                 var direction = input.MoveDirection;
@@ -88,16 +94,17 @@ public partial struct NetworkLocalPlayerPredictionSystem : ISystem
                 {
                     direction *= math.rsqrt(directionLengthSquared);
                 }
+                //权威位置加上重放位置
                 reconciledPosition += new float3(
                     direction.x,
                     0f,
                     direction.y) *
-                    NetworkLocalPlayerPredictionConstants.PlayerMoveSpeed *
+                    math.max(0f, serverPosition.MoveSpeed) *
                     NetworkLocalPlayerPredictionConstants.TickDeltaTime;
                 lastMoveDirection = direction;
                 replayedInputCount++;
             }
-
+            //计算重放后位置与当前位置位置（也就是预测的位置）的误差
             var reconciliationError = new float2(
                 currentPosition.x - reconciledPosition.x,
                 currentPosition.z - reconciledPosition.z);
@@ -108,6 +115,7 @@ public partial struct NetworkLocalPlayerPredictionSystem : ISystem
             predictionState.LastConfirmedInputTick = serverPosition.LastProcessedInputTick;
             applied = true;
 
+            //如果误差很小 不做修正
             if (reconciliationErrorDistance <= NetworkLocalPlayerPredictionConstants.CorrectionThreshold)
             {
                 continue;
@@ -118,6 +126,7 @@ public partial struct NetworkLocalPlayerPredictionSystem : ISystem
             var correctionFactor = math.saturate(
                 1f - math.exp(-NetworkLocalPlayerPredictionConstants.CorrectionSmoothingSharpness *
                               math.max(0f, SystemAPI.Time.DeltaTime)));
+                              //根据误差修正当前位置 插值平滑纠正
             transform.ValueRW.Position = math.lerp(
                 currentPosition,
                 reconciledPosition,

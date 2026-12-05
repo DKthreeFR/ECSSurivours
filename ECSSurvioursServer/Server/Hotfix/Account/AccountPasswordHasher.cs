@@ -9,7 +9,8 @@ public static class AccountPasswordHasher
     private const int SaltSize = 16;
     private const int HashSize = 32;
     private const int Iterations = 120_000;
-
+    
+    //密码哈希方法 相当于加密
     public static (string Hash, string Salt) Hash(string password)
     {
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
@@ -17,7 +18,7 @@ public static class AccountPasswordHasher
             HashAlgorithmName.SHA256, HashSize);
         return (Convert.ToBase64String(hash), Convert.ToBase64String(salt));
     }
-
+    // 密码验证方法 相当于解密
     public static bool Verify(string password, string encodedHash, string encodedSalt)
     {
         try

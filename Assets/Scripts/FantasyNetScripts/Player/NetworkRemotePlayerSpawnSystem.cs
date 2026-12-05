@@ -87,10 +87,9 @@ public partial struct NetworkRemotePlayerSpawnSystem : ISystem
 
         var spawnedCount = 0;
 
-        // 本地与远端共享 PlayerPrefabLoadSystem 建立的“CharacterId -> ECS 预制体”映射。
-        // 远端角色从服务端成员快照的 CharacterId 取预制体，绝不假定所有人都使用本地玩家的外观。
-        foreach (var (request, loadStates) in
-                 SystemAPI.Query<RefRO<PlayerSpawnRequest>, DynamicBuffer<PlayerPrefabLoadState>>())
+        // 本地与远端共用配置持有的 PlayerCore，CharacterId 仍由服务端确认并校验。
+        foreach (var (request, configEntity) in
+                 SystemAPI.Query<RefRO<PlayerSpawnRequest>>().WithEntityAccess())
         {
             var localSpawnPosition = request.ValueRO.SpawnPosition;
             foreach (var transform in SystemAPI.Query<LocalTransform>().WithAll<LocalPlayerTag>())
@@ -113,8 +112,8 @@ public partial struct NetworkRemotePlayerSpawnSystem : ISystem
                     }
 
                     if (member.CharacterId.IsEmpty ||
-                        !PlayerPrefabLoadSystem.TryGetPrefabRoot(
-                            loadStates,
+                        !PlayerPrefabUtility.TryGetPrefabRoot(
+                            entityManager, configEntity,
                             member.CharacterId,
                             out var prefabRoot) ||
                         !entityManager.Exists(prefabRoot))

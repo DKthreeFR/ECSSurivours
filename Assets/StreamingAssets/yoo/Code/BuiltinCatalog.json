@@ -1,0 +1,11 @@
+{
+    "FileVersion": 1,
+    "PackageName": "Code",
+    "PackageVersion": "0.3.0",
+    "Entries": [
+        {
+            "BundleGuid": "63e84e900477f7e0b13d0a183da40000",
+            "FileName": "63e84e900477f7e0b13d0a183da40000.bundle"
+        }
+    ]
+}

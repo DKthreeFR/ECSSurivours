@@ -1,0 +1,14 @@
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\Debug\net8.0\unified-tick\Fantasy.config
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\Debug\net8.0\unified-tick\Entity.deps.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\Debug\net8.0\unified-tick\Entity.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\Debug\net8.0\unified-tick\Entity.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\Entity.csproj.AssemblyReference.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\Entity.GeneratedMSBuildEditorConfig.editorconfig
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\Entity.AssemblyInfoInputs.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\Entity.AssemblyInfo.cs
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\Entity.csproj.CoreCompileInputs.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\Entity.sourcelink.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\Entity.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\refint\Entity.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\Entity.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\obj\Debug\net8.0\unified-tick\ref\Entity.dll

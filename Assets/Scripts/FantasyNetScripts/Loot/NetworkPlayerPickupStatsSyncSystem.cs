@@ -37,7 +37,7 @@ public partial struct NetworkPlayerPickupStatsSyncSystem : ISystem
         {
             var player = identity.ValueRO;
             if (!player.IsValid || player.RoomId != snapshotState.RoomId ||
-                !TryFind(snapshots, player.RoomPlayerId, out var snapshot))
+                !NetworkPlayerSnapshotUtility.TryFind(snapshots, player.RoomPlayerId, out var snapshot))
             {
                 continue;
             }
@@ -50,21 +50,5 @@ public partial struct NetworkPlayerPickupStatsSyncSystem : ISystem
         }
     }
 
-    /// <summary>在同一份房间位置快照中查找指定成员。</summary>
-    private static bool TryFind(DynamicBuffer<NetworkPlayerPosition> snapshots,
-        long roomPlayerId, out NetworkPlayerPosition result)
-    {
-        foreach (var snapshot in snapshots)
-        {
-            if (snapshot.RoomPlayerId == roomPlayerId)
-            {
-                result = snapshot;
-                return true;
-            }
-        }
-
-        result = default;
-        return false;
-    }
 }
 #endif

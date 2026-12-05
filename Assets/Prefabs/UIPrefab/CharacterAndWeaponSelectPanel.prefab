@@ -938,6 +938,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c3d4e5f6a7b89012c3d4e5f6a7b89013, type: 2}
   - {fileID: 11400000, guid: c3d4e5f6a7b84999aabbccddeeff0011, type: 2}
   - {fileID: 11400000, guid: 91dd4b282d33fe4418b2c72321b87bc4, type: 2}
+  - {fileID: 11400000, guid: 091b00ede3fb20d42a6ecce3165ba505, type: 2}
   characterSlotPrefab: {fileID: -170645587533607473, guid: 81c8b5ef19613c64a9ae55b71b7ae951, type: 3}
   weaponSlotPrefab: {fileID: -9084357845580203483, guid: 5478fda015ce8544991f80bcd05828e8, type: 3}
 --- !u!1 &9007765740502172220

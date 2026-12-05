@@ -134,6 +134,7 @@ public static class EnemyNavigationSimulation
         {
             return true;
         }
+
         //重算路径 
         state.RepathTimer = EnemyConstants.AStarRepathInterval;
         state.TargetCell = targetCell.Value;

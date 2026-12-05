@@ -17,8 +17,9 @@ public static class UpgradeSettlementHelper
     public static bool TryBegin(Room room)
     {
         var waveNumber = room.EnemyWaveIndex + 1;
-        if (room.EnemyWaveIndex >= EnemyConstants.Waves.Length - 1 &&
-            !EnemyConstants.RepeatLastWave)
+        var waveConfig = WaveConfigStore.Current;
+        if (room.EnemyWaveIndex >= waveConfig.WaveCount - 1 &&
+            !waveConfig.RepeatLastWave)
         {
             return false;
         }
@@ -35,6 +36,7 @@ public static class UpgradeSettlementHelper
 
         foreach (var member in room.Members.Values)
         {
+            member.BeginSettlement();
             member.IsUpgradeReady = member.PendingUpgradeSelections <= 0;
             member.UpgradeOptionCardIds.Clear();
             member.UpgradeRefreshCost = 1;
@@ -158,7 +160,7 @@ public static class UpgradeSettlementHelper
 
         player.Gold -= cost;
         player.UpgradeRefreshCount++;
-        player.UpgradeRefreshCost = NextRefreshCost(cost);
+        player.UpgradeRefreshCost = CardRefreshUtility.NextCost(cost);
         options = UpgradeCardCatalog.GetOptions(
             room.Id,
             room.UpgradeWaveNumber,
@@ -175,12 +177,6 @@ public static class UpgradeSettlementHelper
         Log.Info($"[Upgrade] Refreshed: RoomId={room.Id}, RoomPlayerId={player.Id}, " +
                  $"Cost={cost}, Gold={player.Gold}, RefreshCount={player.UpgradeRefreshCount}");
         return true;
-    }
-
-    /// <summary>计算翻倍后的刷新费用，避免整数溢出。</summary>
-    private static int NextRefreshCost(int currentCost)
-    {
-        return currentCost > int.MaxValue / 2 ? int.MaxValue : currentCost * 2;
     }
 
     /// <summary>把服务端目录中的属性值写入当前成员的权威运行状态。</summary>

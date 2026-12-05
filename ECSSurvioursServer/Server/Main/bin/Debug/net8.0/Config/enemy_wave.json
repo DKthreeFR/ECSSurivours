@@ -1,0 +1,35 @@
+[
+  {
+    "id": 1,
+    "enemy_count": 4500,
+    "boss_type": 3,
+    "boss_count": 0,
+    "spawn_interval": 0.01,
+    "wave_clear_delay": 0,
+    "wave_duration": 60,
+    "spawn_distance": 20,
+    "max_alive_enemies": 10000
+  },
+  {
+    "id": 2,
+    "enemy_count": 2500,
+    "boss_type": 3,
+    "boss_count": 0,
+    "spawn_interval": 0.01,
+    "wave_clear_delay": 0,
+    "wave_duration": 60,
+    "spawn_distance": 20,
+    "max_alive_enemies": 10000
+  },
+  {
+    "id": 3,
+    "enemy_count": 0,
+    "boss_type": 3,
+    "boss_count": 1,
+    "spawn_interval": 0.8,
+    "wave_clear_delay": 0,
+    "wave_duration": 200,
+    "spawn_distance": 20,
+    "max_alive_enemies": 50
+  }
+]

@@ -1,0 +1,14 @@
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\wave-config-verify\Fantasy.config
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\wave-config-verify\Entity.deps.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\wave-config-verify\Entity.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\wave-config-verify\Entity.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\Entity.csproj.AssemblyReference.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\Entity.GeneratedMSBuildEditorConfig.editorconfig
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\Entity.AssemblyInfoInputs.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\Entity.AssemblyInfo.cs
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\Entity.csproj.CoreCompileInputs.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\Entity.sourcelink.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\Entity.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\refint\Entity.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\Entity.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Entity\bin\obj-wave-config-verify\ref\Entity.dll

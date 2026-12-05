@@ -76,6 +76,8 @@ public static class PlayerSnapshotBroadcastHelper
                 positionState.NextLevelExperience = roomPlayer.NextLevelExperience;
                 positionState.PickupRange = roomPlayer.PickupRange;
                 positionState.PickupSpeed = roomPlayer.PickupSpeed;
+                positionState.MoveSpeed = roomPlayer.MoveSpeed;
+                //message的PLayers式一个List<PlayerPostionState>
                 message.Players.Add(positionState);
             }
 

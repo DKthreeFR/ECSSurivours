@@ -1,6 +1,5 @@
 #if FANTASY_UNITY
 using Fantasy;
-using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -15,7 +14,8 @@ public sealed class NetworkEnemyHitSender : MonoBehaviour
     private World world;
     private EntityQuery localPlayerQuery;
     private bool hasQueries;
-    private readonly HashSet<long> sentIds = new();
+    // 发送器随网络管理器跨场景存活；重开对局时也保持序号递增。
+    private long hitSequence;
 
     /// <summary>
     /// 在主线程读取 ECS 命中意图并发送消息。
@@ -61,26 +61,23 @@ public sealed class NetworkEnemyHitSender : MonoBehaviour
             return;
         }
 
-        var sentCount = 0;
-        sentIds.Clear();
         for (var index = 0; index < buffer.Length; index++)
         {
             var enemyId = buffer[index].EnemyId;
             var weaponId = buffer[index].WeaponId.ToString();
-            if (enemyId == 0 || string.IsNullOrEmpty(weaponId) || !sentIds.Add(enemyId))
+            if (enemyId == 0 || string.IsNullOrEmpty(weaponId))
             {
                 continue;
             }
 
             // 生成代码会从对象池借出消息并在发送后归还。
             // 这是单向 IMessage，不需要 using 或 await 等待命中结果。
-            network.Session.C2G_EnemyHitMessage(enemyId, weaponId);
-            sentCount++;
+            // 每条意图都是一次命中。不同武器、不同子弹可以在同一帧命中同一目标。
+            network.Session.C2G_EnemyHitMessage(enemyId, weaponId, network.RoomId, ++hitSequence);
         }
 
         // 意图已经复制到 Fantasy Session，清空 Buffer 防止下一帧重复发送。
         buffer.Clear();
-        Debug.Log($"[FantasyNetCombat] 已发送武器命中意图: Count={sentCount}");
     }
 
     /// <summary>

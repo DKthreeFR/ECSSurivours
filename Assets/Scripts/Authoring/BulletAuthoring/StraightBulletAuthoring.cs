@@ -130,6 +130,13 @@ public partial struct BulletAttackJob : ITriggerEventsJob
       return;
     }
 
+    // 一次性子弹只产生一次命中；复合碰撞体的后续触发不能重复提交伤害。
+    if (!DestroyEntityFlagLookup.HasComponent(bulletEntity) ||
+        DestroyEntityFlagLookup.IsComponentEnabled(bulletEntity))
+    {
+      return;
+    }
+
     var isNetworkEnemy = NetworkEnemyTagLookup.HasComponent(enemyEntity) &&
                          NetworkEnemyIdentityLookup.HasComponent(enemyEntity);
     if (isNetworkEnemy)
@@ -140,11 +147,11 @@ public partial struct BulletAttackJob : ITriggerEventsJob
         return;
       }
 
-                        HitIntentLookup[owner].Add(new NetworkEnemyHitIntent
-                        {
-                            EnemyId = NetworkEnemyIdentityLookup[enemyEntity].EnemyId,
-                            WeaponId = BulletDataLookup[bulletEntity].WeaponId,
-                        });
+      HitIntentLookup[owner].Add(new NetworkEnemyHitIntent
+      {
+        EnemyId = NetworkEnemyIdentityLookup[enemyEntity].EnemyId,
+        WeaponId = BulletDataLookup[bulletEntity].WeaponId,
+      });
     }
     else
     {
@@ -158,11 +165,6 @@ public partial struct BulletAttackJob : ITriggerEventsJob
       {
         Value = BulletDataLookup[bulletEntity].AttackDamage,
       });
-    }
-
-    if (!DestroyEntityFlagLookup.HasComponent(bulletEntity))
-    {
-      return;
     }
 
     //设置子弹销毁组件为true

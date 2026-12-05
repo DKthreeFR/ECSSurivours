@@ -15,6 +15,7 @@ public sealed class C2G_RegisterRequestHandler : MessageRPC<C2G_RegisterRequest,
         var accountName = request.AccountName?.Trim().ToLowerInvariant() ?? string.Empty;
         var userName = request.UserName?.Trim() ?? string.Empty;
         var password = request.Password ?? string.Empty;
+        //检测注册的账户 用户名 密码是否合法
         if (!AccountRules.IsValidAccountName(accountName) ||
             !AccountRules.IsValidUserName(userName) ||
             !AccountRules.IsValidPassword(password))
@@ -25,13 +26,15 @@ public sealed class C2G_RegisterRequestHandler : MessageRPC<C2G_RegisterRequest,
 
         try
         {
+            //确保账号唯一性
             await AccountRepository.EnsureIndex(session.Scene);
             if (await AccountRepository.Find(session.Scene, accountName) != null)
             {
                 response.ErrorCode = AccountErrorCode.AccountAlreadyExists;
                 return;
             }
-
+            
+            //创建出这个账户 这个Create方法会把账户信息直接写入数据库
             var account = await AccountRepository.Create(session.Scene, userName, accountName, password);
             response.AccountId = account.Id;
             response.UserName = account.UserName;

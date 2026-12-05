@@ -1,0 +1,17 @@
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\Debug\net8.0\hat-speed-fix\Fantasy.config
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\Debug\net8.0\hat-speed-fix\Hotfix.deps.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\Debug\net8.0\hat-speed-fix\Hotfix.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\Debug\net8.0\hat-speed-fix\Hotfix.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\Debug\net8.0\hat-speed-fix\Entity.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\Debug\net8.0\hat-speed-fix\Entity.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.csproj.AssemblyReference.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.GeneratedMSBuildEditorConfig.editorconfig
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.AssemblyInfoInputs.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.AssemblyInfo.cs
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.csproj.CoreCompileInputs.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.sourcelink.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.csproj.Up2Date
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\refint\Hotfix.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\Hotfix.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\obj\Debug\net8.0\hat-speed-fix\ref\Hotfix.dll

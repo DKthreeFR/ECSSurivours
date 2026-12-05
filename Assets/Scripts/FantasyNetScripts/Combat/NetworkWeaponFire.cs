@@ -150,15 +150,36 @@ public partial struct NetworkRemoteWeaponFireDisplaySystem : ISystem
                 continue;
             }
 
-            if (option.Type != PlayerWeaponOptionType.Straight ||
+            if ((option.Type != PlayerWeaponOptionType.Straight && option.Type != PlayerWeaponOptionType.Shotgun) ||
                 option.BulletPrefab == Entity.Null ||
                 !entityManager.Exists(option.BulletPrefab))
             {
                 continue;
             }
 
-            var bullet = entityManager.Instantiate(option.BulletPrefab);
-            ConfigureBullet(entityManager, bullet, fire, option);
+            // 快照数值覆盖基础值，升级后的射程和弹速与本地实弹一致。
+            if (entityManager.HasBuffer<NetworkRoomWeapon>(networkEntity))
+            {
+                var runtimes = entityManager.GetBuffer<NetworkRoomWeapon>(networkEntity);
+                for (var r = 0; r < runtimes.Length; r++)
+                {
+                    var runtime = runtimes[r];
+                    if (runtime.RoomPlayerId != fire.RoomPlayerId || runtime.WeaponId != fire.WeaponId) continue;
+                    option.MoveSpeed = runtime.BulletMoveSpeed;
+                    option.DetectionSize = new float3(runtime.DetectionSize);
+                    break;
+                }
+            }
+            var count = option.Type == PlayerWeaponOptionType.Shotgun ? ShotgunPattern.PelletCount : 1;
+            var forward = math.normalizesafe(new float3(fire.Direction.x, 0f, fire.Direction.y), math.forward());
+            for (var pellet = 0; pellet < count; pellet++)
+            {
+                var pelletFire = fire;
+                var direction = count == 1 ? forward : ShotgunPattern.Direction(forward, pellet);
+                pelletFire.Direction = new float2(direction.x, direction.z);
+                var bullet = entityManager.Instantiate(option.BulletPrefab);
+                ConfigureBullet(entityManager, bullet, pelletFire, option);
+            }
         }
 
         // 结构变化完成后重新取得 Buffer，再写回暂时无法解析的事件。
@@ -212,7 +233,8 @@ public partial struct NetworkRemoteWeaponFireDisplaySystem : ISystem
 
         entityManager.AddComponentData(bullet, new NetworkRemoteStraightBullet
         {
-            RemainingSeconds = 5f,
+            RemainingSeconds = option.Type == PlayerWeaponOptionType.Shotgun
+                ? option.DetectionSize.x / math.max(0.01f, option.MoveSpeed) : 5f,
         });
         entityManager.SetName(bullet, "Weapon_Remote_Straight_Bullet");
     }

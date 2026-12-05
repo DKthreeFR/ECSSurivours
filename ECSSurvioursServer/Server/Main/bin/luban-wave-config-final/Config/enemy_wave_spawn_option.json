@@ -1,0 +1,20 @@
+[
+  {
+    "id": 101,
+    "wave_id": 1,
+    "enemy_type": 1,
+    "weight": 10
+  },
+  {
+    "id": 201,
+    "wave_id": 2,
+    "enemy_type": 2,
+    "weight": 10
+  },
+  {
+    "id": 202,
+    "wave_id": 2,
+    "enemy_type": 1,
+    "weight": 10
+  }
+]

@@ -33,7 +33,8 @@ public sealed class G2C_EnemySnapshotMessageHandler : Message<G2C_EnemySnapshotM
             return;
         }
 
-        network.SetEnemies(message.Enemies, message.Projectiles, message.ServerTick);
+        network.SetEnemies(message.Enemies, message.Projectiles, message.KilledEnemyIds,
+            message.ServerTick);
         await FTask.CompletedTask;
     }
 }

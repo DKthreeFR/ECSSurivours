@@ -108,7 +108,8 @@ public partial struct ExperiencePickupSystem : ISystem
             return;
         }
 
-        if (SystemAPI.IsComponentEnabled<CharacterDead>(playerEntity))
+        if (PlayerSettlementInputUtility.IsLocked(state.EntityManager, playerEntity) ||
+            SystemAPI.IsComponentEnabled<CharacterDead>(playerEntity))
         {
             return;
         }
@@ -177,6 +178,7 @@ public partial struct GoldPickupSystem : ISystem
         }
 
         // 玩家死亡期间不吸附或拾取金币，避免死亡状态下资源继续改变。
+        if (PlayerSettlementInputUtility.IsLocked(state.EntityManager, playerEntity)) return;
         if (SystemAPI.HasComponent<CharacterDead>(playerEntity) &&
             SystemAPI.IsComponentEnabled<CharacterDead>(playerEntity))
         {

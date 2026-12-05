@@ -1,0 +1,17 @@
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\wave-config-verify\Fantasy.config
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\wave-config-verify\Hotfix.deps.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\wave-config-verify\Hotfix.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\wave-config-verify\Hotfix.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\wave-config-verify\Entity.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\wave-config-verify\Entity.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.csproj.AssemblyReference.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.GeneratedMSBuildEditorConfig.editorconfig
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.AssemblyInfoInputs.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.AssemblyInfo.cs
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.csproj.CoreCompileInputs.cache
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.sourcelink.json
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.csproj.Up2Date
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\refint\Hotfix.dll
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\Hotfix.pdb
+D:\UnityHub\UnityProject\ECSSurivours\ECSSurvioursServer\Server\Hotfix\bin\obj-wave-config-verify\ref\Hotfix.dll

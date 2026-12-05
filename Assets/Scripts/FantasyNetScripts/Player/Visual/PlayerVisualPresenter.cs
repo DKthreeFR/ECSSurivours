@@ -19,6 +19,7 @@ public sealed class PlayerVisualPresenter : MonoBehaviour
         public string CharacterId;
         public int LoadVersion;
         public GameObject Instance;
+        public PlayerNameplateView Nameplate;
         public float3 PositionOffset = new(0f, -1.02f, 0f);
         public quaternion RotationOffset = quaternion.identity;
         public float Scale = 1f;
@@ -94,7 +95,7 @@ public sealed class PlayerVisualPresenter : MonoBehaviour
                 continue;
             }
 
-            UpdateNameplate(entityManager, player, visual.Instance);
+            UpdateNameplate(entityManager, player, visual.Nameplate);
 
             var dead = entityManager.HasComponent<CharacterDead>(player) &&
                        entityManager.IsComponentEnabled<CharacterDead>(player);
@@ -162,7 +163,8 @@ public sealed class PlayerVisualPresenter : MonoBehaviour
         // 名字牌属于普通 GameObject 视觉层，不进入 ECS 实体；没有挂脚本的旧预制体也自动兼容。
         var nameplate = visual.Instance.GetComponentInChildren<PlayerNameplateView>(true) ??
                         visual.Instance.AddComponent<PlayerNameplateView>();
-        UpdateNameplate(world.EntityManager, player, visual.Instance);
+        visual.Nameplate = nameplate;
+        UpdateNameplate(world.EntityManager, player, visual.Nameplate);
 
         // 坐标始终以 ECS PlayerCore 为准；Animator 仍可播默认/后续状态动画，但不能推动外观根节点。
         foreach (var animator in visual.Instance.GetComponentsInChildren<Animator>())
@@ -241,10 +243,9 @@ public sealed class PlayerVisualPresenter : MonoBehaviour
     /// 本地玩家的 NetworkRoomPlayer 可能比视觉对象晚一帧绑定，因此允许使用
     /// FantasyNetworkManager 的当前身份作为回退；单机玩家仍然不会显示名字牌。
     /// </summary>
-    private static void UpdateNameplate(EntityManager entityManager, Entity player, GameObject visual)
+    private static void UpdateNameplate(EntityManager entityManager, Entity player, PlayerNameplateView nameplate)
     {
         // 兼容名字牌组件挂在角色根节点或 NameAnchor 子节点的两种预制体结构。
-        var nameplate = visual.GetComponentInChildren<PlayerNameplateView>(true);
         if (nameplate == null)
         {
             return;

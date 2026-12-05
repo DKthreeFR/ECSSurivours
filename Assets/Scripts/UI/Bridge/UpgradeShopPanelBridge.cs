@@ -10,12 +10,52 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
     [SerializeField] private UpgradeShopPanelView view;
 
     private UpgradeShopPanelViewModel viewModel;
-    private World world;
-    private EntityQuery playerQuery;
-    private bool queryCreated;
+    private readonly UiPlayerQuery<PlayerTag> playerLookup = new();
+    private World world => playerLookup.World;
     private bool networkPurchaseInProgress;
     private bool networkRefreshInProgress;
     private bool networkLockInProgress;
+
+    // 记录输入组件的实际写入版本；只在显示所需数据变化时组装卡牌和描述。
+    private readonly ComponentType[] displayInputs =
+    {
+        ComponentType.ReadOnly<PlayerShopState>(), ComponentType.ReadOnly<PlayerShopRefreshState>(),
+        ComponentType.ReadOnly<ShopCardOption>(), ComponentType.ReadOnly<PlayerOwnedCard>(),
+        ComponentType.ReadOnly<UpgradeCardPoolEntry>(), ComponentType.ReadOnly<StraightBulletWeapon>(),
+        ComponentType.ReadOnly<CircleBulletWeapon>(), ComponentType.ReadOnly<AreaBulletWeapon>(),
+        ComponentType.ReadOnly<ShotgunWeapon>(), ComponentType.ReadOnly<PlayerGold>()
+    };
+    private readonly uint[] displayVersions = new uint[10];
+    private Entity renderedPlayer;
+    private World renderedWorld;
+    private ArchetypeChunk renderedChunk;
+    private NetworkShopSnapshot renderedNetworkShop;
+    private bool hasRendered;
+
+    private void OnEnable() => hasRendered = false;
+
+    private bool HasDisplayChanges(Entity player, NetworkShopSnapshot snapshot)
+    {
+        var manager = world.EntityManager;
+        var chunk = manager.GetChunk(player);
+        var changed = !hasRendered || renderedWorld != world || renderedPlayer != player ||
+            !renderedChunk.Equals(chunk) || !ReferenceEquals(renderedNetworkShop, snapshot);
+        // 联机金币来自商店快照，不能被高频生命快照对 PlayerGold 的写入反复触发重建。
+        var count = snapshot == null ? displayInputs.Length : displayInputs.Length - 1;
+        for (var index = 0; index < count; index++)
+        {
+            var handle = manager.GetDynamicComponentTypeHandle(displayInputs[index]);
+            var version = chunk.GetChangeVersion(ref handle);
+            changed |= displayVersions[index] != version;
+            displayVersions[index] = version;
+        }
+        renderedWorld = world;
+        renderedPlayer = player;
+        renderedChunk = chunk;
+        renderedNetworkShop = snapshot;
+        hasRendered = true;
+        return changed;
+    }
 
     // UIManager 从 YooAsset 加载子资源后注入 View。
     public void Configure(
@@ -26,6 +66,7 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
         // UIManager 可能在本组件 Awake 前调用 Configure，因此这里必须主动缓存 View。
         view ??= GetComponent<UpgradeShopPanelView>();
         view?.Configure(weaponPrefab, itemPrefab, slotPrefab);
+        hasRendered = false;
     }
 
     private void Awake()
@@ -63,6 +104,7 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
 
     public void HidePanel()
     {
+        hasRendered = false;
         viewModel?.SetState(null, null, null, 0, 1, false);
     }
 
@@ -165,31 +207,18 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
             !entityManager.HasComponent<PlayerShopRefreshState>(player) ||
             !entityManager.HasComponent<PlayerGold>(player)) return;
 
+        if (!HasDisplayChanges(player, null)) return;
         var shopState = entityManager.GetComponentData<PlayerShopState>(player);
         var refreshState = entityManager.GetComponentData<PlayerShopRefreshState>(player);
         var gold = entityManager.GetComponentData<PlayerGold>(player);
-        var options = entityManager.GetBuffer<ShopCardOption>(player);
+        var options = entityManager.GetBuffer<ShopCardOption>(player, true);
         var cards = new List<ShopCardViewModel>(options.Length);
         for (var index = 0; index < options.Length; index++)
         {
             var option = options[index];
-            var isWeapon = option.EffectType == UpgradeCardEffectType.Weapon;
-            // CardDescriptionText 始终显示卡牌通用描述；道具的专用效果描述单独放到 CardEffectText。
-            var description = CardDescriptionReplace.GetCardDescription(ToUpgradeOption(option));
-            var effectDescription = isWeapon
-                ? GetWeaponEffectDescription(player, option, entityManager)
-                : CardDescriptionReplace.GetItemDescription(ToUpgradeOption(option));
-            var hasSlot = HasAvailableSlot(player, option, entityManager);
-            cards.Add(new ShopCardViewModel(
-                option.CardId.ToString(),
-                GetCardName(option),
-                description,
-                effectDescription,
-                GetIcon(option.CardConfigEntity, entityManager),
-                option.Price,
-                isWeapon,
-                option.IsLocked,
-                shopState.IsOpen && gold.Value >= option.Price && hasSlot));
+            cards.Add(CreateCardViewModel(player, option,
+                shopState.IsOpen && gold.Value >= option.Price &&
+                PlayerOwnedCardUtility.HasAvailableSlot(player, option, entityManager)));
         }
 
         GetOwnedIcons(player, entityManager, out var weaponIcons, out var itemIcons);
@@ -206,30 +235,15 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
             return;
         }
 
+        if (!HasDisplayChanges(player, snapshot)) return;
         var entityManager = world.EntityManager;
         var cards = new List<ShopCardViewModel>(snapshot.Options.Count);
         foreach (var networkOption in snapshot.Options)
         {
             var option = FindLocalCard(networkOption, player, entityManager);
-            var isWeapon = option.EffectType == UpgradeCardEffectType.Weapon;
-            var description = CardDescriptionReplace.GetCardDescription(ToUpgradeOption(option));
-            // 与单机商店保持同一套武器描述规则：
-            // 没有武器时显示基础描述；已有武器时显示“当前值 -> 升级后值”。
-            // 联机购买结果会先写回本地 ECS，再由下一次刷新重新计算描述。
-            var effectDescription = isWeapon
-                ? GetWeaponEffectDescription(player, option, entityManager)
-                : CardDescriptionReplace.GetItemDescription(ToUpgradeOption(option));
-            cards.Add(new ShopCardViewModel(
-                networkOption.CardId,
-                GetCardName(option),
-                description,
-                effectDescription,
-                GetIcon(option.CardConfigEntity, entityManager),
-                networkOption.Price,
-                isWeapon,
-                networkOption.IsLocked,
-                // 武器卡现在由服务端完整支持：首次购买获得武器，再次购买升级武器。
-                // 客户端只根据金币和商店状态控制按钮显示，最终栏位、价格和合法性仍由服务端校验。
+            // 联机栏位和价格由服务端最终校验，保持现有按钮可交互规则。
+            option.IsLocked = networkOption.IsLocked;
+            cards.Add(CreateCardViewModel(player, option,
                 snapshot.IsOpen && !snapshot.IsReady && snapshot.Gold >= networkOption.Price,
                 !snapshot.IsReady));
         }
@@ -238,6 +252,21 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
         GetOwnedIcons(player, entityManager, out var weaponIcons, out var itemIcons);
         viewModel.SetState(cards, weaponIcons, itemIcons, snapshot.Gold, snapshot.RefreshCost,
             snapshot.IsOpen, !snapshot.IsReady);
+    }
+
+    private ShopCardViewModel CreateCardViewModel(Entity player, ShopCardOption option,
+        bool canBuy, bool canInteract = true)
+    {
+        var manager = world.EntityManager;
+        var converted = UpgradeCardOptionUtility.FromShop(option);
+        var isWeapon = option.EffectType == UpgradeCardEffectType.Weapon;
+        // 通用描述与专用效果分开；已有武器显示当前值到升级值的预览。
+        var effect = isWeapon ? GetWeaponEffectDescription(player, option, manager)
+            : CardDescriptionReplace.GetItemDescription(converted);
+        return new ShopCardViewModel(option.CardId.ToString(), GetCardName(option),
+            CardDescriptionReplace.GetCardDescription(converted), effect,
+            GetIcon(option.CardConfigEntity, manager), option.Price, isWeapon, option.IsLocked,
+            canBuy, canInteract);
     }
 
     /// <summary>向服务端提交商店刷新意图；金币和新卡牌以服务端响应为准。</summary>
@@ -315,6 +344,7 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
                     ? cardId
                     : response.CardId;
                 PlayerOwnedCardUtility.AddPurchasedCard(player, confirmedCardId, entityManager);
+                hasRendered = false;
             }
         }
         finally
@@ -354,7 +384,7 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
             return option;
         }
 
-        var pool = entityManager.GetBuffer<UpgradeCardPoolEntry>(player);
+        var pool = entityManager.GetBuffer<UpgradeCardPoolEntry>(player, true);
         foreach (var card in pool)
         {
             if (!card.CardId.ToString().Equals(networkOption.CardId, System.StringComparison.Ordinal))
@@ -386,19 +416,6 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
         return manager != null && manager.RoomId != 0 && snapshot != null;
     }
 
-    private static bool HasAvailableSlot(Entity player, ShopCardOption option, EntityManager entityManager)
-    {
-        if (option.EffectType == UpgradeCardEffectType.Weapon &&
-            WeaponCardEffectRegistry.HasWeapon(player, option.WeaponId.ToString(), entityManager))
-            return true;
-
-        var owned = entityManager.GetBuffer<PlayerOwnedCard>(player);
-        var count = 0;
-        for (var index = 0; index < owned.Length; index++)
-            if (owned[index].EffectType == option.EffectType) count++;
-        return option.EffectType == UpgradeCardEffectType.Weapon ? count < 6 : count < 10;
-    }
-
     private static Sprite GetIcon(Entity configEntity, EntityManager entityManager)
     {
         if (configEntity == Entity.Null || !entityManager.Exists(configEntity) ||
@@ -420,7 +437,7 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
             return;
         }
 
-        var owned = entityManager.GetBuffer<PlayerOwnedCard>(player);
+        var owned = entityManager.GetBuffer<PlayerOwnedCard>(player, true);
         for (var index = 0; index < owned.Length; index++)
         {
             var icon = GetIcon(owned[index].CardConfigEntity, entityManager);
@@ -443,7 +460,7 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
 
     private static string GetWeaponEffectDescription(Entity player, ShopCardOption option, EntityManager entityManager)
     {
-        var converted = ToUpgradeOption(option);
+        var converted = UpgradeCardOptionUtility.FromShop(option);
         var hasWeapon = WeaponCardEffectRegistry.HasWeapon(player, option.WeaponId.ToString(), entityManager);
         if (!hasWeapon) return CardDescriptionReplace.GetWeaponBaseDescription(converted, entityManager);
 
@@ -454,34 +471,7 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
             : template;
     }
 
-    private static UpgradeCardOption ToUpgradeOption(ShopCardOption option) => new UpgradeCardOption
-    {
-        EffectType = option.EffectType,
-        AttributeType = option.AttributeType,
-        AttributeValue = option.AttributeValue,
-        Price = option.Price,
-        CardId = option.CardId,
-        DisplayName = option.DisplayName,
-        Description = option.Description,
-        ItemDescription = option.ItemDescription,
-        WeaponId = option.WeaponId,
-        CardConfigEntity = option.CardConfigEntity,
-        WeaponBaseDescription = option.WeaponBaseDescription,
-        WeaponUpgradeDescription = option.WeaponUpgradeDescription,
-    };
-
-    private bool TryGetPlayer(out Entity player)
-    {
-        player = Entity.Null;
-        if (world == null || !world.IsCreated)
-        {
-            world = World.DefaultGameObjectInjectionWorld;
-            if (world == null || !world.IsCreated) return false;
-            playerQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<PlayerTag>());
-            queryCreated = true;
-        }
-        return playerQuery.TryGetSingletonEntity<PlayerTag>(out player);
-    }
+    private bool TryGetPlayer(out Entity player) => playerLookup.TryGet(out player);
 
     private void OnDestroy()
     {
@@ -494,7 +484,6 @@ public sealed class UpgradeShopPanelBridge : MonoBehaviour
         }
         view?.Unbind();
         viewModel?.Dispose();
-        if (queryCreated && world != null && world.IsCreated) playerQuery.Dispose();
-        queryCreated = false;
+        playerLookup.Dispose();
     }
 }

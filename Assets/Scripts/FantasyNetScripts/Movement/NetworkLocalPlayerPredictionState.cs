@@ -42,14 +42,11 @@ public struct NetworkLocalPlayerPredictionState : IComponentData
 }
 
 /// <summary>
-/// 客户端预测重放必须与服务端当前移动模型使用相同的基础参数。
-/// 这些值只用于本地表现重放，不是客户端可以用来改变服务端规则的配置入口。
+/// 客户端预测重放使用的固定时间步长参数。
+/// 当前移动速度直接读取位置快照中的服务端权威 MoveSpeed，不能在客户端维护常量副本。
 /// </summary>
 public static class NetworkLocalPlayerPredictionConstants
 {
-    /// <summary>必须与服务端 MovementConstants.PlayerMoveSpeed 一致。</summary>
-    public const float PlayerMoveSpeed = 5f;
-
     /// <summary>必须与服务端固定 Tick 的时间步长一致。</summary>
     public const float TickDeltaTime = 1f / 30f;
 

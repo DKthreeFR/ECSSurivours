@@ -47,25 +47,28 @@ public static class UpgradeCardCatalog
 
     /// <summary>返回属性刷新后的确定性卡牌顺序。</summary>
     public static IReadOnlyList<Card> GetOptions(long roomId, int waveNumber, long roomPlayerId, int refreshCount)
-    {
-        if (Cards.Length == 0 || refreshCount <= 0)
-        {
-            return Cards;
-        }
-
-        var result = new List<Card>(Cards.Length);
-        var seed = unchecked((ulong)roomId) ^ unchecked((ulong)roomPlayerId);
-        seed ^= (ulong)(uint)waveNumber * 2654435761u;
-        seed ^= (ulong)(uint)refreshCount * 2246822519u;
-        var offset = (int)(seed % (uint)Cards.Length);
-        for (var index = 0; index < Cards.Length; index++)
-        {
-            result.Add(Cards[(index + offset) % Cards.Length]);
-        }
-
-        return result;
-    }
+        => CardRefreshUtility.Rotate(Cards, roomId, waveNumber, roomPlayerId, refreshCount);
 
     /// <summary>服务端属性卡的纯值定义。</summary>
     public readonly record struct Card(string CardId, int AttributeType, float AttributeValue);
+}
+
+/// <summary>共享确定性循环移位与刷新费用，保留现有种子和溢出边界。</summary>
+internal static class CardRefreshUtility
+{
+    public static int NextCost(int cost) => cost > int.MaxValue / 2 ? int.MaxValue : cost * 2;
+
+    public static IReadOnlyList<T> Rotate<T>(T[] cards, long roomId, int waveNumber,
+        long roomPlayerId, int refreshCount)
+    {
+        if (cards.Length == 0 || refreshCount <= 0) return cards;
+        var seed = unchecked((ulong)roomId) ^ unchecked((ulong)roomPlayerId);
+        seed ^= (ulong)(uint)waveNumber * 2654435761u;
+        seed ^= (ulong)(uint)refreshCount * 2246822519u;
+        var offset = (int)(seed % (uint)cards.Length);
+        var result = new List<T>(cards.Length);
+        for (var index = 0; index < cards.Length; index++)
+            result.Add(cards[(index + offset) % cards.Length]);
+        return result;
+    }
 }

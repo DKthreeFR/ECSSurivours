@@ -107,7 +107,7 @@ public class CardEffect
                     var maxHp = state.EntityManager.GetComponentData<CharacterMaxHp>(playerEntity);
                     var currentHp = state.EntityManager.GetComponentData<CharacterCurrentHp>(playerEntity);
                     maxHp.Value = math.max(0f, maxHp.Value + attributeValue);
-                    currentHp.Value = math.clamp(currentHp.Value + attributeValue, 0f, maxHp.Value);
+                    currentHp.Value = math.clamp(currentHp.Value, 0f, maxHp.Value);
                     state.EntityManager.SetComponentData(playerEntity, maxHp);
                     state.EntityManager.SetComponentData(playerEntity, currentHp);
                 }

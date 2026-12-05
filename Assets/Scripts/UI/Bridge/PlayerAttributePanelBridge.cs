@@ -6,9 +6,8 @@ public sealed class PlayerAttributePanelBridge : MonoBehaviour
 {
     private PlayerAttributePanelView view;
     private PlayerAttributeViewModel viewModel;
-    private World world;
-    private EntityQuery playerQuery;
-    private bool queryCreated;
+    private readonly UiPlayerQuery<PlayerTag> playerLookup = new();
+    private World world => playerLookup.World;
 
     private void Awake()
     {
@@ -31,24 +30,12 @@ public sealed class PlayerAttributePanelBridge : MonoBehaviour
         viewModel.SetState(moveSpeed, pickup.AttractionRadius, pickup.AttractionSpeed, maxHp);
     }
 
-    private bool TryGetPlayer(out Entity player)
-    {
-        player = Entity.Null;
-        if (world == null || !world.IsCreated)
-        {
-            world = World.DefaultGameObjectInjectionWorld;
-            if (world == null || !world.IsCreated) return false;
-            playerQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<PlayerTag>());
-            queryCreated = true;
-        }
-        return playerQuery.TryGetSingletonEntity<PlayerTag>(out player);
-    }
+    private bool TryGetPlayer(out Entity player) => playerLookup.TryGet(out player);
 
     private void OnDestroy()
     {
         view?.Unbind();
         viewModel?.Dispose();
-        if (queryCreated && world != null && world.IsCreated) playerQuery.Dispose();
-        queryCreated = false;
+        playerLookup.Dispose();
     }
 }

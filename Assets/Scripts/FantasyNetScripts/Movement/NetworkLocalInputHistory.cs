@@ -63,6 +63,9 @@ public sealed class NetworkLocalInputHistory
         lastConfirmedInputTick = -1;
     }
 
+    /// <summary>结算时丢弃旧方向，保留序号和确认号，避免恢复后重放或复用旧输入。</summary>
+    public void DiscardPendingInputs() => pendingInputs.Clear();
+
     /// <summary>
     /// 保存一条刚发送的本地输入。
     /// 输入序号必须严格递增；重复或倒退的序号不会再次进入缓存。
@@ -73,14 +76,15 @@ public sealed class NetworkLocalInputHistory
     /// <returns>输入确实加入缓存时返回 true。</returns>
     public bool TryRecord(long inputTick, float moveX, float moveZ)
     {
+      //输入序号必须严格递增 重复或倒退的序号不会再次进入缓存
         if (inputTick <= lastRecordedInputTick)
         {
             return false;
         }
-
+        //加入输入队列 用于后续回滚重放
         pendingInputs.Enqueue(new NetworkLocalInputSample(inputTick, moveX, moveZ));
         lastRecordedInputTick = inputTick;
-
+        //如果输入队列溢出 丢弃最旧的输入
         while (pendingInputs.Count > MaximumPendingInputCount)
         {
             pendingInputs.Dequeue();

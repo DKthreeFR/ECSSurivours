@@ -210,6 +210,8 @@ public class CardAuthoring : MonoBehaviour
         }
 
         WeaponDefinitionSO weaponDefinition = null;
+        ShotgunWeaponDefinitionSO shotgunDefinition = null;
+        ShotgunWeaponUpgradeDefinitionSO shotgunUpgrade = null;
         StraightBulletWeaponDefinitionSO straightDefinition = null;
         CircleBulletWeaponDefinitionSO circleDefinition = null;
         AreaBulletWeaponDefinitionSO areaDefinition = null;
@@ -249,6 +251,8 @@ public class CardAuthoring : MonoBehaviour
             }
 #region 武器卡牌实体初始化
             //如果这个 weponDefinition本身是直线子弹武器 那as 直线子弹是有效的不为空 但是 as成CircleBulletWeaponDefinitionSO 会为空
+            shotgunDefinition = weaponDefinition as ShotgunWeaponDefinitionSO;
+            shotgunUpgrade = card.WeaponUpgradeDefinition as ShotgunWeaponUpgradeDefinitionSO;
             straightDefinition = weaponDefinition as StraightBulletWeaponDefinitionSO;
             circleDefinition = weaponDefinition as CircleBulletWeaponDefinitionSO;
             areaDefinition = weaponDefinition as AreaBulletWeaponDefinitionSO;
@@ -264,7 +268,21 @@ public class CardAuthoring : MonoBehaviour
               WeaponBulletPrefab = weaponBulletPrefab,
             });
 
-            if (straightDefinition != null)
+            if (shotgunDefinition != null)
+            {
+              AddComponent(cardConfigEntity, new ShotgunWeaponCardConfig
+              {
+                BaseCooldown = math.max(0f, shotgunDefinition.WeaponCooldown),
+                BaseDetectionSize = math.max(0f, shotgunDefinition.WeaponDetectionSize),
+                BaseMoveSpeed = math.max(0f, shotgunDefinition.BulletMoveSpeed),
+                BaseAttackDamage = math.max(0, shotgunDefinition.BulletAttackDamage),
+                CooldownReduction = shotgunUpgrade == null ? 0f : math.max(0f, shotgunUpgrade.CooldownReduction),
+                DetectionSizeBonus = shotgunUpgrade == null ? 0f : shotgunUpgrade.DetectionSizeBonus,
+                BulletMoveSpeedBonus = shotgunUpgrade == null ? 0f : shotgunUpgrade.BulletMoveSpeedBonus,
+                BulletAttackDamageBonus = shotgunUpgrade == null ? 0 : shotgunUpgrade.BulletAttackDamageBonus,
+              });
+            }
+            else if (straightDefinition != null)
             {
               AddComponent(cardConfigEntity, new StraightBulletWeaponCardConfig
               {

@@ -93,7 +93,7 @@ public static class LootSnapshotBroadcastHelper
         var nearestDistanceSq = float.MaxValue;
         foreach (var player in room.Members.Values)
         {
-            if (player.IsDead)
+            if (player.IsDead || player.IsSettlementInputLocked)
             {
                 continue;
             }

@@ -241,7 +241,7 @@ public partial struct NetworkRemoteWeaponDisplaySystem : ISystem
         FixedString64Bytes weaponId, PlayerWeaponOption option, NativeList<CreatedDisplay> created)
     {
         // 直线武器的 BulletPrefab 只在收到开火事件时生成，不能在玩家面前创建常驻假子弹。
-        if (option.Type == PlayerWeaponOptionType.Straight) return;
+        if (option.Type == PlayerWeaponOptionType.Straight || option.Type == PlayerWeaponOptionType.Shotgun) return;
 
         var count = option.Type == PlayerWeaponOptionType.Circle
             ? math.max(1, option.OrbitCount)
@@ -415,64 +415,6 @@ public partial struct NetworkRemoteWeaponDisplaySystem : ISystem
         return NetworkWeaponEcsUtility.Exists(entityManager, fallback);
     }
 
-    private static bool IsRuntimeDisplayCurrent(EntityManager entityManager, Entity owner,
-        PlayerWeaponOption option)
-    {
-        if (option.Type == PlayerWeaponOptionType.Straight)
-        {
-            return true;
-        }
-
-        if (!entityManager.HasBuffer<NetworkRemoteWeaponDisplayEntity>(owner))
-        {
-            return false;
-        }
-
-        var entities = entityManager.GetBuffer<NetworkRemoteWeaponDisplayEntity>(owner);
-        var expectedCount = option.Type == PlayerWeaponOptionType.Circle
-            ? math.max(1, option.OrbitCount)
-            : 1;
-        if (entities.Length != expectedCount)
-        {
-            return false;
-        }
-
-        if (option.Type == PlayerWeaponOptionType.Circle)
-        {
-            for (var index = 0; index < entities.Length; index++)
-            {
-                var entity = entities[index].Value;
-                if (!entityManager.Exists(entity) ||
-                    !entityManager.HasComponent<NetworkRemoteCircleWeaponDisplay>(entity))
-                {
-                    return false;
-                }
-
-                var display = entityManager.GetComponentData<NetworkRemoteCircleWeaponDisplay>(entity);
-                if (math.abs(display.RotationSpeed - option.RotationSpeed) > 0.001f ||
-                    math.abs(display.OrbitDistance - option.OrbitDistance) > 0.001f)
-                {
-                    return false;
-                }
-            }
-        }
-        else
-        {
-            var entity = entities[0].Value;
-            if (!entityManager.Exists(entity) || !entityManager.HasComponent<LocalTransform>(entity))
-            {
-                return false;
-            }
-
-            if (math.abs(entityManager.GetComponentData<LocalTransform>(entity).Scale - option.AttackRange) > 0.001f)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     private static bool ContainsEntity(NativeList<Entity> entities, Entity target)
     {
         for (var index = 0; index < entities.Length; index++)
@@ -483,23 +425,6 @@ public partial struct NetworkRemoteWeaponDisplaySystem : ISystem
             }
         }
 
-        return false;
-    }
-
-    private static bool TryGetWeaponId(DynamicBuffer<NetworkRoomMember> members, long roomPlayerId,
-        out FixedString64Bytes weaponId)
-    {
-        for (var index = 0; index < members.Length; index++)
-        {
-            var member = members[index];
-            if (member.RoomPlayerId == roomPlayerId && !member.WeaponId.IsEmpty)
-            {
-                weaponId = member.WeaponId;
-                return true;
-            }
-        }
-
-        weaponId = default;
         return false;
     }
 
@@ -518,45 +443,6 @@ public partial struct NetworkRemoteWeaponDisplaySystem : ISystem
         }
 
         weaponId = default;
-        return false;
-    }
-
-    private static void ApplyRuntime(DynamicBuffer<NetworkRoomWeapon> weapons, long roomPlayerId,
-        ref PlayerWeaponOption option)
-    {
-        for (var index = 0; index < weapons.Length; index++)
-        {
-            var weapon = weapons[index];
-            if (weapon.RoomPlayerId != roomPlayerId || weapon.WeaponId != option.WeaponId)
-            {
-                continue;
-            }
-
-            option.Cooldown = weapon.Cooldown;
-            option.DetectionSize = new Unity.Mathematics.float3(weapon.DetectionSize);
-            option.MoveSpeed = weapon.BulletMoveSpeed;
-            option.AttackDamage = weapon.AttackDamage;
-            option.RotationSpeed = weapon.RotationSpeed;
-            option.OrbitDistance = weapon.OrbitDistance;
-            option.OrbitCount = weapon.OrbitCount;
-            option.AttackRange = weapon.AttackRange;
-            return;
-        }
-    }
-
-    private static bool TryFindWeapon(DynamicBuffer<PlayerWeaponOption> options,
-        FixedString64Bytes weaponId, out PlayerWeaponOption option)
-    {
-        for (var index = 0; index < options.Length; index++)
-        {
-            if (options[index].WeaponId == weaponId)
-            {
-                option = options[index];
-                return true;
-            }
-        }
-
-        option = default;
         return false;
     }
 
@@ -594,7 +480,7 @@ public partial struct NetworkRemoteWeaponDisplaySystem : ISystem
             if (weapon.RoomPlayerId != roomPlayerId) continue;
             foundRuntime = true;
             if (TryFindWeapon(options, weapon.WeaponId, out var option) &&
-                option.Type != PlayerWeaponOptionType.Straight)
+                option.Type != PlayerWeaponOptionType.Straight && option.Type != PlayerWeaponOptionType.Shotgun)
             {
                 return true;
             }
@@ -607,7 +493,7 @@ public partial struct NetworkRemoteWeaponDisplaySystem : ISystem
 
         return TryGetWeaponId(members, roomPlayerId, out var initialId) &&
                TryFindWeapon(options, initialId, out var initialOption) &&
-               initialOption.Type != PlayerWeaponOptionType.Straight;
+               initialOption.Type != PlayerWeaponOptionType.Straight && initialOption.Type != PlayerWeaponOptionType.Shotgun;
     }
 
     private static void RemoveDisplayComponents(EntityManager entityManager, Entity entity)

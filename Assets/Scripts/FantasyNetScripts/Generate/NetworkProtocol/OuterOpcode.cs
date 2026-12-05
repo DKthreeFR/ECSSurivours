@@ -68,5 +68,6 @@ namespace Fantasy
         public const uint G2C_UpgradeStateMessage = 134227748;
         public const uint G2C_WaveStateMessage = 134227749;
         public const uint G2C_WeaponFireMessage = 134227750;
+        public const uint G2C_WeaponHitResultMessage = 134227751;
     }
 }

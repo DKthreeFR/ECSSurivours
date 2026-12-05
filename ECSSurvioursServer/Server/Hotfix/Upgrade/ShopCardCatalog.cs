@@ -14,6 +14,10 @@ public static class ShopCardCatalog
     private static readonly Card[] Cards =
     {
         // 这些 ID 与 Unity UpgradeCardDefinition.CardId 一致，客户端可用本地卡池补齐图标和描述。
+        new("ProtectiveVestItem", ItemEffectType, 25, new[] { new Effect(3, 30f), new Effect(0, -0.5f) }),
+        new("PowerBootsItem", ItemEffectType, 20, new[] { new Effect(0, 1f), new Effect(2, 1f) }),
+        new("MagneticCollectorItem", ItemEffectType, 20, new[] { new Effect(1, 1.5f), new Effect(2, 2f) }),
+        new("ShotgunWeapon", WeaponEffectType, 30, Array.Empty<Effect>()),
         new("HatItem", ItemEffectType, 20, new[]
         {
             new Effect(3, -1f),
@@ -55,6 +59,12 @@ public static class ShopCardCatalog
         state = new RoomWeaponState { WeaponId = weaponId, Level = 1 };
         switch (weaponId)
         {
+            case "ShotgunWeapon":
+                state.Cooldown = 0.5f;
+                state.DetectionSize = 6f;
+                state.BulletMoveSpeed = 14f;
+                state.AttackDamage = 50;
+                return true;
             case "StraightBulletWeapon":
                 state.Cooldown = 0.1f;
                 state.DetectionSize = 7f;
@@ -88,6 +98,11 @@ public static class ShopCardCatalog
 
         switch (state.WeaponId)
         {
+            case "ShotgunWeapon":
+                state.Cooldown = MathF.Max(0.15f, state.Cooldown - 0.05f);
+                state.DetectionSize = MathF.Max(0f, state.DetectionSize + 0.5f);
+                state.AttackDamage = Math.Max(0, state.AttackDamage + 10);
+                break;
             case "StraightBulletWeapon":
                 state.Cooldown = MathF.Max(0f, state.Cooldown - 0.02f);
                 state.DetectionSize = MathF.Max(0f, state.DetectionSize + 5f);
@@ -112,27 +127,23 @@ public static class ShopCardCatalog
         return true;
     }
 
-    /// <summary>返回当前 V1 商店卡顺序。</summary>
-    public static IReadOnlyList<Card> GetOptions(long roomId, int waveNumber) => Cards;
+    /// <summary>返回从完整目录洗牌后的商店卡顺序。</summary>
+    public static IReadOnlyList<Card> GetOptions(long roomId, int waveNumber)
+        => GetOptions(roomId, waveNumber, 0, 0);
 
     /// <summary>返回商店刷新后的确定性卡牌顺序。</summary>
     public static IReadOnlyList<Card> GetOptions(long roomId, int waveNumber, long roomPlayerId, int refreshCount)
     {
-        if (Cards.Length == 0 || refreshCount <= 0)
+        // 对完整目录洗牌，调用方保留锁定项后再取满四张，购买补牌也使用同一个入口。
+        var result = (Card[])Cards.Clone();
+        var seed = unchecked((int)(roomId ^ (roomId >> 32)) * 397 ^ waveNumber * 7919 ^
+            (int)(roomPlayerId ^ (roomPlayerId >> 32)) * 31 ^ refreshCount * 104729);
+        var random = new Random(seed);
+        for (var index = result.Length - 1; index > 0; index--)
         {
-            return Cards;
+            var other = random.Next(index + 1);
+            (result[index], result[other]) = (result[other], result[index]);
         }
-
-        var result = new List<Card>(Cards.Length);
-        var seed = unchecked((ulong)roomId) ^ unchecked((ulong)roomPlayerId);
-        seed ^= (ulong)(uint)waveNumber * 2654435761u;
-        seed ^= (ulong)(uint)refreshCount * 2246822519u;
-        var offset = (int)(seed % (uint)Cards.Length);
-        for (var index = 0; index < Cards.Length; index++)
-        {
-            result.Add(Cards[(index + offset) % Cards.Length]);
-        }
-
         return result;
     }
 

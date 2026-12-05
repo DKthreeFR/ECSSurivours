@@ -24,14 +24,15 @@ public static class WaveSimulationRunner
             return;
         }
 
-        if (room.EnemyWaveIndex < 0 || room.EnemyWaveIndex >= EnemyConstants.Waves.Length)
+        var waveConfig = WaveConfigStore.Current;
+        if (room.EnemyWaveIndex < 0 || room.EnemyWaveIndex >= waveConfig.WaveCount)
         {
             // 配置不存在不能让房间永久卡住。这里按胜利结束，因为不存在下一波敌人可生成。
             Finish(room, Room.WaveVictoryState, "no remaining wave rule");
             return;
         }
 
-        var rule = EnemyConstants.Waves[room.EnemyWaveIndex];
+        var rule = waveConfig.GetWave(room.EnemyWaveIndex);
         if (!room.IsWaveEnded)
         {
             room.EnemyWaveElapsedTime += EnemyConstants.TickIntervalSeconds;
@@ -53,8 +54,8 @@ public static class WaveSimulationRunner
                      $"Duration={rule.WaveDuration:F1}s");
 
             // 单机最后一波在持续时间结束后直接进入胜利，不再等待下一波。
-            if (room.EnemyWaveIndex == EnemyConstants.Waves.Length - 1 &&
-                !EnemyConstants.RepeatLastWave)
+            if (room.EnemyWaveIndex == waveConfig.WaveCount - 1 &&
+                !waveConfig.RepeatLastWave)
             {
                 Finish(room, Room.WaveVictoryState, "last wave duration reached");
                 return;
@@ -140,18 +141,19 @@ public static class WaveSimulationRunner
     private static void Advance(Room room)
     {
         var nextIndex = room.EnemyWaveIndex + 1;
-        if (nextIndex >= EnemyConstants.Waves.Length)
+        var waveConfig = WaveConfigStore.Current;
+        if (nextIndex >= waveConfig.WaveCount)
         {
-            if (!EnemyConstants.RepeatLastWave)
+            if (!waveConfig.RepeatLastWave)
             {
                 Finish(room, Room.WaveVictoryState, "last wave cleared");
                 return;
             }
 
-            nextIndex = EnemyConstants.Waves.Length - 1;
+            nextIndex = waveConfig.WaveCount - 1;
         }
 
-        var nextRule = EnemyConstants.Waves[nextIndex];
+        var nextRule = waveConfig.GetWave(nextIndex);
 
         // 上一波没有被拾取的奖励不能跨波次保留。
         // 掉落物属于产生它的波次，进入下一波前由服务端统一清理，

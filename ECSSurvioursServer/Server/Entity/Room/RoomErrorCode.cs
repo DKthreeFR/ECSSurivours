@@ -30,7 +30,7 @@ public static class RoomErrorCode
     /// <summary>房间内仍有成员没有准备。</summary>
     public const uint NotAllReady = 10008;
 
-    /// <summary>房间已经进入游戏中状态，不能重复开始。</summary>
+    /// <summary>房间已经进入游戏中状态，不能重复开始或加入新成员。</summary>
     public const uint AlreadyStarted = 10009;
 
     /// <summary>当前操作不处于角色和武器选择阶段。</summary>
@@ -65,4 +65,7 @@ public static class RoomErrorCode
 
     /// <summary>当前连接已不在房间中，无法执行离开操作。</summary>
     public const uint LeaveRoomFailed = 10020;
+
+    /// <summary>服务端波次配置缺失或校验失败，当前不能开始对局。</summary>
+    public const uint WaveConfigUnavailable = 10021;
 }

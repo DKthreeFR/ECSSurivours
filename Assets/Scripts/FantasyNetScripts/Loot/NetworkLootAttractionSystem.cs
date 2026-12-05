@@ -54,6 +54,10 @@ public partial struct NetworkLootAttractionSystem : ISystem
                 continue;
             }
 
+            if (entityManager.HasComponent<LocalPlayerTag>(target) &&
+                PlayerSettlementInputUtility.IsLocked(entityManager, target))
+                continue;
+
             var playerPosition = entityManager.GetComponentData<LocalTransform>(target).Position;
             var pickupInfo = entityManager.GetComponentData<PlayerExpPickInfo>(target);
             var speed = math.max(0f, pickupInfo.AttractionSpeed);

@@ -9,7 +9,7 @@ public sealed class NetworkPlayerPositionSnapshot
     public NetworkPlayerPositionSnapshot(long roomPlayerId, float positionX, float positionY,
         float positionZ, long lastProcessedInputTick, int maxHp, int currentHp, bool isDead,
         int respawnTicksRemaining, int gold, float experience, int pendingUpgradeSelections,
-        int level, float nextLevelExperience, float pickupRange, float pickupSpeed)
+        int level, float nextLevelExperience, float pickupRange, float pickupSpeed, float moveSpeed)
     {
         RoomPlayerId = roomPlayerId;
         PositionX = positionX;
@@ -27,6 +27,7 @@ public sealed class NetworkPlayerPositionSnapshot
         NextLevelExperience = nextLevelExperience;
         PickupRange = pickupRange;
         PickupSpeed = pickupSpeed;
+        MoveSpeed = moveSpeed;
     }
 
     /// <summary>房间内临时成员 ID。</summary>
@@ -63,5 +64,8 @@ public sealed class NetworkPlayerPositionSnapshot
 
     /// <summary>服务端权威的掉落物吸附速度。</summary>
     public float PickupSpeed { get; }
+
+    /// <summary>服务端权威的当前移动速度。</summary>
+    public float MoveSpeed { get; }
 }
 #endif

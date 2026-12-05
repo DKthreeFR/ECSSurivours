@@ -10,6 +10,35 @@ using Unity.Physics.Extensions;
 #region  组件
 public struct PlayerTag : IComponentData{}
 
+// 本地玩家的结算输入状态；运行时生成时添加，不改变 PlayerCore 的烘焙结构。
+public struct PlayerSettlementInputState : IComponentData
+{
+  public bool IsLocked;
+}
+
+public static class PlayerSettlementInputUtility
+{
+  public static bool IsMenuOpen(EntityManager manager, Entity player)
+  {
+#if FANTASY_UNITY
+    var network = FantasyNetworkManager.Instance;
+    if (network != null && network.RoomId != 0 && network.RoomState == 2)
+      return network.IsSettlementInputLocked;
+#endif
+    if (manager.HasComponent<PlayerUpgradeChoiceState>(player) &&
+        manager.GetComponentData<PlayerUpgradeChoiceState>(player).IsWaitingForSelection)
+      return true;
+    if (!manager.HasComponent<PlayerShopState>(player)) return false;
+    var shop = manager.GetComponentData<PlayerShopState>(player);
+    return shop.IsOpen || shop.IsReadyToContinue;
+  }
+
+  public static bool IsLocked(EntityManager manager, Entity player) =>
+    IsMenuOpen(manager, player) ||
+    (manager.HasComponent<PlayerSettlementInputState>(player) &&
+     manager.GetComponentData<PlayerSettlementInputState>(player).IsLocked);
+}
+
 // 玩家当前拥有的金币数量。
 // 金币属于玩家核心运行时属性，由 PlayerAuthoring 初始化，后续金币系统负责修改。
 public struct PlayerGold : IComponentData
@@ -121,6 +150,9 @@ public class PlayerAuthoring :MonoBehaviour
 
       switch (card.WeaponDefinition)
       {
+        case ShotgunWeaponDefinitionSO shotgun:
+          BakeShotgunWeapon(entity, shotgun, authoring);
+          break;
         case StraightBulletWeaponDefinitionSO straight:
           BakeStraightWeapon(entity, straight, authoring);
           break;
@@ -141,6 +173,31 @@ public class PlayerAuthoring :MonoBehaviour
     /// <summary>
     /// 将直线子弹武器卡的配置转换为 ECS 组件。
     /// </summary>
+    private void BakeShotgunWeapon(
+      Entity entity,
+      ShotgunWeaponDefinitionSO definition,
+      PlayerAuthoring authoring)
+    {
+      if (!TryGetEnemyCollisionFilter(out var collisionFilter, authoring) ||
+          definition.BulletAuthoring == null)
+      {
+        Debug.LogWarning("霰弹枪缺少 Enemy Layer 或子弹预制体，无法烘焙。", authoring);
+        return;
+      }
+
+      AddComponent(entity, new ShotgunWeapon
+      {
+        WeaponId = new FixedString64Bytes(definition.WeaponId ?? string.Empty),
+        BulletPrefab = GetEntity(definition.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic),
+        CoolDownTime = math.max(0f, definition.WeaponCooldown),
+        DetectionSize = new float3(math.max(0f, definition.WeaponDetectionSize)),
+        BulletMoveSpeed = math.max(0f, definition.BulletMoveSpeed),
+        BulletAttackDamage = math.max(0, definition.BulletAttackDamage),
+        CollisionFilter = collisionFilter,
+      });
+      AddComponent<ShotgunWeaponCooldown>(entity);
+    }
+
     private void BakeStraightWeapon(
       Entity entity,
       StraightBulletWeaponDefinitionSO definition,
@@ -313,6 +370,7 @@ public partial struct MoveCameraSystem : ISystem
     }
   }
 }
+[UpdateBefore(typeof(CharacterMoveSystem))]
 public partial class PlayerInputSystem: SystemBase
 {
   private PlayerInputAction _input;
@@ -325,9 +383,28 @@ public partial class PlayerInputSystem: SystemBase
   protected override void OnUpdate()
   {
     var currentInput = (float2)_input.PlayerInput.Move.ReadValue<Vector2>();
-    foreach(var direction in SystemAPI.Query<RefRW<CharacterMoveDirection>>().WithAll<PlayerTag>())
+#if FANTASY_UNITY
+    var network = FantasyNetworkManager.Instance;
+    var isNetworkGame = network != null && network.RoomId != 0 && network.RoomState == 2;
+#else
+    const bool isNetworkGame = false;
+#endif
+    var isWaveEnded = !isNetworkGame &&
+      SystemAPI.TryGetSingleton<EnemyWaveState>(out var wave) && wave.IsWaveEnded;
+    foreach(var (direction, velocity, settlement, entity) in
+      SystemAPI.Query<RefRW<CharacterMoveDirection>, RefRW<PhysicsVelocity>, RefRW<PlayerSettlementInputState>>()
+        .WithAll<PlayerTag>().WithEntityAccess())
     {
-      direction.ValueRW.Value = math.float3(currentInput,0);
+      // 升级切换到商店期间保持锁定，只有新一波开始才允许重新移动。
+      var locked = PlayerSettlementInputUtility.IsMenuOpen(EntityManager, entity) ||
+        (!isNetworkGame && settlement.ValueRO.IsLocked && isWaveEnded);
+      settlement.ValueRW.IsLocked = locked;
+      direction.ValueRW.Value = locked ? float3.zero : math.float3(currentInput,0);
+      if (locked)
+      {
+        velocity.ValueRW.Linear = float3.zero;
+        velocity.ValueRW.Angular = float3.zero;
+      }
     }
     
   }

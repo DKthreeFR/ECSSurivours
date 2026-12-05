@@ -51,6 +51,7 @@ public partial struct NetworkEnemySpawnSystem : ISystem
         // 先把本次快照中的 EnemyId 放入集合。
         // 后面清理旧实体时只需要 Contains 查询，不必反复遍历整个快照。
         using var snapshotIds = BuildSnapshotIds(entityManager, snapshotEntity, canApplySnapshot);
+        using var killedIds = BuildKilledIds(entityManager, snapshotEntity, canApplySnapshot);
 
         // EntityCommandBuffer 先记录创建、删除和组件修改，最后统一 Playback。
         // 这样不会在遍历 ECS 查询的过程中直接改变实体结构。
@@ -58,7 +59,7 @@ public partial struct NetworkEnemySpawnSystem : ISystem
         // 第一步：清理服务端已经不存在的敌人。
         // 第二步：更新仍存在的实体，或实例化快照中的新实体。
         var removedCount = CleanupObsoleteEnemies(entityManager, ecb, snapshotState,
-            canApplySnapshot, snapshotIds);
+            canApplySnapshot, snapshotIds, killedIds);
         var spawnedCount = ApplySnapshot(entityManager, ecb, snapshotEntity, snapshotState,
             canApplySnapshot);
 
@@ -101,10 +102,35 @@ public partial struct NetworkEnemySpawnSystem : ISystem
         return ids;
     }
 
+    /// <summary>本次快照携带的服务端击杀 ID，只有它们才播放死亡表现。</summary>
+    private static NativeHashSet<long> BuildKilledIds(EntityManager entityManager,
+        Entity snapshotEntity, bool canApplySnapshot)
+    {
+        var hasBuffer = canApplySnapshot &&
+                        entityManager.HasBuffer<NetworkEnemyKilledState>(snapshotEntity);
+        var count = hasBuffer
+            ? math.max(1, entityManager.GetBuffer<NetworkEnemyKilledState>(snapshotEntity).Length)
+            : 1;
+        var ids = new NativeHashSet<long>(count, Allocator.Temp);
+        if (hasBuffer)
+        {
+            foreach (var killed in entityManager.GetBuffer<NetworkEnemyKilledState>(snapshotEntity))
+            {
+                if (killed.EnemyId != 0)
+                {
+                    ids.Add(killed.EnemyId);
+                }
+            }
+        }
+
+        return ids;
+    }
+
     /// <summary>删除旧房间、过期快照或服务端已销毁的远端敌人。</summary>
     private static int CleanupObsoleteEnemies(EntityManager entityManager,
         EntityCommandBuffer ecb,
-        NetworkEnemySnapshotState snapshotState, bool canApplySnapshot, NativeHashSet<long> snapshotIds)
+        NetworkEnemySnapshotState snapshotState, bool canApplySnapshot,
+        NativeHashSet<long> snapshotIds, NativeHashSet<long> killedIds)
     {
         var removedCount = 0;
         // 用普通 EntityQuery 读取实体快照，避免静态辅助方法触发 SystemAPI 代码生成限制。
@@ -122,11 +148,57 @@ public partial struct NetworkEnemySpawnSystem : ISystem
                 continue;
             }
 
+            var sameRoom = canApplySnapshot && identity.RoomId == snapshotState.RoomId;
+            // 死亡中的显示实体已不在服务端存活列表里，等待本地消融完成后销毁。
+            if (sameRoom && entityManager.HasComponent<CharacterDead>(enemyEntity) &&
+                entityManager.IsComponentEnabled<CharacterDead>(enemyEntity))
+            {
+                continue;
+            }
+
+            if (sameRoom && killedIds.Contains(identity.EnemyId) &&
+                StartDeathPresentation(entityManager, ecb, enemyEntity))
+            {
+                continue;
+            }
+
             DestroyLinkedEntityGroup(entityManager, ecb, enemyEntity);
             removedCount++;
         }
 
         return removedCount;
+    }
+
+    /// <summary>权威击杀后保留显示实体，先闪红，再交给现有死亡消融系统。</summary>
+    private static bool StartDeathPresentation(EntityManager entityManager,
+        EntityCommandBuffer ecb, Entity enemy)
+    {
+        if (!entityManager.HasComponent<CharacterDead>(enemy) ||
+            !entityManager.HasComponent<CharacterHitFlashState>(enemy) ||
+            !entityManager.HasComponent<CharacterHitFlashAmount>(enemy) ||
+            !entityManager.HasComponent<CharacterDissolveState>(enemy) ||
+            !entityManager.HasComponent<CharacterDissolveAmount>(enemy))
+        {
+            return false;
+        }
+
+        ecb.SetComponentEnabled<CharacterDead>(enemy, true);
+        ecb.SetComponent(enemy, new CharacterHitFlashState
+        {
+            RemainingTime = CharacterHitFlashSettings.DurationSeconds
+        });
+        ecb.SetComponent(enemy, new CharacterHitFlashAmount
+        {
+            Value = CharacterHitFlashSettings.MaximumAmount
+        });
+        if (entityManager.HasComponent<NetworkEnemyHealth>(enemy))
+        {
+            var health = entityManager.GetComponentData<NetworkEnemyHealth>(enemy);
+            health.CurrentHp = 0;
+            ecb.SetComponent(enemy, health);
+        }
+
+        return true;
     }
 
     /// <summary>按照服务端完整快照更新已有实体并创建缺失实体。</summary>
@@ -140,7 +212,8 @@ public partial struct NetworkEnemySpawnSystem : ISystem
 
         var registry = entityManager.GetBuffer<NetworkEnemyPrefabReference>(registryEntity);
         var snapshots = entityManager.GetBuffer<NetworkEnemyState>(snapshotEntity);
-        var pathNodes = entityManager.GetBuffer<NetworkEnemyPathNodeState>(snapshotEntity);
+        using var pathIndex = new EnemyPathIndex(
+            entityManager.GetBuffer<NetworkEnemyPathNodeState>(snapshotEntity));
         // 一次建立当前远端实体索引，避免每个快照敌人都创建/遍历一次 ECS Query。
         var existingEnemies = BuildExistingEnemyIndex(entityManager);
         var spawnedCount = 0;
@@ -154,11 +227,11 @@ public partial struct NetworkEnemySpawnSystem : ISystem
 
             if (existingEnemies.TryGetValue((snapshotState.RoomId, snapshot.EnemyId), out var existingEnemy))
             {
-                UpdateExistingEnemy(entityManager, ecb, existingEnemy, snapshot, snapshotState.ServerTick, pathNodes);
+                UpdateExistingEnemy(entityManager, ecb, existingEnemy, snapshot, snapshotState.ServerTick, pathIndex);
                 continue;
             }
 
-            CreateRemoteEnemy(entityManager, ecb, prefab, snapshotState, snapshot, pathNodes);
+            CreateRemoteEnemy(entityManager, ecb, prefab, snapshotState, snapshot, pathIndex);
             spawnedCount++;
         }
 
@@ -168,14 +241,16 @@ public partial struct NetworkEnemySpawnSystem : ISystem
     /// <summary>更新一个已经存在的远端敌人的血量和插值目标。</summary>
     private static void UpdateExistingEnemy(EntityManager entityManager, EntityCommandBuffer ecb,
         Entity enemy, NetworkEnemyState snapshot, long serverTick,
-        DynamicBuffer<NetworkEnemyPathNodeState> pathNodes)
+        EnemyPathIndex pathIndex)
     {
         SetHealth(entityManager, ecb, enemy, snapshot.MaxHp, snapshot.CurrentHp);
-        if (!entityManager.HasBuffer<NetworkEnemyPathNode>(enemy))
-        {
-            ecb.AddBuffer<NetworkEnemyPathNode>(enemy);
-        }
-        SetPath(ecb, enemy, snapshot.EnemyId, pathNodes);
+        var hasPath = entityManager.HasBuffer<NetworkEnemyPathNode>(enemy);
+        var hasInterpolation = entityManager.HasComponent<NetworkEnemyInterpolationState>(enemy);
+        var previous = hasInterpolation
+            ? entityManager.GetComponentData<NetworkEnemyInterpolationState>(enemy) : default;
+        if (!hasPath) ecb.AddBuffer<NetworkEnemyPathNode>(enemy);
+        if (!hasPath || !previous.IsInitialized || serverTick > previous.TargetServerTick)
+            pathIndex.CopyTo(snapshot.EnemyId, ecb.SetBuffer<NetworkEnemyPathNode>(enemy));
         var position = NetworkEnemyPresentationConstants.ToPresentationPosition(snapshot.Position);
         var rotation = quaternion.RotateY(snapshot.RotationY);
 
@@ -228,6 +303,15 @@ public partial struct NetworkEnemySpawnSystem : ISystem
         var health = new NetworkEnemyHealth { MaxHp = maxHp, CurrentHp = currentHp };
         if (entityManager.HasComponent<NetworkEnemyHealth>(enemy))
         {
+            var previousHp = entityManager.GetComponentData<NetworkEnemyHealth>(enemy).CurrentHp;
+            if (previousHp > currentHp && currentHp > 0 &&
+                entityManager.HasComponent<CharacterHitFlashState>(enemy))
+            {
+                ecb.SetComponent(enemy, new CharacterHitFlashState
+                {
+                    RemainingTime = CharacterHitFlashSettings.DurationSeconds
+                });
+            }
             ecb.SetComponent(enemy, health);
         }
         else
@@ -255,7 +339,7 @@ public partial struct NetworkEnemySpawnSystem : ISystem
     /// <summary>实例化并配置一名只由服务端快照驱动的远端敌人。</summary>
     private static void CreateRemoteEnemy(EntityManager entityManager, EntityCommandBuffer ecb,
         Entity prefab, NetworkEnemySnapshotState snapshotState, NetworkEnemyState snapshot,
-        DynamicBuffer<NetworkEnemyPathNodeState> pathNodes)
+        EnemyPathIndex pathIndex)
     {
         var enemy = ecb.Instantiate(prefab);
         ecb.RemoveComponent<EnemyTag>(enemy);
@@ -277,14 +361,7 @@ public partial struct NetworkEnemySpawnSystem : ISystem
             MaxHp = snapshot.MaxHp,
             CurrentHp = snapshot.CurrentHp
         });
-        var pathBuffer = ecb.AddBuffer<NetworkEnemyPathNode>(enemy);
-        foreach (var node in pathNodes)
-        {
-            if (node.EnemyId == snapshot.EnemyId)
-            {
-                pathBuffer.Add(new NetworkEnemyPathNode { Position = node.Position });
-            }
-        }
+        pathIndex.CopyTo(snapshot.EnemyId, ecb.AddBuffer<NetworkEnemyPathNode>(enemy));
 
         var position = NetworkEnemyPresentationConstants.ToPresentationPosition(snapshot.Position);
         var rotation = quaternion.RotateY(snapshot.RotationY);
@@ -301,17 +378,42 @@ public partial struct NetworkEnemySpawnSystem : ISystem
     }
 
     /// <summary>替换远端敌人当前的服务端剩余路径。</summary>
-    private static void SetPath(EntityCommandBuffer ecb, Entity enemy, long enemyId,
-        DynamicBuffer<NetworkEnemyPathNodeState> source)
+    // 以索引链保存每只敌人的节点顺序，非连续的同 ID 节点也保持原始次序。
+    private struct EnemyPathIndex : System.IDisposable
     {
-        // 旧实体可能还没有路径 Buffer；新实体则直接替换已有 Buffer 内容。
-        var path = ecb.SetBuffer<NetworkEnemyPathNode>(enemy);
-        foreach (var node in source)
+        private DynamicBuffer<NetworkEnemyPathNodeState> source;
+        private NativeHashMap<long, int2> ranges;
+        private NativeArray<int> next;
+
+        public EnemyPathIndex(DynamicBuffer<NetworkEnemyPathNodeState> nodes)
         {
-            if (node.EnemyId == enemyId)
+            source = nodes;
+            ranges = new NativeHashMap<long, int2>(math.max(1, nodes.Length), Allocator.Temp);
+            next = new NativeArray<int>(nodes.Length, Allocator.Temp);
+            for (var index = 0; index < nodes.Length; index++)
             {
-                path.Add(new NetworkEnemyPathNode { Position = node.Position });
+                next[index] = -1;
+                var id = nodes[index].EnemyId;
+                if (ranges.TryGetValue(id, out var range))
+                {
+                    next[range.y] = index;
+                    ranges[id] = new int2(range.x, index);
+                }
+                else ranges.Add(id, new int2(index, index));
             }
+        }
+
+        public void CopyTo(long enemyId, DynamicBuffer<NetworkEnemyPathNode> target)
+        {
+            if (!ranges.TryGetValue(enemyId, out var range)) return;
+            for (var index = range.x; index >= 0; index = next[index])
+                target.Add(new NetworkEnemyPathNode { Position = source[index].Position });
+        }
+
+        public void Dispose()
+        {
+            ranges.Dispose();
+            next.Dispose();
         }
     }
 

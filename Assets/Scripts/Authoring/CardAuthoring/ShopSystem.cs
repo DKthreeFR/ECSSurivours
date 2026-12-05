@@ -12,12 +12,10 @@ using UnityEngine;
 public partial struct PlayerShopSystem : ISystem
 {
     private const int ShopOptionCount = 4;
-    private const int MaxWeaponSlots = 6;
-    private const int MaxItemSlots = 10;
 
     public void OnUpdate(ref SystemState state)
     {
-      // 商店联机协议尚未接入；联机阶段由服务端属性结算先暂停在本波，避免本地商店提前修改 ECS。
+      // 联机商店由服务端抽牌和结算，本地系统只处理单机指令。
         if (SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var networkIdentity) &&
             networkIdentity.IsValid)
         {
@@ -207,7 +205,7 @@ public partial struct PlayerShopSystem : ISystem
 
         var card = options[index];
         var gold = entityManager.GetComponentData<PlayerGold>(playerEntity);
-        if (gold.Value < card.Price || !HasAvailableSlot(playerEntity, card, entityManager))
+        if (gold.Value < card.Price || !PlayerOwnedCardUtility.HasAvailableSlot(playerEntity, card, entityManager))
         {
             return;
         }
@@ -220,7 +218,7 @@ public partial struct PlayerShopSystem : ISystem
         gold.Value -= card.Price;
         entityManager.SetComponentData(playerEntity, gold);
 
-        var option = ToUpgradeCardOption(card);
+        var option = UpgradeCardOptionUtility.FromShop(card);
         CardEffect.ApplyEffect(playerEntity, option, ref state);
         AddOwnedCard(playerEntity, card, entityManager);
 
@@ -250,44 +248,6 @@ public partial struct PlayerShopSystem : ISystem
     }
 
     //判断是否有可用栏位
-    private static bool HasAvailableSlot(
-        Entity playerEntity,
-        ShopCardOption card,
-        EntityManager entityManager)
-    {
-        var owned = entityManager.GetBuffer<PlayerOwnedCard>(playerEntity);
-        if (card.EffectType == UpgradeCardEffectType.Weapon)
-        {
-            // 已有武器再次购买属于升级，不额外占用武器栏位。
-            if (WeaponCardEffectRegistry.HasWeapon(playerEntity, card.WeaponId.ToString(), entityManager))
-            {
-                return true;
-            }
-
-            var weaponCount = 0;
-            for (var index = 0; index < owned.Length; index++)
-            {
-                if (owned[index].EffectType == UpgradeCardEffectType.Weapon)
-                {
-                    weaponCount++;
-                }
-            }
-
-            return weaponCount < MaxWeaponSlots;
-        }
-
-        var itemCount = 0;
-        for (var index = 0; index < owned.Length; index++)
-        {
-            if (owned[index].EffectType == UpgradeCardEffectType.Item)
-            {
-                itemCount++;
-            }
-        }
-
-        return itemCount < MaxItemSlots;
-    }
-
     //添加已购买的卡牌到玩家的已购买卡牌列表
     private static void AddOwnedCard(
         Entity playerEntity,
@@ -390,24 +350,6 @@ public partial struct PlayerShopSystem : ISystem
         };
     }
 
-    private static UpgradeCardOption ToUpgradeCardOption(ShopCardOption card)
-    {
-        return new UpgradeCardOption
-        {
-            EffectType = card.EffectType,
-            AttributeType = card.AttributeType,
-            AttributeValue = card.AttributeValue,
-            Price = card.Price,
-            CardId = card.CardId,
-            DisplayName = card.DisplayName,
-            Description = card.Description,
-            ItemDescription = card.ItemDescription,
-            WeaponId = card.WeaponId,
-            CardConfigEntity = card.CardConfigEntity,
-            WeaponBaseDescription = card.WeaponBaseDescription,
-            WeaponUpgradeDescription = card.WeaponUpgradeDescription,
-        };
-    }
 }
 #endregion
 

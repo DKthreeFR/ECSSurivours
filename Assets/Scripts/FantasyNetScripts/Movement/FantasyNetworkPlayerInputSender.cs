@@ -42,6 +42,7 @@ public sealed class FantasyNetworkPlayerInputSender : MonoBehaviour
         ResetForNewRoom(networkManager);
 
         sendAccumulator += Time.unscaledDeltaTime;
+        //每30hz发送一次输入 没到时间 不发送
         if (sendAccumulator < InputSendIntervalSeconds)
         {
             return;
@@ -56,6 +57,8 @@ public sealed class FantasyNetworkPlayerInputSender : MonoBehaviour
             return;
         }
 
+        if (networkManager.IsSettlementInputLocked) moveDirection = float3.zero;
+
         var session = networkManager.Session;
         if (session == null || session.IsDisposed)
         {
@@ -65,12 +68,15 @@ public sealed class FantasyNetworkPlayerInputSender : MonoBehaviour
         // CharacterMoveDirection 的 X/Y 分别映射到游戏世界的 X/Z。
         // 因此不能读取 float3.Z；它在当前本地输入系统中始终为 0。
         var inputTick = nextInputTick++;
+        //本地记录输入 方便服务器处理后回来回滚重放
         networkManager.RecordInput(inputTick, moveDirection.x, moveDirection.y);
+        //发送操作意图
         session.C2G_PlayerInputMessage(
             moveDirection.x,
             moveDirection.y,
             inputTick);
 
+        //输入日志检测打印 无实际意义仅仅用来Debug方便查看客户端是否发送了输入
         LogInputDiagnostic(moveDirection);
     }
 

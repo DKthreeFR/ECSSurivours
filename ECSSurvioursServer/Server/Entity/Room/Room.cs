@@ -57,8 +57,21 @@ public sealed class Room : Entity
     /// </summary>
     public readonly Dictionary<long, Enemy> Enemies = new();
 
+    /// <summary>等待下一份敌人快照广播的权威击杀事件。</summary>
+    public readonly List<long> PendingKilledEnemyIds = new();
+
     /// <summary>服务端敌人子弹，只用于权威飞行与命中计算。</summary>
     public readonly Dictionary<long, EnemyProjectile> EnemyProjectiles = new();
+
+    /// <summary>本 Tick 已确认的敌人受伤总量，按目标累计，在统一结算阶段清空。</summary>
+    public readonly Dictionary<long, int> PendingEnemyDamage = new();
+
+    /// <summary>本 Tick 已确认的玩家受伤总量，近战和投射物共用同一缓冲。</summary>
+    public readonly Dictionary<long, int> PendingPlayerDamage = new();
+
+    /// <summary>命中校验保留的逐次表现数据；与实际伤害缓冲一同清空。</summary>
+    public readonly List<RoomDamageNumber> PendingDamageNumbers = new();
+    public readonly HashSet<long> ResolvedDamageNumberTargets = new();
 
     /// <summary>当前房间仍存在、等待玩家拾取的服务端掉落物。</summary>
     public readonly Dictionary<long, LootDrop> LootDrops = new();
@@ -109,3 +122,7 @@ public sealed class Room : Entity
     public int ShopWaveNumber;
 
 }
+
+/// <summary>纯值表现记录；不持有可能已被回收的敌人或网络消息。</summary>
+public readonly record struct RoomDamageNumber(
+    long PlayerId, long EnemyId, long HitSequence, int Damage, float X, float Y, float Z);

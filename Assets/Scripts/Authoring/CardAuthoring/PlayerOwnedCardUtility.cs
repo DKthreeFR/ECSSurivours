@@ -5,6 +5,21 @@ using Unity.Entities;
 /// </summary>
 public static class PlayerOwnedCardUtility
 {
+    public const int MaxWeaponSlots = 6;
+    public const int MaxItemSlots = 10;
+
+    /// <summary>UI 和单机购买共用栏位规则，已有武器升级不额外占位。</summary>
+    public static bool HasAvailableSlot(Entity player, ShopCardOption card, EntityManager manager)
+    {
+        if (card.EffectType == UpgradeCardEffectType.Weapon &&
+            WeaponCardEffectRegistry.HasWeapon(player, card.WeaponId.ToString(), manager)) return true;
+        var count = 0;
+        foreach (var owned in manager.GetBuffer<PlayerOwnedCard>(player, true))
+            if (owned.EffectType == card.EffectType) count++;
+        return card.EffectType == UpgradeCardEffectType.Weapon
+            ? count < MaxWeaponSlots : count < MaxItemSlots;
+    }
+
     /// <summary>按武器稳定 ID 找到初始武器对应的拥有记录。</summary>
     public static bool TryGetInitialWeaponRecord(
         Entity cardPoolEntity,

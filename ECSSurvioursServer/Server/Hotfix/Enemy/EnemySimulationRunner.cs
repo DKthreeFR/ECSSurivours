@@ -10,10 +10,18 @@ namespace Fantasy;
 public static class EnemySimulationRunner
 {
     /// <summary>
-    /// 初始化一个刚进入 Playing 的房间，并启动 Scene 级敌人循环。
+    /// 初始化一个刚进入 Playing 的房间。
+    /// 敌人不再注册自己的 Scene Timer，而是由统一 30Hz 时钟每 3 Tick 调用。
+    /// 在处理玩家请求开始游戏的消息处理器种被调用C2G_StartRoomRequestHandler
     /// </summary>
     public static void Start(RoomManagerComponent roomManager, Room room)
     {
+        // StartRoom 在切换到 Playing 前已校验配置；这里再次确保 Restart 等入口也不会绕过该边界。
+        if (!WaveConfigStore.EnsureLoaded(out var configError))
+        {
+            throw new InvalidOperationException($"Cannot start enemy simulation: {configError}");
+        }
+
         //先清理一个房间内已生成的服务端敌人
         ResetRoom(room);
 
@@ -27,19 +35,9 @@ public static class EnemySimulationRunner
                 ? "[Enemy] Navigation mode: AStar"
                 : "[Enemy] Navigation mode: Direct");
         }
-        if (state.TimerId != 0)
-        {
-            return;
-        }
-
-        // ServerTick 必须在定时器停止后继续递增，不能因为重新开始而回退。
-        // 客户端会拒绝比上一份快照更旧的 Tick；保留它才能让新一局状态被正常接受。
-        //每固定tick间隔遍历所有房间 检查是否生成怪物
-        state.TimerId = roomManager.Scene.TimerComponent.Net.RepeatedTimer(
-            EnemyConstants.TickIntervalMilliseconds,
-            () => RunTick(roomManager, state));
-
-        Log.Info($"[Enemy] Simulation timer started: IntervalMs={EnemyConstants.TickIntervalMilliseconds}");
+        // ServerTick 由 PlayerMovementSimulationRunner 的统一时钟提供，必须持续递增，
+        // 不能因为重新开始而回退；客户端会拒绝较旧的快照。
+        Log.Info($"[Enemy] Simulation registered on unified tick: Every={MovementConstants.TickRate / EnemyConstants.TickRate} ticks");
     }
 
     private static NavigationGrid? LoadNavigationGrid()
@@ -49,43 +47,21 @@ public static class EnemySimulationRunner
         return NavigationGrid.Load(path);
     }
 
-    /// <summary>
-    /// 没有进行中的房间时停止敌人循环，避免客户端全部断开后服务端仍然继续生成和广播。
-    /// </summary>
-    public static void StopIfNoPlayingRooms(RoomManagerComponent roomManager)
-    {
-        foreach (var room in roomManager.Rooms.Values)
-        {
-            if (room.State == Room.PlayingState && room.WaveState == Room.WavePlayingState)
-            {
-                return;
-            }
-        }
-
-        var state = roomManager.Scene.GetComponent<EnemySimulationState>();
-        if (state == null || state.TimerId == 0)
-        {
-            return;
-        }
-
-        roomManager.Scene.TimerComponent.Net.Remove(ref state.TimerId);
-        // EnemySimulationState 属于整个 Scene，而不是某一局或某个房间。
-        // 这里只停止定时器，不能 Dispose 状态实体：Dispose 会把它从 Scene 移除并清零
-        // ServerTick，下一局重新创建时客户端会把 Tick=0 的 Wave 快照当成旧消息丢弃。
-        Log.Info("[Enemy] Simulation timer stopped: no playing rooms remain.");
-    }
-
     /// <summary>清理一个房间中已经生成的服务端敌人。</summary>
     public static void ResetRoom(Room room)
     {
+        //读取波次全部信息
+        var waveConfig = WaveConfigStore.Current;
         ClearRoomEnemies(room);
+        room.PendingKilledEnemyIds.Clear();
         ClearRoomLoot(room);
+        //配置好波次相关内容
         room.EnemyWaveIndex = 0;
-        room.RemainingEnemiesToSpawn = EnemyConstants.Waves.Length > 0
-            ? EnemyConstants.Waves[0].EnemyCount
+        room.RemainingEnemiesToSpawn = waveConfig.WaveCount > 0
+            ? waveConfig.GetWave(0).EnemyCount
             : 0;
-        room.RemainingBossesToSpawn = EnemyConstants.Waves.Length > 0
-            ? EnemyConstants.Waves[0].BossCount
+        room.RemainingBossesToSpawn = waveConfig.WaveCount > 0
+            ? waveConfig.GetWave(0).BossCount
             : 0;
         room.EnemySpawnTimer = 0f;
         room.EnemyRandomState = (uint)(room.Id == 0 ? 1 : room.Id);
@@ -125,6 +101,7 @@ public static class EnemySimulationRunner
     /// <summary>释放一个房间中所有服务端敌人与投射物，但保留当前 Wave 进度。</summary>
     public static void ClearRoomEnemies(Room room)
     {
+        RoomDamageSimulation.Clear(room);
         // 敌人实体清理前先清掉对应的 A* 路径缓存。
         EnemyNavigationSimulation.Clear(room);
         foreach (var enemy in room.Enemies.Values)
@@ -152,9 +129,19 @@ public static class EnemySimulationRunner
         room.LootDrops.Clear();
     }
 
-    private static void RunTick(RoomManagerComponent roomManager, EnemySimulationState state)
+    /// <summary>
+    /// 在统一 30Hz 时钟的一个分频 Tick 中推进全部敌人房间。
+    /// 调用方保证该方法只在每第 3 个全局 Tick 调用一次，因此敌人的有效频率仍是 10Hz。
+    /// </summary>
+    public static void SimulateFromUnifiedTick(RoomManagerComponent roomManager, long globalServerTick)
     {
-        state.ServerTick++;
+        var state = roomManager.Scene.GetOrAddComponent<EnemySimulationState>();
+        if (globalServerTick <= state.ServerTick)
+        {
+            return;
+        }
+
+        state.ServerTick = globalServerTick;
 
         foreach (var room in roomManager.Rooms.Values)
         {
@@ -163,24 +150,36 @@ public static class EnemySimulationRunner
                 continue;
             }
 
-            // Wave 先决定本 Tick 是否已经结束对局；仍在进行时 Enemy 模块再移动和攻击。
-            // 敌人生成由 Wave 模块触发，避免 Enemy 模块同时承担“何时切波”的职责。
-            if (room.WaveState == Room.WavePlayingState)
+            // 这一阶段只移动和收集命中；伤害结算完成后才允许波次判断与快照广播。
+            if (RoomDamageSimulation.IsCombatActive(room))
             {
                 MoveEnemies(room);
-                EnemyAttackSimulation.Run(room, state.ServerTick * EnemyConstants.TickIntervalSeconds);
-                WaveSimulationRunner.RunTick(room);
+                // 冷却时间基于统一时钟的真实时间，而非敌人分频后的本地序号。
+                EnemyAttackSimulation.Run(room, state.ServerTick * MovementConstants.TickDeltaTime);
             }
+        }
+    }
+
+    /// <summary>本 Tick 的伤害结算完成后，推进波次并广播最终状态。</summary>
+    public static void CompleteUnifiedTick(RoomManagerComponent roomManager, long globalServerTick)
+    {
+        foreach (var room in roomManager.Rooms.Values)
+        {
+            if (room.State != Room.PlayingState)
+            {
+                continue;
+            }
+
+            WaveSimulationRunner.RunTick(room);
 
             // 即使对局刚结束，也广播一次空敌人快照与最终 Wave 状态，
             // 让客户端清理显示实体并显示同一个结束结果。
-            EnemySnapshotBroadcastHelper.Broadcast(room, state.ServerTick);
-            LootSnapshotBroadcastHelper.Broadcast(room, state.ServerTick);
-            WaveStateBroadcastHelper.Broadcast(room, state.ServerTick);
+            EnemySnapshotBroadcastHelper.Broadcast(room, globalServerTick);
+            LootSnapshotBroadcastHelper.Broadcast(room, globalServerTick);
+            WaveStateBroadcastHelper.Broadcast(room, globalServerTick);
         }
 
-        // 最终快照发送后，如果已经没有仍在进行的 Wave 房间，就停止 Scene 级定时器。
-        StopIfNoPlayingRooms(roomManager);
+        // 统一时钟是否停止由 PlayerMovementSimulationRunner 统一决定。
     }
 
     /// <summary>
@@ -195,13 +194,14 @@ public static class EnemySimulationRunner
             return;
         }
 
-        if (room.EnemyWaveIndex < 0 || room.EnemyWaveIndex >= EnemyConstants.Waves.Length ||
+        var waveConfig = WaveConfigStore.Current;
+        if (room.EnemyWaveIndex < 0 || room.EnemyWaveIndex >= waveConfig.WaveCount ||
             (room.RemainingEnemiesToSpawn <= 0 && room.RemainingBossesToSpawn <= 0))
         {
             return;
         }
 
-        var rule = EnemyConstants.Waves[room.EnemyWaveIndex];
+        var rule = waveConfig.GetWave(room.EnemyWaveIndex);
         if (rule.MaxAliveEnemies > 0 && room.Enemies.Count >= rule.MaxAliveEnemies)
         {
             return;

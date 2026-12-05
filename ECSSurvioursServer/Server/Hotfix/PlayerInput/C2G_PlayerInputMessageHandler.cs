@@ -60,8 +60,8 @@ public sealed class C2G_PlayerInputMessageHandler : Message<C2G_PlayerInputMessa
 
         // 这里只保存意图，不更新 PositionX/PositionZ。
         // 真正的位移必须等待 Movement 模块的固定 Tick，避免网络包节奏影响速度。
-        player.InputMoveX = moveX;
-        player.InputMoveZ = moveZ;
+        player.InputMoveX = player.IsSettlementInputLocked ? 0f : moveX;
+        player.InputMoveZ = player.IsSettlementInputLocked ? 0f : moveZ;
         player.LastReceivedInputTick = message.InputTick;
 
         if (isFirstInput)

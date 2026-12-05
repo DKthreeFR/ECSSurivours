@@ -26,6 +26,12 @@ public struct NetworkEnemyState : IBufferElementData
     public int CurrentHp;
 }
 
+/// <summary>服务端确认的击杀事件；与存活敌人快照使用相同的房间和 Tick。</summary>
+public struct NetworkEnemyKilledState : IBufferElementData
+{
+    public long EnemyId;
+}
+
 /// <summary>网络快照单例中的路径节点，EnemyId 用来关联所属敌人。</summary>
 public struct NetworkEnemyPathNodeState : IBufferElementData
 {
@@ -74,7 +80,7 @@ public struct NetworkEnemyIdentity : IComponentData
 
 /// <summary>
 /// 服务端同步给客户端的敌人生命值。
-/// 它只表示权威快照的最新结果；当前 V1 还没有血条显示系统，先保留给调试和后续表现层使用。
+/// 它表示权威快照的最新结果；客户端通过生命值下降触发受击表现。
 /// </summary>
 public struct NetworkEnemyHealth : IComponentData
 {
@@ -115,12 +121,12 @@ public struct NetworkEnemyInterpolationState : IComponentData
 
 /// <summary>
 /// 网络敌人插值的客户端表现参数。
-/// 服务端敌人模拟频率当前为 10Hz，因此一份快照通常间隔 0.1 秒。
+/// 敌人快照仍为 10Hz，但它们使用统一 30Hz 服务端时钟编号，正常相隔 3 Tick。
 /// </summary>
 public static class NetworkEnemyInterpolationConstants
 {
-    /// <summary>服务端敌人快照的正常 Tick 间隔。</summary>
-    public const float ServerTickIntervalSeconds = 1f / 10f;
+    /// <summary>统一服务端 Tick 的时间长度。敌人快照正常相隔 3 Tick，即 0.1 秒。</summary>
+    public const float ServerTickIntervalSeconds = 1f / 30f;
 
     /// <summary>网络抖动时限制单段插值时长，避免敌人长时间慢慢滑行。</summary>
     public const float MaximumInterpolationDurationSeconds = 0.2f;

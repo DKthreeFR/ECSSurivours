@@ -24,8 +24,6 @@ public static class EnemyConstants
     /// <summary>敌人生成/广播循环频率。10 Hz 足够支撑本阶段的生成验证。</summary>
     public const int TickRate = 10;
 
-    public const long TickIntervalMilliseconds = 1000 / TickRate;
-
     /// <summary>固定 Tick 的秒数，移动和生成计时统一使用这一份换算结果。</summary>
     public const float TickIntervalSeconds = 1f / TickRate;
 
@@ -90,64 +88,6 @@ public static class EnemyConstants
 
     /// <summary>敌人被提前清空后，打开属性/商店结算前的展示等待秒数。</summary>
     public const float WaveSettlementDelay = 2f;
+    //就是这样
 
-    /// <summary>
-    /// 最后一波是否循环。当前 V1 关闭循环，让完成 Boss 波可以进入明确的胜利状态。
-    /// 后续接入 Luban 后，这个值和每波规则都应改由服务端配置表提供。
-    /// </summary>
-    public static readonly bool RepeatLastWave = false;
-
-    /// <summary>
-    /// 当前 V1 的服务端波次目录。
-    /// 它参考单机 EnemyWaveConfigSO 的字段；联机时由服务端决定，客户端不能覆盖。
-    /// </summary>
-    public static readonly EnemyWaveRule[] Waves =
-    {
-        // 每波的普通敌人从 Options 按权重随机选择；Boss 单独由 BossCount 控制。
-        new(
-            Options: new[] { new EnemySpawnOption(EnemyTypes.Normal, Weight: 10) },
-            EnemyCount: 3000,
-            BossType: EnemyTypes.Boss,
-            BossCount: 0,
-            SpawnInterval: 0.01f,
-            WaveClearDelay: 0f,
-            WaveDuration: 60f,
-            SpawnDistance: 20f,
-            MaxAliveEnemies: 10000),
-        new(
-            Options: new[] { new EnemySpawnOption(EnemyTypes.Ranged, Weight: 10),new EnemySpawnOption(EnemyTypes.Normal,Weight:10) },
-            EnemyCount: 2500,
-            BossType: EnemyTypes.Boss,
-            BossCount: 0,
-            SpawnInterval: 0.01f,
-            WaveClearDelay: 0f,
-            WaveDuration: 60f,
-            SpawnDistance: 20f,
-            MaxAliveEnemies: 10000),
-        new(
-            Options: Array.Empty<EnemySpawnOption>(),
-            EnemyCount: 0,
-            BossType: EnemyTypes.Boss,
-            BossCount: 1,
-            SpawnInterval: 0.8f,
-            WaveClearDelay: 0f,
-            WaveDuration: 200f,
-            SpawnDistance: 20f,
-            MaxAliveEnemies: 50),
-    };
 }
-
-/// <summary>服务端一波普通敌人的候选类型和生成权重。</summary>
-public readonly record struct EnemySpawnOption(int Type, int Weight);
-
-/// <summary>服务端一波敌人的完整生成规则，对应 Unity EnemyWaveConfigSO 的单波次字段。</summary>
-public readonly record struct EnemyWaveRule(
-    EnemySpawnOption[] Options,
-    int EnemyCount,
-    int BossType,
-    int BossCount,
-    float SpawnInterval,
-    float WaveClearDelay,
-    float WaveDuration,
-    float SpawnDistance,
-    int MaxAliveEnemies);

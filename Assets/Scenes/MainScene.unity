@@ -673,7 +673,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   playMode: 3
-  hostServerIP: http://10.81.194.51
+  hostServerIP: http://192.168.1.15
   hostServerPort: 8084
 --- !u!1 &1811849441
 GameObject:

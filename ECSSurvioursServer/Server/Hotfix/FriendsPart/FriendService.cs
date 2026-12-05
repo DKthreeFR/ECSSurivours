@@ -33,6 +33,17 @@ public static class FriendService
     {
         // 主动通知必须使用 IMessage；G2C_FriendsSnapshotResponse 只能作为查询 RPC 的响应。
         var message = G2C_FriendsSnapshotMessage.Create();
+        await FillSnapshot(scene, account, message.Friends, message.Requests);
+
+        session.Send(message);
+        message.Dispose();
+        await Fantasy.Async.FTask.CompletedTask;
+    }
+
+    /// <summary>查询响应和主动推送共用组装逻辑，子消息由各自父消息持有。</summary>
+    public static async Fantasy.Async.FTask FillSnapshot(Scene scene, AccountEntity account,
+        List<FriendState> friends, List<FriendRequestState> requests)
+    {
         foreach (var id in account.FriendAccountIds)
         {
             var friend = await AccountRepository.FindById(scene, id);
@@ -42,7 +53,7 @@ public static class FriendService
             item.UserName = friend.UserName;
             item.AvatarId = friend.AvatarId;
             item.IsOnline = OnlineAccountRegistry.IsOnline(friend.Id);
-            message.Friends.Add(item);
+            friends.Add(item);
         }
 
         foreach (var id in account.PendingFriendRequestIds)
@@ -53,12 +64,9 @@ public static class FriendService
             item.AccountId = requester.Id;
             item.UserName = requester.UserName;
             item.AvatarId = requester.AvatarId;
-            message.Requests.Add(item);
+            requests.Add(item);
         }
 
-        session.Send(message);
-        message.Dispose();
-        await Fantasy.Async.FTask.CompletedTask;
     }
 
     public static bool IsFriend(AccountEntity account, long id) => account.FriendAccountIds.Contains(id);

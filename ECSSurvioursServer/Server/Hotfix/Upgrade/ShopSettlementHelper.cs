@@ -19,8 +19,9 @@ public static class ShopSettlementHelper
     public static bool TryBegin(Room room)
     {
         var waveNumber = room.EnemyWaveIndex + 1;
-        if (room.EnemyWaveIndex >= EnemyConstants.Waves.Length - 1 &&
-            !EnemyConstants.RepeatLastWave)
+        var waveConfig = WaveConfigStore.Current;
+        if (room.EnemyWaveIndex >= waveConfig.WaveCount - 1 &&
+            !waveConfig.RepeatLastWave)
         {
             return false;
         }
@@ -116,7 +117,7 @@ public static class ShopSettlementHelper
 
         player.Gold -= cost;
         player.ShopRefreshCount++;
-        player.ShopRefreshCost = NextRefreshCost(cost);
+        player.ShopRefreshCost = CardRefreshUtility.NextCost(cost);
         options = RebuildOptions(room, player, player.ShopRefreshCount);
 
         ShopStateBroadcastHelper.Broadcast(room);
@@ -311,6 +312,7 @@ public static class ShopSettlementHelper
     /// <summary>首次打开指定玩家的商店并生成其本轮卡牌列表。</summary>
     private static void OpenForPlayerInternal(Room room, RoomPlayer player)
     {
+        player.BeginSettlement();
         player.IsShopReady = false;
         player.IsShopOpen = true;
         player.ShopOptionCardIds.Clear();
@@ -395,12 +397,6 @@ public static class ShopSettlementHelper
 
         errorCode = RoomErrorCode.ShopNotOpen;
         return false;
-    }
-
-    /// <summary>计算翻倍后的刷新费用，避免整数溢出。</summary>
-    private static int NextRefreshCost(int currentCost)
-    {
-        return currentCost > int.MaxValue / 2 ? int.MaxValue : currentCost * 2;
     }
 
     /// <summary>只有完成属性选择并点击商店继续的成员才算完成本阶段。</summary>

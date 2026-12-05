@@ -13,7 +13,8 @@ public sealed class C2G_PickupLootMessageHandler : Message<C2G_PickupLootMessage
     {
         var manager = session.Scene.GetComponent<RoomManagerComponent>();
         if (manager == null || !manager.TryGetRoomPlayer(session, out var room, out var player) ||
-            room.State != Room.PlayingState || room.WaveState != Room.WavePlayingState || player.IsDead)
+            room.State != Room.PlayingState || room.WaveState != Room.WavePlayingState ||
+            player.IsDead || player.IsSettlementInputLocked)
         {
             await FTask.CompletedTask;
             return;

@@ -23,7 +23,8 @@ public partial struct NetworkEnemyPositionSyncSystem : ISystem
         var deltaTime = SystemAPI.Time.DeltaTime;
         foreach (var (transform, interpolation) in
                  SystemAPI.Query<RefRW<LocalTransform>, RefRW<NetworkEnemyInterpolationState>>()
-                     .WithAll<NetworkEnemyTag>())
+                     .WithAll<NetworkEnemyTag>()
+                     .WithNone<CharacterDead>())
         {
             ref var interpolationState = ref interpolation.ValueRW;
             if (!interpolationState.IsInitialized)

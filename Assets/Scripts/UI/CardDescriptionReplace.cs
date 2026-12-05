@@ -86,7 +86,15 @@ public static class CardDescriptionReplace
         }
 
         var values = new Dictionary<string, object>();
-        if (entityManager.HasComponent<StraightBulletWeaponCardConfig>(option.CardConfigEntity))
+        if (entityManager.HasComponent<ShotgunWeaponCardConfig>(option.CardConfigEntity))
+        {
+            var config = entityManager.GetComponentData<ShotgunWeaponCardConfig>(option.CardConfigEntity);
+            values["WeaponAttackDamage"] = config.BaseAttackDamage;
+            values["WeaponBulletSpeed"] = config.BaseMoveSpeed;
+            values["WeaponCooldown"] = config.BaseCooldown;
+            values["WeaponDetectionSize"] = config.BaseDetectionSize;
+        }
+        else if (entityManager.HasComponent<StraightBulletWeaponCardConfig>(option.CardConfigEntity))
         {
             var config = entityManager.GetComponentData<StraightBulletWeaponCardConfig>(option.CardConfigEntity);
             values["WeaponAttackDamage"] = config.BaseAttackDamage;

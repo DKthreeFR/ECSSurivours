@@ -13,20 +13,21 @@ public static class MovementConstants
     public const int TickRate = 30;
 
     /// <summary>
-    /// 一个固定 Tick 对应的时间间隔，单位为毫秒。
-    /// 1000 毫秒 / 30 次约等于 33 毫秒；服务端用它判断累计时间是否足够执行下一 Tick。
-    /// </summary>
-    public const long TickIntervalMilliseconds = 1000 / TickRate;
-
-    /// <summary>
     /// 一个固定 Tick 对应的秒数，用于计算位移。
     /// 速度的单位是“单位/秒”，所以计算位移时必须乘以这个时间长度。
     /// </summary>
     public const float TickDeltaTime = 1f / TickRate;
 
     /// <summary>
-    /// V1 玩家移动速度，单位为世界单位/秒。
-    /// 这只是服务端当前的测试参数，正式项目中可以改成角色配置或服务端权威属性。
+    /// 单次 Fantasy Timer 回调最多补跑的固定 Tick 数。
+    /// 保留尚未执行的累计时间到下一次回调，避免单次负载尖峰把网络线程长时间占满；
+    /// 取 3 还能保证每轮补跑至多推进一次 10Hz 的敌人分频更新。
+    /// </summary>
+    public const int MaxCatchUpTicksPerTimerCallback = 3;
+
+    /// <summary>
+    /// 玩家开局的基础移动速度，单位为世界单位/秒。
+    /// 对局中实际位移始终读取 RoomPlayer.MoveSpeed；该字段是可被商店/升级修改的服务端权威属性。
     /// </summary>
     public const float PlayerMoveSpeed = 5f;
 

@@ -85,6 +85,7 @@ public sealed class NetworkLootPickupSender : UnityEngine.MonoBehaviour
 
     /// <summary>确认当前处于已连接且正在游戏的联机房间。</summary>
     private static bool CanSend(FantasyNetworkManager network) => network != null && network.IsConnected &&
+        !network.IsSettlementInputLocked &&
         network.Session != null && !network.Session.IsDisposed && network.RoomId != 0 &&
         network.RoomPlayerId != 0 && network.RoomState == 2;
 }

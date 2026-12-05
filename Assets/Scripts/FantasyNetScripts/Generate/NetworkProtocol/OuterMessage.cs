@@ -2205,6 +2205,7 @@ namespace Fantasy
             NextLevelExperience = default;
             PickupRange = default;
             PickupSpeed = default;
+            MoveSpeed = default;
             MessageObjectPool<PlayerPositionState>.Return(this);
         }
         [ProtoMember(1)]
@@ -2239,6 +2240,8 @@ namespace Fantasy
         public float PickupRange { get; set; }
         [ProtoMember(16)]
         public float PickupSpeed { get; set; }
+        [ProtoMember(17)]
+        public float MoveSpeed { get; set; }
     }
     [Serializable]
     [ProtoContract]
@@ -2280,6 +2283,7 @@ namespace Fantasy
             Enemies.Clear();
             foreach (var __t in Projectiles) __t.Dispose();
             Projectiles.Clear();
+            KilledEnemyIds.Clear();
             MessageObjectPool<G2C_EnemySnapshotMessage>.Return(this);
         }
         public uint OpCode() { return OuterOpcode.G2C_EnemySnapshotMessage; } 
@@ -2291,6 +2295,8 @@ namespace Fantasy
         public List<EnemyState> Enemies { get; set; } = new List<EnemyState>();
         [ProtoMember(4)]
         public List<EnemyProjectileState> Projectiles { get; set; } = new List<EnemyProjectileState>();
+        [ProtoMember(5)]
+        public List<long> KilledEnemyIds { get; set; } = new List<long>();
     }
     [Serializable]
     [ProtoContract]
@@ -3337,6 +3343,8 @@ namespace Fantasy
             if (!IsPool()) return; 
             EnemyId = default;
             WeaponId = default;
+            RoomId = default;
+            HitSequence = default;
             MessageObjectPool<C2G_EnemyHitMessage>.Return(this);
         }
         public uint OpCode() { return OuterOpcode.C2G_EnemyHitMessage; } 
@@ -3344,6 +3352,116 @@ namespace Fantasy
         public long EnemyId { get; set; }
         [ProtoMember(2)]
         public string WeaponId { get; set; }
+        [ProtoMember(3)]
+        public long RoomId { get; set; }
+        [ProtoMember(4)]
+        public long HitSequence { get; set; }
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class G2C_WeaponHitResultMessage : AMessage, IMessage
+    {
+        public static G2C_WeaponHitResultMessage Create(bool autoReturn = true)
+        {
+            var g2C_WeaponHitResultMessage = MessageObjectPool<G2C_WeaponHitResultMessage>.Rent();
+            g2C_WeaponHitResultMessage.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                g2C_WeaponHitResultMessage.SetIsPool(false);
+            }
+            
+            return g2C_WeaponHitResultMessage;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            RoomId = default;
+            RoomPlayerId = default;
+            ServerTick = default;
+            foreach (var __t in Results) __t.Dispose();
+            Results.Clear();
+            MessageObjectPool<G2C_WeaponHitResultMessage>.Return(this);
+        }
+        public uint OpCode() { return OuterOpcode.G2C_WeaponHitResultMessage; } 
+        [ProtoMember(1)]
+        public long RoomId { get; set; }
+        [ProtoMember(2)]
+        public long RoomPlayerId { get; set; }
+        [ProtoMember(3)]
+        public long ServerTick { get; set; }
+        [ProtoMember(4)]
+        public List<EnemyDamageResult> Results { get; set; } = new List<EnemyDamageResult>();
+    }
+    [Serializable]
+    [ProtoContract]
+    public partial class EnemyDamageResult : AMessage, IDisposable
+    {
+        public static EnemyDamageResult Create(bool autoReturn = true)
+        {
+            var enemyDamageResult = MessageObjectPool<EnemyDamageResult>.Rent();
+            enemyDamageResult.AutoReturn = autoReturn;
+            
+            if (!autoReturn)
+            {
+                enemyDamageResult.SetIsPool(false);
+            }
+            
+            return enemyDamageResult;
+        }
+        
+        public void Return()
+        {
+            if (!AutoReturn)
+            {
+                SetIsPool(true);
+                AutoReturn = true;
+            }
+            else if (!IsPool())
+            {
+                return;
+            }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (!IsPool()) return; 
+            HitSequence = default;
+            EnemyId = default;
+            Damage = default;
+            PositionX = default;
+            PositionY = default;
+            PositionZ = default;
+            MessageObjectPool<EnemyDamageResult>.Return(this);
+        }
+        [ProtoMember(1)]
+        public long HitSequence { get; set; }
+        [ProtoMember(2)]
+        public long EnemyId { get; set; }
+        [ProtoMember(3)]
+        public int Damage { get; set; }
+        [ProtoMember(4)]
+        public float PositionX { get; set; }
+        [ProtoMember(5)]
+        public float PositionY { get; set; }
+        [ProtoMember(6)]
+        public float PositionZ { get; set; }
     }
     [Serializable]
     [ProtoContract]

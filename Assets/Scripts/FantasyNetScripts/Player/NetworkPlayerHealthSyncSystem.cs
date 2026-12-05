@@ -52,7 +52,7 @@ public partial struct NetworkPlayerHealthSyncSystem : ISystem
         {
             var player = identity.ValueRO;
             if (!player.IsValid || player.RoomId != snapshotState.RoomId ||
-                !TryFind(snapshots, player.RoomPlayerId, out var snapshot))
+                !NetworkPlayerSnapshotUtility.TryFind(snapshots, player.RoomPlayerId, out var snapshot))
             {
                 continue;
             }
@@ -66,7 +66,7 @@ public partial struct NetworkPlayerHealthSyncSystem : ISystem
         if (!localApplied &&
             SystemAPI.TryGetSingleton<NetworkPlayerIdentity>(out var localIdentity) &&
             localIdentity.IsValid && localIdentity.RoomId == snapshotState.RoomId &&
-            TryFind(snapshots, localIdentity.RoomPlayerId, out var localSnapshot) &&
+            NetworkPlayerSnapshotUtility.TryFind(snapshots, localIdentity.RoomPlayerId, out var localSnapshot) &&
             SystemAPI.TryGetSingletonEntity<LocalPlayerTag>(out var localEntity))
         {
             Apply(entityManager, ecb, localEntity, localIdentity.RoomPlayerId,
@@ -319,21 +319,5 @@ public partial struct NetworkPlayerHealthSyncSystem : ISystem
         }
     }
 
-    /// <summary>在线性快照 Buffer 中查找指定房间成员。</summary>
-    private static bool TryFind(DynamicBuffer<NetworkPlayerPosition> snapshots,
-        long roomPlayerId, out NetworkPlayerPosition result)
-    {
-        foreach (var snapshot in snapshots)
-        {
-            if (snapshot.RoomPlayerId == roomPlayerId)
-            {
-                result = snapshot;
-                return true;
-            }
-        }
-
-        result = default;
-        return false;
-    }
 }
 #endif

@@ -3,7 +3,7 @@ using Unity.Rendering;
 using Unity.Transforms;
 
 #region System阶段
-// 初始化角色子渲染实体的消融组件
+// 初始化角色子渲染实体的消融与受击材质参数
 [UpdateInGroup(typeof(InitializationSystemGroup))]
 public partial struct CharacterDissolveChildInitializationSystem : ISystem
 {
@@ -42,7 +42,7 @@ public partial struct CharacterDissolveChildInitializationSystem : ISystem
         }
     }
 
-    // 为渲染子实体添加消融值和根实体归属
+    // 为渲染子实体添加材质参数和根实体归属
     private static void AddDissolveComponents(
         ref SystemState state,
         EntityCommandBuffer ecb,
@@ -57,6 +57,11 @@ public partial struct CharacterDissolveChildInitializationSystem : ISystem
         if (!state.EntityManager.HasComponent<CharacterDissolveAmount>(childEntity))
         {
             ecb.AddComponent(childEntity, new CharacterDissolveAmount { Value = 0f });
+        }
+
+        if (!state.EntityManager.HasComponent<CharacterHitFlashAmount>(childEntity))
+        {
+            ecb.AddComponent(childEntity, new CharacterHitFlashAmount { Value = 0f });
         }
 
         if (!state.EntityManager.HasComponent<CharacterDissolveOwner>(childEntity))

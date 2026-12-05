@@ -55,6 +55,9 @@ public struct NetworkPlayerPosition : IBufferElementData
 
     /// <summary>服务端权威的掉落物吸附速度。</summary>
     public float PickupSpeed;
+
+    /// <summary>服务端权威的当前移动速度。</summary>
+    public float MoveSpeed;
 }
 
 /// <summary>
@@ -71,5 +74,21 @@ public struct NetworkPlayerPositionState : IComponentData
 
     /// <summary>当前 Buffer 中存在可应用的位置快照时为 true。</summary>
     public bool IsValid;
+}
+/// <summary>多个同步系统共用同一份房间玩家快照的查找规则。</summary>
+public static class NetworkPlayerSnapshotUtility
+{
+    public static bool TryFind(DynamicBuffer<NetworkPlayerPosition> snapshots,
+        long roomPlayerId, out NetworkPlayerPosition result)
+    {
+        foreach (var snapshot in snapshots)
+        {
+            if (snapshot.RoomPlayerId != roomPlayerId) continue;
+            result = snapshot;
+            return true;
+        }
+        result = default;
+        return false;
+    }
 }
 #endif

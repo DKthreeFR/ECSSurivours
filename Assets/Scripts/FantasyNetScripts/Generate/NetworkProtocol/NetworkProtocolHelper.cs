@@ -344,13 +344,14 @@ namespace Fantasy
 			session.Send(G2C_EnemySnapshotMessage_message);
 		}
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static void G2C_EnemySnapshotMessage(this Session session, long roomId, long serverTick, List<EnemyState> enemies, List<EnemyProjectileState> projectiles)
+		public static void G2C_EnemySnapshotMessage(this Session session, long roomId, long serverTick, List<EnemyState> enemies, List<EnemyProjectileState> projectiles, List<long> killedEnemyIds)
 		{
 			using var G2C_EnemySnapshotMessage_message = Fantasy.G2C_EnemySnapshotMessage.Create();
 			G2C_EnemySnapshotMessage_message.RoomId = roomId;
 			G2C_EnemySnapshotMessage_message.ServerTick = serverTick;
 			G2C_EnemySnapshotMessage_message.Enemies = enemies;
 			G2C_EnemySnapshotMessage_message.Projectiles = projectiles;
+			G2C_EnemySnapshotMessage_message.KilledEnemyIds = killedEnemyIds;
 			session.Send(G2C_EnemySnapshotMessage_message);
 		}
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -488,12 +489,29 @@ namespace Fantasy
 			session.Send(C2G_EnemyHitMessage_message);
 		}
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static void C2G_EnemyHitMessage(this Session session, long enemyId, string weaponId)
+		public static void C2G_EnemyHitMessage(this Session session, long enemyId, string weaponId, long roomId, long hitSequence)
 		{
 			using var C2G_EnemyHitMessage_message = Fantasy.C2G_EnemyHitMessage.Create();
 			C2G_EnemyHitMessage_message.EnemyId = enemyId;
 			C2G_EnemyHitMessage_message.WeaponId = weaponId;
+			C2G_EnemyHitMessage_message.RoomId = roomId;
+			C2G_EnemyHitMessage_message.HitSequence = hitSequence;
 			session.Send(C2G_EnemyHitMessage_message);
+		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static void G2C_WeaponHitResultMessage(this Session session, G2C_WeaponHitResultMessage G2C_WeaponHitResultMessage_message)
+		{
+			session.Send(G2C_WeaponHitResultMessage_message);
+		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static void G2C_WeaponHitResultMessage(this Session session, long roomId, long roomPlayerId, long serverTick, List<EnemyDamageResult> results)
+		{
+			using var G2C_WeaponHitResultMessage_message = Fantasy.G2C_WeaponHitResultMessage.Create();
+			G2C_WeaponHitResultMessage_message.RoomId = roomId;
+			G2C_WeaponHitResultMessage_message.RoomPlayerId = roomPlayerId;
+			G2C_WeaponHitResultMessage_message.ServerTick = serverTick;
+			G2C_WeaponHitResultMessage_message.Results = results;
+			session.Send(G2C_WeaponHitResultMessage_message);
 		}
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static void C2G_WeaponFireMessage(this Session session, C2G_WeaponFireMessage C2G_WeaponFireMessage_message)

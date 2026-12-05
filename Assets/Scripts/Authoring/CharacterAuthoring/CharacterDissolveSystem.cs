@@ -13,6 +13,7 @@ public partial struct CharacterDissolveSystem : ISystem
     {
         var deltaTime = SystemAPI.Time.DeltaTime;
         var deadLookup = SystemAPI.GetComponentLookup<CharacterDead>(true);
+        var hitFlashLookup = SystemAPI.GetComponentLookup<CharacterHitFlashState>(true);
 
         // 更新所有角色根实体的消融进度
         foreach (var (amount, dissolveState, entity) in
@@ -21,6 +22,15 @@ public partial struct CharacterDissolveSystem : ISystem
                      .WithEntityAccess())
         {
             if (!deadLookup.IsComponentEnabled(entity))
+            {
+                dissolveState.ValueRW.Timer = 0f;
+                amount.ValueRW.Value = 0f;
+                continue;
+            }
+
+            // 致死一击先完成受击闪光；死亡标记仍立即生效以停止角色行为。
+            if (hitFlashLookup.HasComponent(entity) &&
+                hitFlashLookup[entity].RemainingTime > 0f)
             {
                 dissolveState.ValueRW.Timer = 0f;
                 amount.ValueRW.Value = 0f;

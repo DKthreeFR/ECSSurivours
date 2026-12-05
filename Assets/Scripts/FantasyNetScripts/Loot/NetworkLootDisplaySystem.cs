@@ -91,10 +91,10 @@ public partial struct NetworkLootDisplaySystem : ISystem
                 $"RoomPlayerId={picked.RoomPlayerId}");
         }
 
-        using var ids = new NativeHashSet<long>(math.max(1, snapshotDrops.Length), Allocator.Temp);
+        using var byId = new NativeHashMap<long, NetworkLootDrop>(math.max(1, snapshotDrops.Length), Allocator.Temp);
         foreach (var drop in snapshotDrops)
         {
-            if (drop.DropId != 0) ids.Add(drop.DropId);
+            if (drop.DropId != 0) byId.TryAdd(drop.DropId, drop);
         }
 
         foreach (var (visual, entity) in SystemAPI.Query<RefRO<NetworkLootVisual>>()
@@ -114,12 +114,9 @@ public partial struct NetworkLootDisplaySystem : ISystem
                 continue;
             }
 
-            if (ids.Contains(visual.ValueRO.DropId))
+            if (byId.TryGetValue(visual.ValueRO.DropId, out var currentDrop))
             {
-                if (TryFindSnapshot(snapshotDrops, visual.ValueRO.DropId, out var currentDrop))
-                {
-                    ApplyAttractionTarget(em, ecb, entity, currentDrop.AttractedRoomPlayerId);
-                }
+                ApplyAttractionTarget(em, ecb, entity, currentDrop.AttractedRoomPlayerId);
 
                 if (em.HasComponent<NetworkLootMissingSnapshot>(entity))
                 {
@@ -300,23 +297,6 @@ public partial struct NetworkLootDisplaySystem : ISystem
         {
             ecb.AddComponent(entity, target);
         }
-    }
-
-    /// <summary>在当前掉落快照中查找指定掉落物。</summary>
-    private static bool TryFindSnapshot(NativeList<NetworkLootDrop> drops, long dropId,
-        out NetworkLootDrop result)
-    {
-        foreach (var drop in drops)
-        {
-            if (drop.DropId == dropId)
-            {
-                result = drop;
-                return true;
-            }
-        }
-
-        result = default;
-        return false;
     }
 
     /// <summary>避免预制体带有单机掉落组件时重复执行本地逻辑。</summary>

@@ -25,6 +25,9 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
     private NetworkConnectionStatus? lastLoggedConnectionStatus;
     private long lastLoggedIdentitySignature = long.MinValue;
     private long lastLoggedMembersSignature = long.MinValue;
+    private long lastCopiedMembersVersion = long.MinValue;
+    private long lastCopiedMembersRoomId = long.MinValue;
+    private long lastCopiedMembersPlayerId = long.MinValue;
     // 位置复制会影响实际同步，因此这里不用哈希，避免碰撞导致跳过一份快照。
     private long lastCopiedPositionRoomId = long.MinValue;
     private long lastCopiedPositionServerTick = long.MinValue;
@@ -59,6 +62,7 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
 
         if (networkStateEntity == Entity.Null || !entityManager.Exists(networkStateEntity))
         {
+            ResetPublishSignatures();
             networkStateEntity = entityManager.CreateEntity(
                 typeof(NetworkConnectionState),
                 typeof(NetworkPlayerIdentity),
@@ -73,6 +77,7 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
             entityManager.AddBuffer<NetworkPlayerPosition>(networkStateEntity);
             entityManager.AddBuffer<NetworkLocalInput>(networkStateEntity);
             entityManager.AddBuffer<NetworkEnemyState>(networkStateEntity);
+            entityManager.AddBuffer<NetworkEnemyKilledState>(networkStateEntity);
             entityManager.AddBuffer<NetworkEnemyPathNodeState>(networkStateEntity);
             entityManager.AddBuffer<NetworkEnemyProjectileState>(networkStateEntity);
             entityManager.AddBuffer<NetworkRemoteWeaponFire>(networkStateEntity);
@@ -89,6 +94,11 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
         {
             // 兼容脚本重载后仍存在的旧状态实体。
             entityManager.AddBuffer<NetworkEnemyPathNodeState>(networkStateEntity);
+        }
+
+        if (!entityManager.HasBuffer<NetworkEnemyKilledState>(networkStateEntity))
+        {
+            entityManager.AddBuffer<NetworkEnemyKilledState>(networkStateEntity);
         }
 
         //获取现在的链接状态
@@ -127,76 +137,85 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
                 IsValid = isRoomMembersValid
             });
 
-        // 每次同步先清空旧名单，再写入服务端最新名单，避免成员离开后残留旧元素。
-        var memberBuffer = entityManager.GetBuffer<NetworkRoomMember>(networkStateEntity);
-        var weaponBuffer = entityManager.GetBuffer<NetworkRoomWeapon>(networkStateEntity);
-        memberBuffer.Clear();
-        weaponBuffer.Clear();
-        var membersHash = roomId;
-        if (roomMembers != null)
+        var membersVersion = network?.MembersVersion ?? 0;
+        if (lastCopiedMembersVersion != membersVersion || lastCopiedMembersRoomId != roomId ||
+            lastCopiedMembersPlayerId != roomPlayerId)
         {
-            foreach (var member in roomMembers)
-            {
-                // IsLocal 是客户端自己的视角：只有 ID 等于当前客户端身份的成员才是 Local。
-                var isLocal = member.RoomPlayerId != 0 && member.RoomPlayerId == roomPlayerId;
-                memberBuffer.Add(new NetworkRoomMember
-                {
-                    RoomPlayerId = member.RoomPlayerId,
-                    IsReady = member.IsReady,
-                    IsOwner = member.IsOwner,
-                    IsLocal = isLocal,
-                    // FixedString 是 ECS 可安全存储的定长字符串；网络层 string 先在主线程完成转换。
-                    CharacterId = new Unity.Collections.FixedString64Bytes(member.CharacterId ?? string.Empty),
-                    WeaponId = new Unity.Collections.FixedString64Bytes(member.WeaponId ?? string.Empty),
-                    IsLoadoutReady = member.IsLoadoutReady,
-                    UserName = new Unity.Collections.FixedString64Bytes(member.UserName ?? string.Empty)
-                });
-
-                foreach (var weapon in member.Weapons)
-                {
-                    weaponBuffer.Add(new NetworkRoomWeapon
-                    {
-                        RoomPlayerId = member.RoomPlayerId,
-                        WeaponId = new Unity.Collections.FixedString64Bytes(weapon.WeaponId),
-                        Level = weapon.Level,
-                        AttackDamage = weapon.AttackDamage,
-                        Cooldown = weapon.Cooldown,
-                        DetectionSize = weapon.DetectionSize,
-                        BulletMoveSpeed = weapon.BulletMoveSpeed,
-                        RotationSpeed = weapon.RotationSpeed,
-                        OrbitDistance = weapon.OrbitDistance,
-                        OrbitCount = weapon.OrbitCount,
-                        AttackRange = weapon.AttackRange
-                    });
-                }
-
-                // 用简单哈希判断快照是否变化，只用于减少日志，不参与身份安全或业务判断。
-                membersHash = unchecked(membersHash * 31 + member.RoomPlayerId);
-                membersHash = unchecked(membersHash * 31 + (member.IsReady ? 1 : 0));
-                membersHash = unchecked(membersHash * 31 + (member.IsOwner ? 1 : 0));
-                membersHash = unchecked(membersHash * 31 + member.CharacterId.GetHashCode());
-                membersHash = unchecked(membersHash * 31 + member.WeaponId.GetHashCode());
-                membersHash = unchecked(membersHash * 31 + (member.IsLoadoutReady ? 1 : 0));
-                membersHash = unchecked(membersHash * 31 + member.UserName.GetHashCode());
-            }
-        }
-
-        if (lastLoggedMembersSignature != membersHash)
-        {
-            lastLoggedMembersSignature = membersHash;
-            var memberSummary = string.Empty;
+            // 每次同步先清空旧名单，再写入服务端最新名单，避免成员离开后残留旧元素。
+            var memberBuffer = entityManager.GetBuffer<NetworkRoomMember>(networkStateEntity);
+            var weaponBuffer = entityManager.GetBuffer<NetworkRoomWeapon>(networkStateEntity);
+            memberBuffer.Clear();
+            weaponBuffer.Clear();
+            var membersHash = roomId;
             if (roomMembers != null)
             {
                 foreach (var member in roomMembers)
                 {
-                    var role = member.RoomPlayerId == roomPlayerId ? "Local" : "Remote";
-                    memberSummary += $"[{role} RoomPlayerId={member.RoomPlayerId}, Character={member.CharacterId}, Weapon={member.WeaponId}, LoadoutReady={member.IsLoadoutReady}] ";
+                    // IsLocal 是客户端自己的视角：只有 ID 等于当前客户端身份的成员才是 Local。
+                    var isLocal = member.RoomPlayerId != 0 && member.RoomPlayerId == roomPlayerId;
+                    memberBuffer.Add(new NetworkRoomMember
+                    {
+                        RoomPlayerId = member.RoomPlayerId,
+                        IsReady = member.IsReady,
+                        IsOwner = member.IsOwner,
+                        IsLocal = isLocal,
+                        // FixedString 是 ECS 可安全存储的定长字符串；网络层 string 先在主线程完成转换。
+                        CharacterId = new Unity.Collections.FixedString64Bytes(member.CharacterId ?? string.Empty),
+                        WeaponId = new Unity.Collections.FixedString64Bytes(member.WeaponId ?? string.Empty),
+                        IsLoadoutReady = member.IsLoadoutReady,
+                        UserName = new Unity.Collections.FixedString64Bytes(member.UserName ?? string.Empty)
+                    });
+
+                    foreach (var weapon in member.Weapons)
+                    {
+                        weaponBuffer.Add(new NetworkRoomWeapon
+                        {
+                            RoomPlayerId = member.RoomPlayerId,
+                            WeaponId = new Unity.Collections.FixedString64Bytes(weapon.WeaponId),
+                            Level = weapon.Level,
+                            AttackDamage = weapon.AttackDamage,
+                            Cooldown = weapon.Cooldown,
+                            DetectionSize = weapon.DetectionSize,
+                            BulletMoveSpeed = weapon.BulletMoveSpeed,
+                            RotationSpeed = weapon.RotationSpeed,
+                            OrbitDistance = weapon.OrbitDistance,
+                            OrbitCount = weapon.OrbitCount,
+                            AttackRange = weapon.AttackRange
+                        });
+                    }
+
+                    // 用简单哈希判断快照是否变化，只用于减少日志，不参与身份安全或业务判断。
+                    membersHash = unchecked(membersHash * 31 + member.RoomPlayerId);
+                    membersHash = unchecked(membersHash * 31 + (member.IsReady ? 1 : 0));
+                    membersHash = unchecked(membersHash * 31 + (member.IsOwner ? 1 : 0));
+                    membersHash = unchecked(membersHash * 31 + member.CharacterId.GetHashCode());
+                    membersHash = unchecked(membersHash * 31 + member.WeaponId.GetHashCode());
+                    membersHash = unchecked(membersHash * 31 + (member.IsLoadoutReady ? 1 : 0));
+                    membersHash = unchecked(membersHash * 31 + member.UserName.GetHashCode());
                 }
             }
 
-            Debug.Log(
-                $"[FantasyNetEcs] ECS 房间成员已更新: Valid={isRoomMembersValid}, " +
-                $"RoomId={roomId}, Members={memberCount}, {memberSummary}");
+            if (lastLoggedMembersSignature != membersHash)
+            {
+                lastLoggedMembersSignature = membersHash;
+                var memberSummary = string.Empty;
+                if (roomMembers != null)
+                {
+                    foreach (var member in roomMembers)
+                    {
+                        var role = member.RoomPlayerId == roomPlayerId ? "Local" : "Remote";
+                        memberSummary += $"[{role} RoomPlayerId={member.RoomPlayerId}, Character={member.CharacterId}, Weapon={member.WeaponId}, LoadoutReady={member.IsLoadoutReady}] ";
+                    }
+                }
+
+                Debug.Log(
+                    $"[FantasyNetEcs] ECS 房间成员已更新: Valid={isRoomMembersValid}, " +
+                    $"RoomId={roomId}, Members={memberCount}, {memberSummary}");
+            }
+
+            lastCopiedMembersVersion = membersVersion;
+            lastCopiedMembersRoomId = roomId;
+            lastCopiedMembersPlayerId = roomPlayerId;
         }
 
         // PlayerPositions 是网络管理器保存的 C# 快照；复制后 ECS 系统只处理
@@ -250,7 +269,8 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
                         Level = playerPosition.Level,
                         NextLevelExperience = playerPosition.NextLevelExperience,
                         PickupRange = playerPosition.PickupRange,
-                        PickupSpeed = playerPosition.PickupSpeed
+                        PickupSpeed = playerPosition.PickupSpeed,
+                        MoveSpeed = playerPosition.MoveSpeed
                     });
                 }
             }
@@ -284,9 +304,11 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
             }
 
             var enemyBuffer = entityManager.GetBuffer<NetworkEnemyState>(networkStateEntity);
+            var killedBuffer = entityManager.GetBuffer<NetworkEnemyKilledState>(networkStateEntity);
             var pathBuffer = entityManager.GetBuffer<NetworkEnemyPathNodeState>(networkStateEntity);
             var projectileBuffer = entityManager.GetBuffer<NetworkEnemyProjectileState>(networkStateEntity);
             enemyBuffer.Clear();
+            killedBuffer.Clear();
             pathBuffer.Clear();
             projectileBuffer.Clear();
 
@@ -320,6 +342,15 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
                             Position = new Unity.Mathematics.float3(node.PositionX, node.PositionY, node.PositionZ)
                         });
                     }
+                }
+            }
+
+            var killedEnemyIds = network?.KilledEnemyIds;
+            if (killedEnemyIds != null)
+            {
+                foreach (var enemyId in killedEnemyIds)
+                {
+                    killedBuffer.Add(new NetworkEnemyKilledState { EnemyId = enemyId });
                 }
             }
 
@@ -468,6 +499,7 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
         localInputBuffer.Clear();
         pendingLocalInputs.Clear();
         network?.CopyPendingInputs(pendingLocalInputs);
+        //将仍然未确认的输入复制到ECS的Buffer中 供本地预测系统回滚重放
         foreach (var input in pendingLocalInputs)
         {
             localInputBuffer.Add(new NetworkLocalInput
@@ -565,6 +597,9 @@ public sealed class FantasyNetworkEcsBridge : MonoBehaviour
         lastLoggedConnectionStatus = null;
         lastLoggedIdentitySignature = long.MinValue;
         lastLoggedMembersSignature = long.MinValue;
+        lastCopiedMembersVersion = long.MinValue;
+        lastCopiedMembersRoomId = long.MinValue;
+        lastCopiedMembersPlayerId = long.MinValue;
         lastCopiedPositionRoomId = long.MinValue;
         lastCopiedPositionServerTick = long.MinValue;
         lastCopiedPositionValid = false;

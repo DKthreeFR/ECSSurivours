@@ -10,7 +10,7 @@
         "dependencies": {
           "Entity": "1.0.0",
           "Hotfix": "1.0.0",
-          "NLog": "6.2.0"
+          "NLog": "6.2.2"
         },
         "runtime": {
           "Main.dll": {}
@@ -32,7 +32,7 @@
           }
         }
       },
-      "Fantasy-Net/2026.1.1001": {
+      "Fantasy-Net/2026.1.2003": {
         "dependencies": {
           "CommandLineParser": "2.9.1",
           "MemoryPack.Core": "1.21.4",
@@ -89,11 +89,11 @@
           }
         }
       },
-      "NLog/6.2.0": {
+      "NLog/6.2.2": {
         "runtime": {
           "lib/netstandard2.1/NLog.dll": {
             "assemblyVersion": "6.0.0.0",
-            "fileVersion": "6.2.0.5698"
+            "fileVersion": "6.2.2.5975"
           }
         }
       },
@@ -131,7 +131,7 @@
       },
       "Entity/1.0.0": {
         "dependencies": {
-          "Fantasy-Net": "2026.1.1001"
+          "Fantasy-Net": "2026.1.2003"
         },
         "runtime": {
           "Entity.dll": {
@@ -173,12 +173,12 @@
       "path": "dnsclient/1.6.1",
       "hashPath": "dnsclient.1.6.1.nupkg.sha512"
     },
-    "Fantasy-Net/2026.1.1001": {
+    "Fantasy-Net/2026.1.2003": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-g2onzWgLveFJrp1X/XW9AP0BhEHxolMRseGxrbP7dYQ8Q5KSjww4MDZGcHefFv/EQg9l1dniqOCcu646dD7G0w==",
-      "path": "fantasy-net/2026.1.1001",
-      "hashPath": "fantasy-net.2026.1.1001.nupkg.sha512"
+      "sha512": "sha512-4lLOWWYD8hUnfveSlHDWSwC/gfxjoKb2BqyuKavFOfIi5soRC7TVYsq97MG+xor902KdOz+o1+zIqBaR9UyGKA==",
+      "path": "fantasy-net/2026.1.2003",
+      "hashPath": "fantasy-net.2026.1.2003.nupkg.sha512"
     },
     "MemoryPack.Core/1.21.4": {
       "type": "package",
@@ -208,12 +208,12 @@
       "path": "newtonsoft.json/13.0.4",
       "hashPath": "newtonsoft.json.13.0.4.nupkg.sha512"
     },
-    "NLog/6.2.0": {
+    "NLog/6.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-CxK6AjM1Wy3hM8YeBpLJJuB/JdoeIVvX0/fMTWeIXD917UozCtzv6cZDamevugeEaBBF0TIatfcNX2iJHI0Cew==",
-      "path": "nlog/6.2.0",
-      "hashPath": "nlog.6.2.0.nupkg.sha512"
+      "sha512": "sha512-Hoxigm/d7wY/+y4y2ILF2ERSojhxgLd8ASBZQbrnm52jB5NHkF4AWW5tZzMxJ/HTOp0bLwClGOokrA31iSXuMA==",
+      "path": "nlog/6.2.2",
+      "hashPath": "nlog.6.2.2.nupkg.sha512"
     },
     "SharpCompress/0.50.0": {
       "type": "package",

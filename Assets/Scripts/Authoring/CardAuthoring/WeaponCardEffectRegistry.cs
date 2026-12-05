@@ -22,6 +22,7 @@ public static class WeaponCardEffectRegistry
     private static readonly Dictionary<string, IWeaponCardEffectHandler> Handlers =
         new Dictionary<string, IWeaponCardEffectHandler>
         {
+            { WeaponIds.ShotgunWeapon, new ShotgunWeaponCardEffectHandler() },
             { WeaponIds.StraightBulletWeapon, new StraightBulletWeaponCardEffectHandler() },
             { WeaponIds.CircleBulletWeapon, new CircleBulletWeaponCardEffectHandler() },
             { WeaponIds.AreaBulletWeapon, new AreaBulletWeaponCardEffectHandler() },
@@ -284,37 +285,17 @@ internal sealed class StraightBulletWeaponCardEffectHandler
             return false;
         }
 
-        var enemyLayerMask = (uint)math.pow(2, enemyLayer);
-        weapon = new StraightBulletWeapon
-        {
-            WeaponId = new Unity.Collections.FixedString64Bytes(weaponId),
-            BulletPrefab = weaponCommonConfig.WeaponBulletPrefab,
-            CoolDownTime = math.max(0f, cardConfig.BaseCooldown),
-            DetectionSize = math.max(
-                float3.zero,
-                new float3(cardConfig.BaseDetectionSize)),
-            BulletMoveSpeed = math.max(0f, cardConfig.BaseMoveSpeed),
-            BulletAttackDamage = math.max(0, cardConfig.BaseAttackDamage),
-            CollisionFilter = new CollisionFilter
-            {
-                BelongsTo = uint.MaxValue,
-                CollidesWith = enemyLayerMask,
-            },
-        };
+        weapon = WeaponRuntimeUtility.Straight(new Unity.Collections.FixedString64Bytes(weaponId),
+            weaponCommonConfig.WeaponBulletPrefab, math.max(0f, cardConfig.BaseCooldown),
+            math.max(float3.zero, new float3(cardConfig.BaseDetectionSize)),
+            math.max(0f, cardConfig.BaseMoveSpeed), math.max(0, cardConfig.BaseAttackDamage));
 
         return true;
     }
 
-    protected override void EnsureSupportComponents(
-        Entity playerEntity,
-        ref SystemState state)
+    protected override void EnsureSupportComponents(Entity playerEntity, ref SystemState state)
     {
-        if (!state.EntityManager.HasComponent<StraightBulletWeaponCooldown>(playerEntity))
-        {
-            state.EntityManager.AddComponentData(
-                playerEntity,
-                new StraightBulletWeaponCooldown { Value = 0f });
-        }
+        WeaponRuntimeUtility.EnsureSupport(state.EntityManager, playerEntity, PlayerWeaponOptionType.Straight);
     }
 }
 
@@ -398,27 +379,17 @@ internal sealed class CircleBulletWeaponCardEffectHandler
             return false;
         }
 
-        weapon = new CircleBulletWeapon
-        {
-            WeaponId = new Unity.Collections.FixedString64Bytes(weaponId),
-            BulletPrefab = weaponCommonConfig.WeaponBulletPrefab,
-            AttackDamage = math.max(0, cardConfig.BaseAttackDamage),
-            RotationSpeed = math.max(0f, cardConfig.BaseRotationSpeed),
-            OrbitDistance = math.max(0f, cardConfig.BaseOrbitDistance),
-            OrbitCount = math.max(1, cardConfig.BaseOrbitCount),
-        };
+        weapon = WeaponRuntimeUtility.Circle(new Unity.Collections.FixedString64Bytes(weaponId),
+            weaponCommonConfig.WeaponBulletPrefab, math.max(0, cardConfig.BaseAttackDamage),
+            math.max(0f, cardConfig.BaseRotationSpeed), math.max(0f, cardConfig.BaseOrbitDistance),
+            math.max(1, cardConfig.BaseOrbitCount));
 
         return true;
     }
 
-    protected override void EnsureSupportComponents(
-        Entity playerEntity,
-        ref SystemState state)
+    protected override void EnsureSupportComponents(Entity playerEntity, ref SystemState state)
     {
-        if (!state.EntityManager.HasBuffer<CircleBulletWeaponOrbitReference>(playerEntity))
-        {
-            state.EntityManager.AddBuffer<CircleBulletWeaponOrbitReference>(playerEntity);
-        }
+        WeaponRuntimeUtility.EnsureSupport(state.EntityManager, playerEntity, PlayerWeaponOptionType.Circle);
     }
 }
 
@@ -500,45 +471,115 @@ internal sealed class AreaBulletWeaponCardEffectHandler
             return false;
         }
 
-        weapon = new AreaBulletWeapon
-        {
-            WeaponId = new Unity.Collections.FixedString64Bytes(weaponId),
-            AreaPrefab = weaponCommonConfig.WeaponBulletPrefab,
-            AttackDamage = math.max(0, cardConfig.BaseAttackDamage),
-            AttackCooldown = math.max(0.01f, cardConfig.BaseCooldown),
-            AttackRange = math.max(0f, cardConfig.BaseRange),
-            CollisionFilter = new CollisionFilter
-            {
-                BelongsTo = uint.MaxValue,
-                CollidesWith = (uint)math.pow(2, enemyLayer),
-            },
-        };
+        weapon = WeaponRuntimeUtility.Area(new Unity.Collections.FixedString64Bytes(weaponId),
+            weaponCommonConfig.WeaponBulletPrefab, math.max(0, cardConfig.BaseAttackDamage),
+            math.max(0.01f, cardConfig.BaseCooldown), math.max(0f, cardConfig.BaseRange));
 
         return true;
     }
 
-    protected override void EnsureSupportComponents(
-        Entity playerEntity,
-        ref SystemState state)
+    protected override void EnsureSupportComponents(Entity playerEntity, ref SystemState state)
     {
-        if (!state.EntityManager.HasComponent<AreaBulletWeaponReference>(playerEntity))
+        WeaponRuntimeUtility.EnsureSupport(state.EntityManager, playerEntity, PlayerWeaponOptionType.Area);
+    }
+}
+
+internal sealed class ShotgunWeaponCardEffectHandler
+    : WeaponCardEffectHandler<ShotgunWeapon>
+{
+    protected override bool TryApplyCardUpgrade(
+        ref ShotgunWeapon weapon,
+        UpgradeCardOption card,
+        EntityManager entityManager)
+    {
+        if (!TryGetCardConfig<ShotgunWeaponCardConfig>(
+                card,
+                entityManager,
+                out var cardConfig))
         {
-            state.EntityManager.AddComponentData(
-                playerEntity,
-                new AreaBulletWeaponReference
-                {
-                    AreaEntity = Entity.Null,
-                });
+            Debug.LogWarning("霰弹枪武器卡缺少对应的卡牌配置 Entity。");
+            return false;
         }
 
-        if (!state.EntityManager.HasComponent<AreaBulletWeaponCooldown>(playerEntity))
+        weapon.CoolDownTime = math.max(
+            ShotgunPattern.MinimumCooldown,
+            weapon.CoolDownTime - cardConfig.CooldownReduction);
+        weapon.DetectionSize = math.max(
+            float3.zero,
+            weapon.DetectionSize + new float3(cardConfig.DetectionSizeBonus));
+        weapon.BulletMoveSpeed = math.max(
+            0f,
+            weapon.BulletMoveSpeed + cardConfig.BulletMoveSpeedBonus);
+        weapon.BulletAttackDamage = math.max(
+            0,
+            weapon.BulletAttackDamage + cardConfig.BulletAttackDamageBonus);
+        return true;
+    }
+
+    protected override void AddUpgradeDescriptionValues(
+        Dictionary<string, object> values,
+        ShotgunWeapon currentWeapon,
+        ShotgunWeapon upgradedWeapon)
+    {
+        values["WeaponAttackDamageOld"] = currentWeapon.BulletAttackDamage;
+        values["WeaponAttackDamageNew"] = upgradedWeapon.BulletAttackDamage;
+        values["WeaponBulletSpeedOld"] = currentWeapon.BulletMoveSpeed;
+        values["WeaponBulletSpeedNew"] = upgradedWeapon.BulletMoveSpeed;
+        values["WeaponCooldownOld"] = currentWeapon.CoolDownTime;
+        values["WeaponCooldownNew"] = upgradedWeapon.CoolDownTime;
+        values["WeaponDetectionSizeOld"] = currentWeapon.DetectionSize.x;
+        values["WeaponDetectionSizeNew"] = upgradedWeapon.DetectionSize.x;
+    }
+
+    protected override bool TryCreateWeapon(
+        UpgradeCardOption card,
+        ref SystemState state,
+        out ShotgunWeapon weapon)
+    {
+        weapon = default;
+        var weaponId = card.WeaponId.ToString();
+        if (!TryGetCardConfig<ShotgunWeaponCardConfig>(
+                card,
+                state.EntityManager,
+                out var cardConfig) ||
+            !state.EntityManager.HasComponent<WeaponCardConfig>(card.CardConfigEntity))
         {
-            state.EntityManager.AddComponentData(
-                playerEntity,
-                new AreaBulletWeaponCooldown
-                {
-                    NextAttackTime = 0d,
-                });
+            Debug.LogWarning($"武器卡 {weaponId} 缺少霰弹枪武器卡牌配置。");
+            return false;
         }
+
+        var weaponCommonConfig = state.EntityManager.GetComponentData<WeaponCardConfig>(card.CardConfigEntity);
+
+        if (weaponCommonConfig.WeaponBulletPrefab == Entity.Null)
+        {
+            Debug.LogWarning($"武器卡 {weaponId} 缺少子弹预制体。");
+            return false;
+        }
+
+        if (!state.EntityManager.Exists(weaponCommonConfig.WeaponBulletPrefab) ||
+            !state.EntityManager.HasComponent<StraightBulletData>(weaponCommonConfig.WeaponBulletPrefab))
+        {
+            Debug.LogWarning($"武器卡 {weaponId} 的预制体缺少 StraightBulletData。");
+            return false;
+        }
+
+        var enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (enemyLayer < 0)
+        {
+            Debug.LogWarning("项目中没有配置 Enemy Layer。");
+            return false;
+        }
+
+        weapon = WeaponRuntimeUtility.Shotgun(new Unity.Collections.FixedString64Bytes(weaponId),
+            weaponCommonConfig.WeaponBulletPrefab, math.max(ShotgunPattern.MinimumCooldown, cardConfig.BaseCooldown),
+            math.max(float3.zero, new float3(cardConfig.BaseDetectionSize)),
+            math.max(0f, cardConfig.BaseMoveSpeed), math.max(0, cardConfig.BaseAttackDamage));
+
+        return true;
+    }
+
+    protected override void EnsureSupportComponents(Entity playerEntity, ref SystemState state)
+    {
+        WeaponRuntimeUtility.EnsureSupport(state.EntityManager, playerEntity, PlayerWeaponOptionType.Shotgun);
     }
 }

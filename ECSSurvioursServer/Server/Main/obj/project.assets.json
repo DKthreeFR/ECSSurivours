@@ -31,7 +31,7 @@
           }
         }
       },
-      "Fantasy-Net/2026.1.1001": {
+      "Fantasy-Net/2026.1.2003": {
         "type": "package",
         "dependencies": {
           "CommandLineParser": "2.9.1",
@@ -166,7 +166,7 @@
           }
         }
       },
-      "NLog/6.2.0": {
+      "NLog/6.2.2": {
         "type": "package",
         "compile": {
           "lib/netstandard2.1/NLog.dll": {
@@ -378,10 +378,10 @@
         "lib/netstandard2.1/DnsClient.xml"
       ]
     },
-    "Fantasy-Net/2026.1.1001": {
-      "sha512": "g2onzWgLveFJrp1X/XW9AP0BhEHxolMRseGxrbP7dYQ8Q5KSjww4MDZGcHefFv/EQg9l1dniqOCcu646dD7G0w==",
+    "Fantasy-Net/2026.1.2003": {
+      "sha512": "4lLOWWYD8hUnfveSlHDWSwC/gfxjoKb2BqyuKavFOfIi5soRC7TVYsq97MG+xor902KdOz+o1+zIqBaR9UyGKA==",
       "type": "package",
-      "path": "fantasy-net/2026.1.1001",
+      "path": "fantasy-net/2026.1.2003",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -403,7 +403,7 @@
         "buildTransitive/modules/CopyTemplate.targets",
         "buildTransitive/modules/CopyToOutput.targets",
         "buildTransitive/modules/DefineConstants.targets",
-        "fantasy-net.2026.1.1001.nupkg.sha512",
+        "fantasy-net.2026.1.2003.nupkg.sha512",
         "fantasy-net.nuspec",
         "icon.png",
         "lib/net10.0/Fantasy-Net.dll",
@@ -572,10 +572,10 @@
         "packageIcon.png"
       ]
     },
-    "NLog/6.2.0": {
-      "sha512": "CxK6AjM1Wy3hM8YeBpLJJuB/JdoeIVvX0/fMTWeIXD917UozCtzv6cZDamevugeEaBBF0TIatfcNX2iJHI0Cew==",
+    "NLog/6.2.2": {
+      "sha512": "Hoxigm/d7wY/+y4y2ILF2ERSojhxgLd8ASBZQbrnm52jB5NHkF4AWW5tZzMxJ/HTOp0bLwClGOokrA31iSXuMA==",
       "type": "package",
-      "path": "nlog/6.2.0",
+      "path": "nlog/6.2.2",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -590,7 +590,7 @@
         "lib/netstandard2.0/NLog.xml",
         "lib/netstandard2.1/NLog.dll",
         "lib/netstandard2.1/NLog.xml",
-        "nlog.6.2.0.nupkg.sha512",
+        "nlog.6.2.2.nupkg.sha512",
         "nlog.nuspec"
       ]
     },

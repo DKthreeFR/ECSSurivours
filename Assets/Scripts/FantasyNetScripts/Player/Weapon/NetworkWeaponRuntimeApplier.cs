@@ -103,11 +103,13 @@ public static class NetworkWeaponRuntimeApplier
             return;
         }
 
-        if (!TryGetOptions(entityManager, out var options))
+        if (!TryGetOptions(entityManager, out var optionBuffer))
         {
             return;
         }
 
+        // 添加任意新武器都会改变 ECS 结构；配置副本允许一次快照补齐多种武器。
+        using var options = optionBuffer.ToNativeArray(Allocator.Temp);
         foreach (var weapon in weapons)
         {
             if (weapon == null || !TryFind(options, weapon.WeaponId, out var option))
@@ -117,6 +119,9 @@ public static class NetworkWeaponRuntimeApplier
 
             switch (option.Type)
             {
+                case PlayerWeaponOptionType.Shotgun:
+                    ApplyShotgun(entityManager, player, option, weapon);
+                    break;
                 case PlayerWeaponOptionType.Straight:
                     ApplyStraight(entityManager, player, option, weapon);
                     break;
@@ -130,70 +135,45 @@ public static class NetworkWeaponRuntimeApplier
         }
     }
 
+    private static void ApplyShotgun(EntityManager manager, Entity player,
+        PlayerWeaponOption option, NetworkWeaponRuntimeSnapshot value)
+    {
+        var weapon = WeaponRuntimeUtility.Shotgun(new FixedString64Bytes(value.WeaponId),
+            option.BulletPrefab, value.Cooldown, new float3(value.DetectionSize), value.BulletMoveSpeed, value.AttackDamage);
+        SetOrAdd(manager, player, weapon);
+        // 升级不应该重置已经走到一半的冷却；只有首次获得时才补上冷却组件。
+        WeaponRuntimeUtility.EnsureSupport(manager, player, PlayerWeaponOptionType.Shotgun);
+    }
+
     private static void ApplyStraight(EntityManager manager, Entity player,
         PlayerWeaponOption option, NetworkWeaponRuntimeSnapshot value)
     {
-        var weapon = new StraightBulletWeapon
-        {
-            WeaponId = new FixedString64Bytes(value.WeaponId),
-            BulletPrefab = option.BulletPrefab,
-            CoolDownTime = value.Cooldown,
-            DetectionSize = new float3(value.DetectionSize),
-            BulletMoveSpeed = value.BulletMoveSpeed,
-            BulletAttackDamage = value.AttackDamage,
-            CollisionFilter = EnemyFilter()
-        };
+        var weapon = WeaponRuntimeUtility.Straight(new FixedString64Bytes(value.WeaponId),
+            option.BulletPrefab, value.Cooldown, new float3(value.DetectionSize), value.BulletMoveSpeed, value.AttackDamage);
         SetOrAdd(manager, player, weapon);
         // 升级不应该重置已经走到一半的冷却；只有首次获得时才补上冷却组件。
-        if (!manager.HasComponent<StraightBulletWeaponCooldown>(player))
-        {
-            manager.AddComponentData(player, new StraightBulletWeaponCooldown());
-        }
+        WeaponRuntimeUtility.EnsureSupport(manager, player, PlayerWeaponOptionType.Straight);
     }
 
     private static void ApplyCircle(EntityManager manager, Entity player,
         PlayerWeaponOption option, NetworkWeaponRuntimeSnapshot value)
     {
-        var weapon = new CircleBulletWeapon
-        {
-            WeaponId = new FixedString64Bytes(value.WeaponId),
-            BulletPrefab = option.BulletPrefab,
-            AttackDamage = value.AttackDamage,
-            RotationSpeed = value.RotationSpeed,
-            OrbitDistance = value.OrbitDistance,
-            OrbitCount = math.max(1, value.OrbitCount)
-        };
+        var weapon = WeaponRuntimeUtility.Circle(new FixedString64Bytes(value.WeaponId),
+            option.BulletPrefab, value.AttackDamage, value.RotationSpeed, value.OrbitDistance, math.max(1, value.OrbitCount));
         SetOrAdd(manager, player, weapon);
-        if (!manager.HasBuffer<CircleBulletWeaponOrbitReference>(player))
-        {
-            manager.AddBuffer<CircleBulletWeaponOrbitReference>(player);
-        }
+
+        WeaponRuntimeUtility.EnsureSupport(manager, player, PlayerWeaponOptionType.Circle);
     }
 
     private static void ApplyArea(EntityManager manager, Entity player,
         PlayerWeaponOption option, NetworkWeaponRuntimeSnapshot value)
     {
-        var weapon = new AreaBulletWeapon
-        {
-            WeaponId = new FixedString64Bytes(value.WeaponId),
-            AreaPrefab = option.BulletPrefab,
-            AttackDamage = value.AttackDamage,
-            AttackCooldown = value.Cooldown,
-            AttackRange = value.AttackRange,
-            CollisionFilter = EnemyFilter()
-        };
+        var weapon = WeaponRuntimeUtility.Area(new FixedString64Bytes(value.WeaponId),
+            option.BulletPrefab, value.AttackDamage, value.Cooldown, value.AttackRange);
         SetOrAdd(manager, player, weapon);
         // 已有领域实体时必须保留它的引用。否则升级会让系统误以为没有领域，
         // 创建新的视觉实体，而原来的领域仍留在场上。
-        if (!manager.HasComponent<AreaBulletWeaponReference>(player))
-        {
-            manager.AddComponentData(player, new AreaBulletWeaponReference { AreaEntity = Entity.Null });
-        }
-
-        if (!manager.HasComponent<AreaBulletWeaponCooldown>(player))
-        {
-            manager.AddComponentData(player, new AreaBulletWeaponCooldown());
-        }
+        WeaponRuntimeUtility.EnsureSupport(manager, player, PlayerWeaponOptionType.Area);
     }
 
     private static bool TryGetOptions(EntityManager manager, out DynamicBuffer<PlayerWeaponOption> options)
@@ -212,7 +192,7 @@ public static class NetworkWeaponRuntimeApplier
         return true;
     }
 
-    private static bool TryFind(DynamicBuffer<PlayerWeaponOption> options, string weaponId,
+    private static bool TryFind(NativeArray<PlayerWeaponOption> options, string weaponId,
         out PlayerWeaponOption option)
     {
         for (var index = 0; index < options.Length; index++)
@@ -289,6 +269,8 @@ public static class NetworkWeaponRuntimeApplier
     /// <summary>移除上一局的三类武器及其冷却、引用状态。</summary>
     private static void RemoveWeaponRuntimeComponents(EntityManager entityManager, Entity player)
     {
+        RemoveIfPresent<ShotgunWeapon>(entityManager, player);
+        RemoveIfPresent<ShotgunWeaponCooldown>(entityManager, player);
         RemoveIfPresent<StraightBulletWeapon>(entityManager, player);
         RemoveIfPresent<StraightBulletWeaponCooldown>(entityManager, player);
         RemoveIfPresent<CircleBulletWeapon>(entityManager, player);
@@ -428,16 +410,6 @@ public static class NetworkWeaponRuntimeApplier
         }
     }
 
-    private static CollisionFilter EnemyFilter()
-    {
-        var layer = UnityEngine.LayerMask.NameToLayer("Enemy");
-        return new CollisionFilter
-        {
-            BelongsTo = uint.MaxValue,
-            CollidesWith = layer < 0 ? 0u : (uint)math.pow(2, layer),
-            GroupIndex = 0
-        };
-    }
 }
 
 /// <summary>本地玩家跨联机对局保留时，用于恢复本角色自身的初始数值。</summary>

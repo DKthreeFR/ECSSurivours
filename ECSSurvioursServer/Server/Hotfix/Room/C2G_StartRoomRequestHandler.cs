@@ -56,9 +56,9 @@ public sealed class C2G_StartRoomRequestHandler : MessageRPC<C2G_StartRoomReques
         // 定时器属于 Scene 生命周期，所有房间共用同一个 30Hz 服务端时钟。
         PlayerMovementSimulationRunner.StartFixedTick(roomManager!);
 
-        // Enemy 模块使用自己的生成/广播循环。它读取服务端波次配置，
-        // 不读取客户端的 EnemyWaveConfigSO，也不接受客户端提交的敌人状态。
-        //这也是服务端开始产生怪物的地方 接受到客户端开启游戏的请求 开启后后开始刷怪
+        // Enemy 模块登记到同一个 30Hz 时钟中，每 3 Tick 执行一次生成/模拟/广播。
+        // 它读取服务端波次配置，不读取客户端的 EnemyWaveConfigSO，也不接受客户端提交的敌人状态。
+        // 这也是服务端开始产生怪物的地方：收到客户端开始游戏请求后初始化首波状态。
         EnemySimulationRunner.Start(roomManager!, room);
         
         //向房间内客户端玩家广播房间信息

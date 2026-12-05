@@ -9,8 +9,11 @@ namespace Fantasy;
 /// </summary>
 public static class OnlineAccountRegistry
 {
+    //通过 AccountId 找 Session。用于好友系统、私聊、踢人等需要向指定账号发消息的场景。
     private static readonly Dictionary<long, Session> SessionsByAccount = new();
+    //通过 SessionId 找 AccountId。用于网络层收到消息时，快速知道这个连接属于哪个账号。
     private static readonly Dictionary<long, long> AccountsBySession = new();
+    //通过 SessionId 找 UserName。用于快速读取显示名称，避免每次都去查数据库或实体。
     private static readonly Dictionary<long, string> UserNamesBySession = new();
     private static readonly object SyncRoot = new();
 
@@ -22,15 +25,18 @@ public static class OnlineAccountRegistry
         lock (SyncRoot)
         {
             // 同一连接重新登录其他账号时，先释放它的旧账号占用。
+            //通过SessionId寻找AccoutID,同一个Session登陆不同账号时 先找出它先前账号是不是不等于新登陆的账号 是的话先释放先前账号
             if (AccountsBySession.TryGetValue(current.Id, out var previousAccount) &&
                 previousAccount != accountId)
             {
                 SessionsByAccount.Remove(previousAccount);
             }
-
+            //通过账号Id查询登陆的SessionId是否是一个让人 比如现在有两个都登陆了同一个账号 就通过这个查询后一个登陆的人的Session是否是先前哪个，如果不是
+            // 则说明发生了顶号
             if (SessionsByAccount.TryGetValue(accountId, out var previous) &&
                 previous != null && previous.Id != current.Id)
             {
+                //更新各个表的状态
                 SessionsByAccount[accountId] = current;
                 AccountsBySession[current.Id] = accountId;
                 UserNamesBySession[current.Id] = userName ?? string.Empty;
@@ -38,7 +44,8 @@ public static class OnlineAccountRegistry
                 UserNamesBySession.Remove(previous.Id);
                 return previous;
             }
-
+            
+            //如果都没有以上问题 则直接将账号ID和Session进行绑定
             SessionsByAccount[accountId] = current;
             AccountsBySession[current.Id] = accountId;
             UserNamesBySession[current.Id] = userName ?? string.Empty;

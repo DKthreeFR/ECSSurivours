@@ -90,10 +90,12 @@ public static class YooAssetManager
   private static bool shutdownNotificationSent;
 
   // 每个包独立保存总量和当前量，避免把不同大小的包简单平均。
-  private static readonly Dictionary<string, long> packageTotalBytes = new Dictionary<string, long>();
-  private static readonly Dictionary<string, long> packageDownloadedBytes = new Dictionary<string, long>();
-  private static readonly Dictionary<string, int> packageTotalCounts = new Dictionary<string, int>();
-  private static readonly Dictionary<string, int> packageDownloadedCounts = new Dictionary<string, int>();
+  private sealed class PackageDownloadProgress
+  {
+    public long TotalBytes, DownloadedBytes;
+    public int TotalCount, DownloadedCount;
+  }
+  private static readonly Dictionary<string, PackageDownloadProgress> packageProgress = new();
 
   public static bool IsPackageInitialized(string packageName)
   {
@@ -155,10 +157,7 @@ public static class YooAssetManager
   /// </summary>
   public static void ResetUpdateProgress()
   {
-    packageTotalBytes.Clear();
-    packageDownloadedBytes.Clear();
-    packageTotalCounts.Clear();
-    packageDownloadedCounts.Clear();
+    packageProgress.Clear();
     totalDownloadCount = 0;
     totalDownloadBytes = 0;
     CurrentUpdateProgress = new UpdateProgress(
@@ -200,22 +199,12 @@ public static class YooAssetManager
     int completedCount = 0;
     int aggregateTotalCount = 0;
 
-    foreach (var pair in packageTotalBytes)
+    foreach (var packageData in packageProgress.Values)
     {
-      aggregateTotalBytes += pair.Value;
-      if (packageDownloadedBytes.TryGetValue(pair.Key, out long downloaded))
-      {
-        downloadedBytes += Math.Min(downloaded, pair.Value);
-      }
-    }
-
-    foreach (var pair in packageTotalCounts)
-    {
-      aggregateTotalCount += pair.Value;
-      if (packageDownloadedCounts.TryGetValue(pair.Key, out int downloaded))
-      {
-        completedCount += Math.Min(downloaded, pair.Value);
-      }
+      aggregateTotalBytes += packageData.TotalBytes;
+      downloadedBytes += Math.Min(packageData.DownloadedBytes, packageData.TotalBytes);
+      aggregateTotalCount += packageData.TotalCount;
+      completedCount += Math.Min(packageData.DownloadedCount, packageData.TotalCount);
     }
 
     if (forceComplete)
@@ -253,24 +242,29 @@ public static class YooAssetManager
 
   private static void RegisterPackageDownloadInfo(string packageName, ResourceDownloaderOperation downloader)
   {
-    packageTotalBytes[packageName] = downloader.TotalDownloadBytes;
-    packageDownloadedBytes[packageName] = 0;
-    packageTotalCounts[packageName] = downloader.TotalDownloadCount;
-    packageDownloadedCounts[packageName] = 0;
+    packageProgress[packageName] = new PackageDownloadProgress
+    {
+      TotalBytes = downloader.TotalDownloadBytes,
+      TotalCount = downloader.TotalDownloadCount
+    };
     PublishUpdateProgress(UpdateStage.PreparingDownload, packageName, string.Empty);
   }
 
   private static void ReportPackageProgress(DownloadProgressChangedEventArgs args)
   {
-    packageDownloadedBytes[args.PackageName] = args.CurrentDownloadBytes;
-    packageDownloadedCounts[args.PackageName] = args.CurrentDownloadCount;
+    if (!packageProgress.TryGetValue(args.PackageName, out var progress))
+      packageProgress[args.PackageName] = progress = new PackageDownloadProgress();
+    progress.DownloadedBytes = args.CurrentDownloadBytes;
+    progress.DownloadedCount = args.CurrentDownloadCount;
     PublishUpdateProgress(UpdateStage.Downloading, args.PackageName, string.Empty);
   }
 
   private static void CompletePackageDownload(string packageName, ResourceDownloaderOperation downloader)
   {
-    packageDownloadedBytes[packageName] = downloader.TotalDownloadBytes;
-    packageDownloadedCounts[packageName] = downloader.TotalDownloadCount;
+    if (!packageProgress.TryGetValue(packageName, out var progress))
+      packageProgress[packageName] = progress = new PackageDownloadProgress();
+    progress.DownloadedBytes = downloader.TotalDownloadBytes;
+    progress.DownloadedCount = downloader.TotalDownloadCount;
     PublishUpdateProgress(UpdateStage.Downloading, packageName, string.Empty);
   }
 

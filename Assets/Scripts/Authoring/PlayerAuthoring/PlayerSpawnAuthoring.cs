@@ -44,38 +44,28 @@ public struct PlayerSpawnRequest : IComponentData
     public float3 SpawnPosition;
 }
 
-/// <summary>
-/// 已烘焙的“角色 ID -> 通用 PlayerCore ECS 预制体”映射。
-/// 所有角色共用同一逻辑实体；CharacterId 只决定客户端加载哪一个普通 GameObject 外观。
-/// </summary>
+/// <summary>合法角色列表；所有角色共用一个异步加载的 PlayerCore。</summary>
 public struct PlayerPrefabOption : IBufferElementData
 {
-    /// <summary>与网络协议一致的角色稳定 ID，例如 Player、PlayerTwo。</summary>
     public FixedString64Bytes CharacterId;
-    public EntityPrefabReference PrefabReference;
 }
 
-/// <summary>
-/// 已加载角色预制体的运行时映射。
-/// 这是生成配置实体上的 Buffer：本地和远端生成系统都按 CharacterId 查询它，
-/// 因而不会把“列表第几个”误当成网络协议中的角色身份。
-/// </summary>
-public struct PlayerPrefabLoadState : IBufferElementData
+/// <summary>校验角色身份，并取得生成配置持有的公共核心预制体。</summary>
+public static class PlayerPrefabUtility
 {
-    public FixedString64Bytes CharacterId;
-    public Entity PrefabRoot;
-    public bool IsRequested;
-}
-
-/// <summary>
-/// 单个异步 ECS 预制体加载请求所属的生成配置和角色 ID。
-/// RequestEntityPrefabLoaded 是 Unity.Entities 自带的加载入口；此组件只用于加载完成后回写映射。
-/// </summary>
-public struct PlayerPrefabLoadRequest : IComponentData
-{
-    public Entity SpawnConfig;
-    public FixedString64Bytes CharacterId;
-    public bool IsMapped;
+    public static bool TryGetPrefabRoot(EntityManager manager, Entity config,
+        FixedString64Bytes characterId, out Entity prefabRoot)
+    {
+        prefabRoot = Entity.Null;
+        if (!manager.HasComponent<PrefabLoadResult>(config)) return false;
+        foreach (var option in manager.GetBuffer<PlayerPrefabOption>(config))
+        {
+            if (option.CharacterId != characterId) continue;
+            prefabRoot = manager.GetComponentData<PrefabLoadResult>(config).PrefabRoot;
+            return prefabRoot != Entity.Null && manager.Exists(prefabRoot);
+        }
+        return false;
+    }
 }
 
 /// <summary>武器类型，用于在运行时选择对应的 ECS 组件。</summary>
@@ -84,6 +74,7 @@ public enum PlayerWeaponOptionType : byte
     Straight = 0,
     Circle = 1,
     Area = 2,
+    Shotgun = 3,
 }
 
 /// <summary>
@@ -150,10 +141,14 @@ public sealed class PlayerSpawnAuthoring : MonoBehaviour
             });
 
             var playerOptions = AddBuffer<PlayerPrefabOption>(entity);
-            var playerLoadStates = AddBuffer<PlayerPrefabLoadState>(entity);
+            // 请求由生成配置持有，SubScene 卸载后由 Entities 释放预制体引用。
+            AddComponent(entity, new RequestEntityPrefabLoaded
+            {
+                Prefab = new EntityPrefabReference(GetPrefabGuid(authoring.PlayerCorePrefab)),
+            });
             foreach (var character in authoring.SelectableCharacters)
             {
-                AddPlayerPrefabOption(authoring.PlayerCorePrefab, character, playerOptions, playerLoadStates, authoring);
+                AddPlayerPrefabOption(character, playerOptions, authoring);
             }
 
             var weaponOptions = AddBuffer<PlayerWeaponOption>(entity);
@@ -165,17 +160,15 @@ public sealed class PlayerSpawnAuthoring : MonoBehaviour
         }
 
         /// <summary>
-        /// 从角色数据读取稳定 ID，并把每个 ID 映射到同一个 PlayerCore。
-        /// 角色模型不会在这里转成 EntityPrefabReference，避免 Animator 和 SkinnedMeshRenderer 被 ECS 烘焙。
+        /// 从角色数据登记稳定 ID，保留单机选择索引顺序和联机身份校验。
+        /// 角色模型仍由表现层加载，不参与核心实体烘焙。
         /// </summary>
         private void AddPlayerPrefabOption(
-            GameObject playerCorePrefab,
             PlayerAuthoring character,
             DynamicBuffer<PlayerPrefabOption> options,
-            DynamicBuffer<PlayerPrefabLoadState> loadStates,
             PlayerSpawnAuthoring authoring)
         {
-            if (playerCorePrefab == null || character == null)
+            if (character == null)
             {
                 return;
             }
@@ -198,18 +191,7 @@ public sealed class PlayerSpawnAuthoring : MonoBehaviour
                 }
             }
 
-            options.Add(new PlayerPrefabOption
-            {
-                CharacterId = characterId,
-                // 某些 Entities 编译上下文不会暴露 GameObject 构造函数，显式使用资源 GUID 更稳定。
-                PrefabReference = new EntityPrefabReference(GetPrefabGuid(playerCorePrefab)),
-            });
-            loadStates.Add(new PlayerPrefabLoadState
-            {
-                CharacterId = characterId,
-                PrefabRoot = Entity.Null,
-                IsRequested = false,
-            });
+            options.Add(new PlayerPrefabOption { CharacterId = characterId });
         }
 
         /// <summary>
@@ -249,6 +231,13 @@ public sealed class PlayerSpawnAuthoring : MonoBehaviour
             option.BulletPrefab = GetEntity(card.WeaponDefinition.BulletAuthoring.gameObject, TransformUsageFlags.Dynamic);
             switch (card.WeaponDefinition)
             {
+                case ShotgunWeaponDefinitionSO shotgun:
+                    option.Type = PlayerWeaponOptionType.Shotgun;
+                    option.Cooldown = Mathf.Max(0f, shotgun.WeaponCooldown);
+                    option.DetectionSize = new float3(Mathf.Max(0f, shotgun.WeaponDetectionSize));
+                    option.MoveSpeed = Mathf.Max(0f, shotgun.BulletMoveSpeed);
+                    option.AttackDamage = Mathf.Max(0, shotgun.BulletAttackDamage);
+                    return true;
                 case StraightBulletWeaponDefinitionSO straight:
                     option.Type = PlayerWeaponOptionType.Straight;
                     option.Cooldown = Mathf.Max(0f, straight.WeaponCooldown);
@@ -278,145 +267,6 @@ public sealed class PlayerSpawnAuthoring : MonoBehaviour
 #endregion
 
 #region System阶段
-/// <summary>
-/// 为生成配置中的每个候选角色创建一次 Entities 异步加载请求，并把加载完成的 PrefabRoot 回写到映射 Buffer。
-/// 选择场景已经确定的本地角色和服务端快照中的远端角色都会复用这份映射，因此角色外观不会依赖客户端列表顺序。
-/// </summary>
-[UpdateInGroup(typeof(SceneSystemGroup), OrderLast = true)]
-[UpdateAfter(typeof(WeakAssetReferenceLoadingSystem))]
-[UpdateBefore(typeof(PlayerSpawnSystem))]
-public partial struct PlayerPrefabLoadSystem : ISystem
-{
-    public void OnCreate(ref SystemState state)
-    {
-        state.RequireForUpdate<PlayerSpawnRequest>();
-    }
-
-    public void OnUpdate(ref SystemState state)
-    {
-        var entityManager = state.EntityManager;
-        var ecb = new EntityCommandBuffer(state.WorldUpdateAllocator);
-
-        // 先为尚未请求的候选角色创建独立请求实体。每个请求实体持续保留加载组件，
-        // 这样 Unity.Entities 会保持对应 PrefabRoot 有效，直到 GameScene 的配置实体卸载。
-        foreach (var (options, loadStates, configEntity) in
-                 SystemAPI.Query<DynamicBuffer<PlayerPrefabOption>, DynamicBuffer<PlayerPrefabLoadState>>()
-                     .WithEntityAccess())
-        {
-            for (var index = 0; index < options.Length; index++)
-            {
-                var option = options[index];
-                var loadState = FindLoadState(loadStates, option.CharacterId);
-                if (loadState.IsRequested || !option.PrefabReference.IsReferenceValid)
-                {
-                    continue;
-                }
-
-                loadState.IsRequested = true;
-                SetLoadState(loadStates, loadState);
-
-                var requestEntity = ecb.CreateEntity();
-                ecb.AddComponent(requestEntity, new PlayerPrefabLoadRequest
-                {
-                    SpawnConfig = configEntity,
-                    CharacterId = option.CharacterId,
-                    IsMapped = false,
-                });
-                ecb.AddComponent(requestEntity, new RequestEntityPrefabLoaded
-                {
-                    Prefab = option.PrefabReference,
-                });
-            }
-        }
-
-        // 加载器异步完成后，把 ECS 预制体根实体写回到它所属的配置映射。
-        foreach (var (request, result, requestEntity) in
-                 SystemAPI.Query<RefRW<PlayerPrefabLoadRequest>, RefRO<PrefabLoadResult>>()
-                     .WithEntityAccess())
-        {
-            if (request.ValueRO.IsMapped || !entityManager.Exists(request.ValueRO.SpawnConfig) ||
-                !entityManager.HasBuffer<PlayerPrefabLoadState>(request.ValueRO.SpawnConfig))
-            {
-                continue;
-            }
-
-            var prefabRoot = result.ValueRO.PrefabRoot;
-            if (prefabRoot == Entity.Null || !entityManager.Exists(prefabRoot))
-            {
-                continue;
-            }
-
-            var loadStates = entityManager.GetBuffer<PlayerPrefabLoadState>(request.ValueRO.SpawnConfig);
-            var loadState = FindLoadState(loadStates, request.ValueRO.CharacterId);
-            loadState.PrefabRoot = prefabRoot;
-            SetLoadState(loadStates, loadState);
-            request.ValueRW.IsMapped = true;
-            ecb.SetName(requestEntity, $"PlayerPrefabLoad_{request.ValueRO.CharacterId}");
-        }
-
-        // 配置实体随 GameScene 卸载后，删除对应请求实体，释放其对 ECS 预制体的加载引用。
-        foreach (var (request, requestEntity) in
-                 SystemAPI.Query<RefRO<PlayerPrefabLoadRequest>>().WithEntityAccess())
-        {
-            if (!entityManager.Exists(request.ValueRO.SpawnConfig))
-            {
-                ecb.DestroyEntity(requestEntity);
-            }
-        }
-
-        ecb.Playback(entityManager);
-    }
-
-    /// <summary>按稳定 ID 从加载状态 Buffer 中取映射项；调用方保证该 ID 在 Baker 阶段已经校验存在。</summary>
-    public static bool TryGetPrefabRoot(
-        DynamicBuffer<PlayerPrefabLoadState> loadStates,
-        FixedString64Bytes characterId,
-        out Entity prefabRoot)
-    {
-        for (var index = 0; index < loadStates.Length; index++)
-        {
-            var state = loadStates[index];
-            if (state.CharacterId == characterId && state.PrefabRoot != Entity.Null)
-            {
-                prefabRoot = state.PrefabRoot;
-                return true;
-            }
-        }
-
-        prefabRoot = Entity.Null;
-        return false;
-    }
-
-    private static PlayerPrefabLoadState FindLoadState(
-        DynamicBuffer<PlayerPrefabLoadState> loadStates,
-        FixedString64Bytes characterId)
-    {
-        for (var index = 0; index < loadStates.Length; index++)
-        {
-            if (loadStates[index].CharacterId == characterId)
-            {
-                return loadStates[index];
-            }
-        }
-
-        return default;
-    }
-
-    private static void SetLoadState(
-        DynamicBuffer<PlayerPrefabLoadState> loadStates,
-        PlayerPrefabLoadState value)
-    {
-        for (var index = 0; index < loadStates.Length; index++)
-        {
-            if (loadStates[index].CharacterId == value.CharacterId)
-            {
-                loadStates[index] = value;
-                return;
-            }
-        }
-    }
-}
-
 // 等待 EntityPrefabReference 完成加载后实例化一个本地玩家。
 // 生成入口只依赖 ECS，因此后续联机可以增加 SpawnRemotePlayer，而无需重新设计玩家预制体。
 [UpdateInGroup(typeof(SceneSystemGroup), OrderLast = true)]
@@ -544,13 +394,13 @@ public partial struct PlayerSpawnSystem : ISystem
             return;
         }
 
-        foreach (var (request, loadStates, requestEntity) in
-                 SystemAPI.Query<RefRO<PlayerSpawnRequest>, DynamicBuffer<PlayerPrefabLoadState>>()
+        foreach (var (request, requestEntity) in
+                 SystemAPI.Query<RefRO<PlayerSpawnRequest>>()
                      .WithEntityAccess())
         {
             var characterId = ResolveLocalCharacterId(ref state, requestEntity);
-            if (!PlayerPrefabLoadSystem.TryGetPrefabRoot(
-                    loadStates,
+            if (!PlayerPrefabUtility.TryGetPrefabRoot(
+                    state.EntityManager, requestEntity,
                     new FixedString64Bytes(characterId),
                     out var prefabRoot) ||
                 !state.EntityManager.Exists(prefabRoot))
@@ -573,6 +423,7 @@ public partial struct PlayerSpawnSystem : ISystem
             }
 
             ecb.AddComponent<LocalPlayerTag>(player);
+            ecb.AddComponent<PlayerSettlementInputState>(player);
             ApplySelectedWeapon(ref state, ecb, player, requestEntity, prefabRoot,
                 ResolveLocalWeaponId(ref state));
             break;
@@ -608,18 +459,20 @@ public partial struct PlayerSpawnSystem : ISystem
             RemoveOtherWeaponComponents(ref state, ecb, player, prefabRoot, option.Type);
             switch (option.Type)
             {
+                case PlayerWeaponOptionType.Shotgun:
+                {
+                    var shotgun = WeaponRuntimeUtility.Shotgun(option.WeaponId, option.BulletPrefab,
+                        option.Cooldown, option.DetectionSize, option.MoveSpeed, option.AttackDamage);
+                    if (state.EntityManager.HasComponent<ShotgunWeapon>(prefabRoot)) ecb.SetComponent(player, shotgun);
+                    else ecb.AddComponent(player, shotgun);
+                    if (!state.EntityManager.HasComponent<ShotgunWeaponCooldown>(prefabRoot))
+                        ecb.AddComponent<ShotgunWeaponCooldown>(player);
+                    break;
+                }
                 case PlayerWeaponOptionType.Straight:
                 {
-                    var straight = new StraightBulletWeapon
-                    {
-                        WeaponId = option.WeaponId,
-                        BulletPrefab = option.BulletPrefab,
-                        CoolDownTime = option.Cooldown,
-                        DetectionSize = option.DetectionSize,
-                        BulletMoveSpeed = option.MoveSpeed,
-                        BulletAttackDamage = option.AttackDamage,
-                        CollisionFilter = CreateEnemyFilter(),
-                    };
+                    var straight = WeaponRuntimeUtility.Straight(option.WeaponId, option.BulletPrefab,
+                        option.Cooldown, option.DetectionSize, option.MoveSpeed, option.AttackDamage);
                     if (state.EntityManager.HasComponent<StraightBulletWeapon>(prefabRoot)) ecb.SetComponent(player, straight);
                     else ecb.AddComponent(player, straight);
                     if (!state.EntityManager.HasComponent<StraightBulletWeaponCooldown>(prefabRoot))
@@ -628,15 +481,8 @@ public partial struct PlayerSpawnSystem : ISystem
                 }
                 case PlayerWeaponOptionType.Circle:
                 {
-                    var circle = new CircleBulletWeapon
-                    {
-                        WeaponId = option.WeaponId,
-                        BulletPrefab = option.BulletPrefab,
-                        AttackDamage = option.AttackDamage,
-                        RotationSpeed = option.RotationSpeed,
-                        OrbitDistance = option.OrbitDistance,
-                        OrbitCount = option.OrbitCount,
-                    };
+                    var circle = WeaponRuntimeUtility.Circle(option.WeaponId, option.BulletPrefab,
+                        option.AttackDamage, option.RotationSpeed, option.OrbitDistance, option.OrbitCount);
                     if (state.EntityManager.HasComponent<CircleBulletWeapon>(prefabRoot)) ecb.SetComponent(player, circle);
                     else ecb.AddComponent(player, circle);
                     if (!state.EntityManager.HasBuffer<CircleBulletWeaponOrbitReference>(prefabRoot))
@@ -645,15 +491,8 @@ public partial struct PlayerSpawnSystem : ISystem
                 }
                 case PlayerWeaponOptionType.Area:
                 {
-                    var area = new AreaBulletWeapon
-                    {
-                        WeaponId = option.WeaponId,
-                        AreaPrefab = option.BulletPrefab,
-                        AttackDamage = option.AttackDamage,
-                        AttackCooldown = option.Cooldown,
-                        AttackRange = option.AttackRange,
-                        CollisionFilter = CreateEnemyFilter(),
-                    };
+                    var area = WeaponRuntimeUtility.Area(option.WeaponId, option.BulletPrefab,
+                        option.AttackDamage, option.Cooldown, option.AttackRange);
                     if (state.EntityManager.HasComponent<AreaBulletWeapon>(prefabRoot)) ecb.SetComponent(player, area);
                     else ecb.AddComponent(player, area);
                     var areaReference = new AreaBulletWeaponReference { AreaEntity = Entity.Null };
@@ -748,6 +587,11 @@ public partial struct PlayerSpawnSystem : ISystem
         PlayerWeaponOptionType selectedType)
     {
         var entityManager = state.EntityManager;
+        if (selectedType != PlayerWeaponOptionType.Shotgun)
+        {
+            if (entityManager.HasComponent<ShotgunWeapon>(prefabRoot)) ecb.RemoveComponent<ShotgunWeapon>(player);
+            if (entityManager.HasComponent<ShotgunWeaponCooldown>(prefabRoot)) ecb.RemoveComponent<ShotgunWeaponCooldown>(player);
+        }
         if (selectedType != PlayerWeaponOptionType.Straight)
         {
             if (entityManager.HasComponent<StraightBulletWeapon>(prefabRoot)) ecb.RemoveComponent<StraightBulletWeapon>(player);
@@ -766,15 +610,5 @@ public partial struct PlayerSpawnSystem : ISystem
         }
     }
 
-    /// <summary>创建和 PlayerAuthoring Baker 相同的 Enemy 碰撞过滤器。</summary>
-    private static Unity.Physics.CollisionFilter CreateEnemyFilter()
-    {
-        var layer = LayerMask.NameToLayer("Enemy");
-        return new Unity.Physics.CollisionFilter
-        {
-            BelongsTo = uint.MaxValue,
-            CollidesWith = layer < 0 ? 0u : (uint)(1 << layer),
-        };
-    }
 }
 #endregion

@@ -5,6 +5,14 @@
 # Recommended: add any editor/OS/tool-specific ignore rules from the Global/ templates as needed.
 # See: https://github.com/github/gitignore/tree/main/Global
 #
+# Keep the Unity project and server directories in this repository.
+/*
+!/.gitignore
+!/Assets/
+!/ECSSurvioursServer/
+!/ProjectSettings/
+!/Packages/
+
 .utmp/
 /[Ll]ibrary/
 /[Tt]emp/
@@ -14,6 +22,7 @@
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 /[Ee]CSSurivoursVersionControl/
+/HybridCLRData/
 *.log
 
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be commited to version control.

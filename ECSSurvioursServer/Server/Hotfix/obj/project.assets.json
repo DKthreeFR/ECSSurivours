@@ -31,7 +31,7 @@
           }
         }
       },
-      "Fantasy-Net/2026.1.1001": {
+      "Fantasy-Net/2026.1.2003": {
         "type": "package",
         "dependencies": {
           "CommandLineParser": "2.9.1",
@@ -352,10 +352,10 @@
         "lib/netstandard2.1/DnsClient.xml"
       ]
     },
-    "Fantasy-Net/2026.1.1001": {
-      "sha512": "g2onzWgLveFJrp1X/XW9AP0BhEHxolMRseGxrbP7dYQ8Q5KSjww4MDZGcHefFv/EQg9l1dniqOCcu646dD7G0w==",
+    "Fantasy-Net/2026.1.2003": {
+      "sha512": "4lLOWWYD8hUnfveSlHDWSwC/gfxjoKb2BqyuKavFOfIi5soRC7TVYsq97MG+xor902KdOz+o1+zIqBaR9UyGKA==",
       "type": "package",
-      "path": "fantasy-net/2026.1.1001",
+      "path": "fantasy-net/2026.1.2003",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -377,7 +377,7 @@
         "buildTransitive/modules/CopyTemplate.targets",
         "buildTransitive/modules/CopyToOutput.targets",
         "buildTransitive/modules/DefineConstants.targets",
-        "fantasy-net.2026.1.1001.nupkg.sha512",
+        "fantasy-net.2026.1.2003.nupkg.sha512",
         "fantasy-net.nuspec",
         "icon.png",
         "lib/net10.0/Fantasy-Net.dll",

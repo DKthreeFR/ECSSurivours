@@ -11,6 +11,7 @@ public static class AccountRepository
     private static bool indexReady;
 
     /// <summary>首次使用账号模块时创建唯一账号名索引；MongoDB 会自动创建集合。</summary>
+    /// 检查 indexReady 后，利用 MongoDB 驱动为 AccountEntity 实体的 AccountName 字段创建一个升序的唯一索引。这确保了数据库中不会出现两个同名的账号。创建成功后，将标记设为 true。
     public static async FTask EnsureIndex(Scene scene)
     {
         if (indexReady) return;
@@ -22,6 +23,7 @@ public static class AccountRepository
 
     public static async FTask<AccountEntity?> Find(Scene scene, string accountName)
     {
+        //返回第一条匹配的记录
         return await scene.World.Database.First<AccountEntity>(
             account => account.AccountName == accountName);
     }
@@ -35,7 +37,8 @@ public static class AccountRepository
     {
         await scene.World.Database.Save(account);
     }
-
+    
+    //真正创建账号并写入数据库的方法
     public static async FTask<AccountEntity> Create(Scene scene, string userName,
         string accountName, string password)
     {

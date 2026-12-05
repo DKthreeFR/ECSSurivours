@@ -8,6 +8,16 @@ public static class UpgradeCardOptionUtility
 {
     public const int AttributeOptionCount = 4;
 
+    public static UpgradeCardOption FromShop(ShopCardOption card) => new UpgradeCardOption
+    {
+        EffectType = card.EffectType, AttributeType = card.AttributeType,
+        AttributeValue = card.AttributeValue, Price = card.Price, CardId = card.CardId,
+        DisplayName = card.DisplayName, Description = card.Description,
+        ItemDescription = card.ItemDescription, WeaponId = card.WeaponId,
+        CardConfigEntity = card.CardConfigEntity, WeaponBaseDescription = card.WeaponBaseDescription,
+        WeaponUpgradeDescription = card.WeaponUpgradeDescription
+    };
+
     // 从统一卡池中筛选 Attribute 牌堆，再进行本轮无放回抽取。
     public static int DrawAttributeOptions(
         DynamicBuffer<UpgradeCardOption> options,

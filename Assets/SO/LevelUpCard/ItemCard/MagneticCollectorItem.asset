@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a88b150f7deae24b9f0549f8c181390, type: 3}
+  m_Name: MagneticCollectorItem
+  m_EditorClassIdentifier: 
+  CardId: MagneticCollectorItem
+  DisplayName: "\u78C1\u529B\u6536\u96C6\u5668"
+  Icon: {fileID: 21300000, guid: 54bdbe0b9f6d9f048b3ec9d9cd2ef416, type: 3}
+  EffectType: 2
+  Price: 20
+  Description: "\u6269\u5927\u56DE\u6536\u8303\u56F4"
+  AttributeType: 0
+  AttributeValue: 0
+  ItemDescription: "\u62FE\u53D6\u8303\u56F4+1.5\n\u62FE\u53D6\u901F\u5EA6+2"
+  ItemEffects:
+  - AttributeType: 1
+    AttributeValue: 1.5
+  - AttributeType: 2
+    AttributeValue: 2
+  WeaponDefinition: {fileID: 0}
+  WeaponUpgradeDefinition: {fileID: 0}
+  WeaponBaseDescription: 
+  WeaponUpgradeDescription: 

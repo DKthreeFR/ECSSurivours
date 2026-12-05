@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a88b150f7deae24b9f0549f8c181390, type: 3}
+  m_Name: PowerBootsItem
+  m_EditorClassIdentifier: 
+  CardId: PowerBootsItem
+  DisplayName: "\u52A8\u529B\u9774"
+  Icon: {fileID: 21300000, guid: e30fb2786d83dcf40ba83ee1be5c11a9, type: 3}
+  EffectType: 2
+  Price: 20
+  Description: "\u673A\u52A8\u4E0E\u62FE\u53D6\u5F3A\u5316"
+  AttributeType: 0
+  AttributeValue: 0
+  ItemDescription: "\u79FB\u52A8\u901F\u5EA6+1\n\u62FE\u53D6\u901F\u5EA6+1"
+  ItemEffects:
+  - AttributeType: 0
+    AttributeValue: 1
+  - AttributeType: 2
+    AttributeValue: 1
+  WeaponDefinition: {fileID: 0}
+  WeaponUpgradeDefinition: {fileID: 0}
+  WeaponBaseDescription: 
+  WeaponUpgradeDescription: 
